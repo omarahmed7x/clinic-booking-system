@@ -2,26 +2,58 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/** v5: المريض يختار طريقة الدفع وقت الحجز ويقدر يسيب رقم مرجع التحويل أو إيصال. */
+/** v5: المريض يختار طريقة الدفع وقت الحجز ويقدر يسيب رقم مرجع التحويل أو إيصال.
+ *  كل خطوة متكررة بأمان: لو الميجريشن وقف في النص، إعادة تشغيله بتكمل من غير أخطاء. */
 return new class extends Migration
 {
+    private function indexExists(string $table, string $name): bool
+    {
+        if (! Schema::hasTable($table)) {
+            return false;
+        }
+        if (DB::getDriverName() === 'sqlite') {
+            return collect(DB::select("PRAGMA index_list(\"{$table}\")"))->contains('name', $name);
+        }
+
+        return collect(DB::select("SHOW INDEX FROM `{$table}`"))->contains('Key_name', $name);
+    }
+
     public function up(): void
     {
         Schema::table('appointments', function (Blueprint $t) {
-            $t->string('payment_method', 20)->default('cash')->after('amount_due');
-            $t->string('payment_reference', 100)->nullable()->after('payment_method');
-            $t->string('payment_receipt_path')->nullable()->after('payment_reference');
-            $t->index('payment_method');
+            if (! Schema::hasColumn('appointments', 'payment_method')) {
+                $t->string('payment_method', 20)->default('cash')->after('amount_due');
+            }
+            if (! Schema::hasColumn('appointments', 'payment_reference')) {
+                $t->string('payment_reference', 100)->nullable()->after('payment_method');
+            }
+            if (! Schema::hasColumn('appointments', 'payment_receipt_path')) {
+                $t->string('payment_receipt_path')->nullable()->after('payment_reference');
+            }
         });
+        if (Schema::hasColumn('appointments', 'payment_method') && ! $this->indexExists('appointments', 'appointments_payment_method_index')) {
+            Schema::table('appointments', function (Blueprint $t) {
+                $t->index('payment_method');
+            });
+        }
     }
 
     public function down(): void
     {
+        if ($this->indexExists('appointments', 'appointments_payment_method_index')) {
+            Schema::table('appointments', function (Blueprint $t) {
+                $t->dropIndex(['payment_method']);
+            });
+        }
         Schema::table('appointments', function (Blueprint $t) {
-            $t->dropIndex(['payment_method']);
-            $t->dropColumn(['payment_method', 'payment_reference', 'payment_receipt_path']);
+            foreach (['payment_method', 'payment_reference', 'payment_receipt_path'] as $c) {
+                if (Schema::hasColumn('appointments', $c)) {
+                    $t->dropColumn($c);
+                }
+            }
         });
     }
 };

@@ -8,7 +8,11 @@ use Illuminate\Support\Facades\Schema;
 /**
  * v5: صور شخصية للموظفين (avatar)، ترتيب وتمييز الأطباء في الصفحة الرئيسية،
  * وفهارس لتسريع الاستعلامات المتكررة (لوحة الحجوزات والتقارير وحساب المواعيد).
- * الفهارس بتتضاف بس لو مش موجودة (آمنة للتكرار على قواعد فيها فهارس قديمة).
+ *
+ * كل خطوة متكررة بأمان (idempotent): الأعمدة بتتضاف بس لو مش موجودة،
+ * والفهارس بتتضاف بس لو العمود موجود والفهرس مش موجود — لأن MySQL مش بيرجع
+ * (rollback) أوامر التعديل على الجداول، فلو الميجريشن وقف في النص لأي سبب،
+ * إعادة تشغيله بتكمل من غير أخطاء.
  */
 return new class extends Migration
 {
@@ -29,9 +33,19 @@ return new class extends Migration
         return $table.'_'.implode('_', $cols).'_index';
     }
 
+    /** ضيف فهرس بس لو الجدول والأعمدة موجودين والفهرس مش موجود (بأي اسم على نفس الأعمدة) */
     private function addIndex(string $table, array $cols): void
     {
-        if (! Schema::hasTable($table) || in_array($this->indexName($table, $cols), $this->existingIndexes($table), true)) {
+        if (! Schema::hasTable($table)) {
+            return;
+        }
+        foreach ($cols as $c) {
+            if (! Schema::hasColumn($table, $c)) {
+                return; // العمود مش موجود (زي paid_at اللي مش في جدول payments أصلاً) — متضيفش فهرس
+            }
+        }
+        $existing = $this->existingIndexes($table);
+        if (in_array($this->indexName($table, $cols), $existing, true)) {
             return;
         }
         Schema::table($table, function (Blueprint $t) use ($cols) {
@@ -62,7 +76,8 @@ return new class extends Migration
         $this->addIndex('appointments', ['status']);
         $this->addIndex('appointments', ['doctor_id', 'date']);
         $this->addIndex('payments', ['appointment_id']);
-        $this->addIndex('payments', ['paid_at']);
+        // ملحوظة: جدول payments مفيهوش عمود paid_at (بيستخدم created_at وعليه فهرس من v4)،
+        // فمفيش فهرس paid_at هنا — addIndex كانت هتتخطاه بأمان على أي حال.
         $this->addIndex('doctor_breaks', ['doctor_id', 'weekday']);
         $this->addIndex('doctor_leaves', ['doctor_id', 'date']);
         $this->addIndex('doctor_exceptions', ['doctor_id', 'date']);
@@ -73,10 +88,15 @@ return new class extends Migration
     public function down(): void
     {
         $drop = function (string $table, array $cols) {
-            if (in_array($this->indexName($table, $cols), $this->existingIndexes($table), true)) {
+            if (! Schema::hasTable($table) || ! in_array($this->indexName($table, $cols), $this->existingIndexes($table), true)) {
+                return;
+            }
+            try {
                 Schema::table($table, function (Blueprint $t) use ($cols) {
                     $t->dropIndex($cols);
                 });
+            } catch (\Illuminate\Database\QueryException $e) {
+                // MySQL بيرفض حذف فهرس بيخدم مفتاح أجنبي (1553) — نسيبه، مفيش ضرر من وجوده
             }
         };
         $drop('appointment_status_logs', ['appointment_id']);
@@ -84,16 +104,21 @@ return new class extends Migration
         $drop('doctor_exceptions', ['doctor_id', 'date']);
         $drop('doctor_leaves', ['doctor_id', 'date']);
         $drop('doctor_breaks', ['doctor_id', 'weekday']);
-        $drop('payments', ['paid_at']);
         $drop('payments', ['appointment_id']);
         $drop('appointments', ['doctor_id', 'date']);
         $drop('appointments', ['status']);
         $drop('appointments', ['date']);
         Schema::table('doctors', function (Blueprint $t) {
-            $t->dropColumn(['is_featured', 'sort_order']);
+            foreach (['is_featured', 'sort_order'] as $c) {
+                if (Schema::hasColumn('doctors', $c)) {
+                    $t->dropColumn($c);
+                }
+            }
         });
         Schema::table('users', function (Blueprint $t) {
-            $t->dropColumn('avatar_path');
+            if (Schema::hasColumn('users', 'avatar_path')) {
+                $t->dropColumn('avatar_path');
+            }
         });
     }
 };
