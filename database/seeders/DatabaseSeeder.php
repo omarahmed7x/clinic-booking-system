@@ -1,0 +1,92 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Appointment;
+use App\Models\Doctor;
+use App\Models\Service;
+use App\Models\User;
+use App\Models\WorkingHour;
+use Carbon\Carbon;
+use Illuminate\Database\Seeder;
+
+class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        // حساب الأدمن (غيّر الباسورد بعد أول دخول!)
+        User::updateOrCreate(['email' => 'admin@clinic.test'], [
+            'name' => 'مدير العيادة',
+            'password' => 'password123',
+            'is_admin' => true,
+        ]);
+
+        $doctors = [
+            ['د. أحمد سمير', 'استشاري باطنة وقلب', 'استشاري الباطنة والقلب، خبرة أكثر من 15 سنة في تشخيص وعلاج أمراض القلب والضغط والسكر.', 400, 30, '#0d9488', [0, 1, 2, 3, 4], '10:00', '18:00'],
+            ['د. منى عبد الرحمن', 'أخصائية نساء وتوليد', 'متابعة الحمل والولادة والخصوبة، وعيادة نسائية بأحدث الأجهزة.', 350, 30, '#db2777', [0, 2, 4, 6], '12:00', '20:00'],
+            ['د. كريم فؤاد', 'أخصائي أطفال وحديثي الولادة', 'رعاية متكاملة للأطفال من الولادة حتى سن 14 سنة، تطعيمات ومتابعة نمو.', 300, 20, '#2563eb', [0, 1, 2, 3, 4, 6], '16:00', '22:00'],
+            ['د. هبة محمود', 'أخصائية جلدية وتجميل', 'علاج مشاكل البشرة والشعر وحب الشباب والليزر والتجميل غير الجراحي.', 350, 30, '#7c3aed', [1, 3, 6], '11:00', '19:00'],
+            ['د. طارق حسن', 'استشاري عظام ومفاصل', 'علاج إصابات الملاعب وآلام الظهر والمفاصل والعلاج الطبيعي.', 450, 30, '#ea580c', [0, 2, 3], '14:00', '20:00'],
+        ];
+
+        foreach ($doctors as [$name, $spec, $bio, $fee, $slot, $color, $days, $from, $to]) {
+            $doctor = Doctor::updateOrCreate(['name' => $name], [
+                'specialty' => $spec, 'bio' => $bio, 'fee' => $fee,
+                'slot_minutes' => $slot, 'color' => $color, 'is_active' => true,
+            ]);
+            foreach (array_keys(WorkingHour::DAYS) as $d) {
+                $works = in_array($d, $days, true);
+                WorkingHour::updateOrCreate(['doctor_id' => $doctor->id, 'weekday' => $d], [
+                    'start_time' => $works ? $from : null,
+                    'end_time' => $works ? $to : null,
+                    'is_off' => ! $works,
+                ]);
+            }
+        }
+
+        $services = [
+            ['كشف جديد', 'كشف وتشخيص كامل مع كتابة العلاج والتوصيات.', 0, '🩺'],
+            ['إعادة كشف', 'متابعة خلال 14 يوم من الكشف الأول بسعر مخفض.', 150, '🔁'],
+            ['تحاليل وأشعة', 'تحاليل معملية وسونار داخل العيادة بنتايج سريعة.', 250, '🧪'],
+            ['تطعيمات الأطفال', 'جدول التطعيمات الكامل حسب وزارة الصحة.', 120, '💉'],
+            ['متابعة حمل', 'متابعة دورية للأم والجنين مع سونار.', 300, '🤰'],
+            ['جلسات علاج طبيعي', 'جلسات تأهيل وعلاج طبيعي بإشراف متخصص.', 200, '🦴'],
+        ];
+        foreach ($services as [$name, $desc, $price, $icon]) {
+            Service::updateOrCreate(['name' => $name], ['description' => $desc, 'price' => $price, 'icon' => $icon, 'is_active' => true]);
+        }
+
+        // حجوزات تجريبية (بتتولّد على الأيام الجاية)
+        if (Appointment::count() === 0) {
+            $names = ['محمد إبراهيم', 'سارة علي', 'يوسف خالد', 'نورهان أحمد', 'عمر حسين', 'ليلى مصطفى', 'مصطفى عادل', 'آية محمود'];
+            $statuses = [Appointment::CONFIRMED, Appointment::PENDING, Appointment::PENDING, Appointment::CONFIRMED, Appointment::CANCELLED];
+            $i = 0;
+            $slots = app(\App\Services\SlotService::class);
+            foreach (Doctor::all() as $doctor) {
+                for ($day = 0; $day < 6 && $i < 18; $day++) {
+                    $date = Carbon::today()->addDays($day)->toDateString();
+                    $free = $slots->available($doctor, $date);
+                    if (count($free) < 3) {
+                        continue;
+                    }
+                    $time = $free[1];
+                    $status = $statuses[$i % count($statuses)];
+                    $start = Carbon::createFromFormat('H:i', $time);
+                    Appointment::create([
+                        'code' => Appointment::makeCode(),
+                        'doctor_id' => $doctor->id,
+                        'service_id' => Service::inRandomOrder()->first()->id,
+                        'patient_name' => $names[$i % count($names)],
+                        'patient_phone' => '010'.str_pad((string) (10000000 + $i * 7919), 8, '0'),
+                        'date' => $date,
+                        'start_time' => $start->format('H:i:s'),
+                        'end_time' => $start->copy()->addMinutes($doctor->slot_minutes)->format('H:i:s'),
+                        'status' => $status,
+                        'slot_key' => $status === Appointment::CANCELLED ? null : Appointment::slotKey($doctor->id, $date, $time),
+                    ]);
+                    $i++;
+                }
+            }
+        }
+    }
+}
