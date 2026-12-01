@@ -36,6 +36,7 @@
             <div class="flex items-center gap-2 border-t border-slate-100 pt-3 sm:border-0 sm:pt-0">
                 @include('partials.status-badge', ['status' => $a->status, 'label' => $a->status_label])
                 <a href="{{ route('booking.show', $a->code) }}" class="btn btn-outline btn-sm">التفاصيل</a>
+                <a href="{{ route('account.reschedule.form', $a) }}" class="btn btn-outline btn-sm"><x-icon name="calendar" class="h-4 w-4" /> تغيير الميعاد</a>
                 <form method="POST" action="{{ route('account.cancel', $a) }}" data-confirm="متأكد إنك عايز تلغي الحجز ده؟">
                     @csrf @method('PATCH')
                     <button class="btn btn-danger btn-sm"><x-icon name="x" class="h-4 w-4" /> إلغاء</button>

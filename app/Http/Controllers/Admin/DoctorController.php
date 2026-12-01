@@ -63,7 +63,8 @@ class DoctorController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:100',
-            'specialty' => 'required|string|max:100',
+            'specialty_id' => 'required|exists:specialties,id',
+            'max_per_day' => 'nullable|integer|min:1|max:200',
             'bio' => 'nullable|string|max:1000',
             'fee' => 'required|integer|min:0',
             'slot_minutes' => 'required|integer|min:10|max:120',
@@ -72,6 +73,7 @@ class DoctorController extends Controller
             'hours.*.end_time' => 'nullable|date_format:H:i',
         ]);
         unset($data['hours']);
+        $data['specialty'] = \App\Models\Specialty::findOrFail($data['specialty_id'])->name; // نسخة نصية للعرض
         $data['is_active'] = $request->boolean('is_active');
 
         return $data;

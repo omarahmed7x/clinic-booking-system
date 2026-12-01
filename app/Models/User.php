@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -25,9 +26,15 @@ class User extends Authenticatable
 
     public const OWNER = 'owner';
 
+    public const ADMIN = 'admin';
+
+    public const DOCTOR = 'doctor';
+
     public const ROLE_LABELS = [
         self::PATIENT => 'مريض',
-        self::SECRETARY => 'سكرتير',
+        self::SECRETARY => 'موظف استقبال',
+        self::DOCTOR => 'دكتور',
+        self::ADMIN => 'مدير العيادة',
         self::OWNER => 'صاحب العيادة',
     ];
 
@@ -37,6 +44,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_confirmed_at' => 'datetime',
             // موبايل المستخدم متشفّر في قاعدة البيانات
             'phone' => 'encrypted',
         ];
@@ -52,9 +61,30 @@ class User extends Authenticatable
         return $this->role === self::OWNER;
     }
 
+    /** صاحب العيادة أو مدير العيادة */
+    public function isAdminLevel(): bool
+    {
+        return in_array($this->role, [self::OWNER, self::ADMIN], true);
+    }
+
+    public function isDoctor(): bool
+    {
+        return $this->role === self::DOCTOR;
+    }
+
+    public function hasTwoFactor(): bool
+    {
+        return $this->two_factor_confirmed_at !== null && filled($this->two_factor_secret);
+    }
+
+    public function doctorProfile(): HasOne
+    {
+        return $this->hasOne(Doctor::class, 'user_id');
+    }
+
     public function isStaff(): bool
     {
-        return in_array($this->role, [self::OWNER, self::SECRETARY], true);
+        return in_array($this->role, [self::OWNER, self::ADMIN, self::SECRETARY, self::DOCTOR], true);
     }
 
     public function isPatient(): bool

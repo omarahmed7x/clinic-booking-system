@@ -25,9 +25,12 @@
             <a href="{{ route('admin.dashboard') }}" class="side-link {{ request()->routeIs('admin.dashboard') ? 'side-link-active' : '' }}">
                 <x-icon name="grid" class="h-5 w-5" /> الحجوزات
             </a>
-            @if ($me->isOwner())
+            @if ($me->isAdminLevel())
                 <a href="{{ route('admin.doctors.index') }}" class="side-link {{ request()->routeIs('admin.doctors.*') ? 'side-link-active' : '' }}">
                     <x-icon name="stethoscope" class="h-5 w-5" /> الأطباء
+                </a>
+                <a href="{{ route('admin.specialties.index') }}" class="side-link {{ request()->routeIs('admin.specialties.*') ? 'side-link-active' : '' }}">
+                    <x-icon name="grid" class="h-5 w-5" /> التخصصات
                 </a>
                 <a href="{{ route('admin.services.index') }}" class="side-link {{ request()->routeIs('admin.services.*') ? 'side-link-active' : '' }}">
                     <x-icon name="sparkles" class="h-5 w-5" /> الخدمات
@@ -35,10 +38,26 @@
                 <a href="{{ route('admin.staff.index') }}" class="side-link {{ request()->routeIs('admin.staff.*') ? 'side-link-active' : '' }}">
                     <x-icon name="users" class="h-5 w-5" /> الموظفون
                 </a>
+                <a href="{{ route('admin.reports.index') }}" class="side-link {{ request()->routeIs('admin.reports.*') ? 'side-link-active' : '' }}">
+                    <x-icon name="chart" class="h-5 w-5" /> التقارير
+                </a>
+                <a href="{{ route('admin.settings.edit') }}" class="side-link {{ request()->routeIs('admin.settings.*') ? 'side-link-active' : '' }}">
+                    <x-icon name="sliders" class="h-5 w-5" /> الإعدادات
+                </a>
+            @endif
+            @if ($me->isOwner())
                 <a href="{{ route('admin.activity') }}" class="side-link {{ request()->routeIs('admin.activity') ? 'side-link-active' : '' }}">
                     <x-icon name="clipboard-check" class="h-5 w-5" /> سجل النشاط
                 </a>
             @endif
+            @if ($me->isDoctor() && $me->doctorProfile)
+                <a href="{{ route('admin.schedule.show', $me->doctorProfile) }}" class="side-link {{ request()->routeIs('admin.schedule.*') ? 'side-link-active' : '' }}">
+                    <x-icon name="calendar" class="h-5 w-5" /> جدولي
+                </a>
+            @endif
+            <a href="{{ route('admin.2fa') }}" class="side-link {{ request()->routeIs('admin.2fa*') ? 'side-link-active' : '' }}">
+                <x-icon name="shield" class="h-5 w-5" /> التحقق بخطوتين
+            </a>
             <a href="{{ route('admin.password') }}" class="side-link {{ request()->routeIs('admin.password') ? 'side-link-active' : '' }}">
                 <x-icon name="key" class="h-5 w-5" /> تغيير كلمة السر
             </a>

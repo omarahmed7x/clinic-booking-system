@@ -31,9 +31,17 @@
                 <span class="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-sm text-white shadow-md shadow-brand-600/25">1</span>
                 اختار الدكتور
             </div>
-            <div class="grid gap-3 sm:grid-cols-2">
+            @if ($specialties->count() > 1)
+                <div class="mb-4 flex flex-wrap gap-2" id="specialtyFilter">
+                    <button type="button" data-spec="" class="spec-chip rounded-full bg-brand-600 px-4 py-1.5 text-xs font-bold text-white ring-2 ring-brand-600">الكل</button>
+                    @foreach ($specialties as $sp)
+                        <button type="button" data-spec="{{ $sp->name }}" class="spec-chip rounded-full bg-white px-4 py-1.5 text-xs font-bold text-slate-600 ring-1 ring-slate-200 transition hover:ring-brand-300">{{ $sp->name }}</button>
+                    @endforeach
+                </div>
+            @endif
+            <div class="grid gap-3 sm:grid-cols-2" id="doctorGrid">
                 @foreach ($doctors as $doctor)
-                    <label class="cursor-pointer">
+                    <label class="doctor-card cursor-pointer" data-specialty="{{ $doctor->specialty }}">
                         <input type="radio" name="doctor_id" value="{{ $doctor->id }}" class="peer sr-only"
                             @checked(old('doctor_id', $selectedDoctor) == $doctor->id)>
                         <div class="flex items-center gap-3 rounded-2xl border-2 border-slate-200 p-3.5 transition peer-checked:border-brand-600 peer-checked:bg-brand-50/60 peer-checked:shadow-md peer-checked:shadow-brand-600/10 hover:border-brand-300">
@@ -169,5 +177,18 @@
         }
     });
     loadSlots(true); // لو الصفحة رجعت بأخطاء، نرجّع الاختيارات
+
+    // فلتر التخصص: يخبي ويظهر كروت الدكاترة
+    const chips = document.querySelectorAll('.spec-chip');
+    chips.forEach(c => c.addEventListener('click', () => {
+        chips.forEach(x => {
+            x.className = 'spec-chip rounded-full bg-white px-4 py-1.5 text-xs font-bold text-slate-600 ring-1 ring-slate-200 transition hover:ring-brand-300';
+        });
+        c.className = 'spec-chip rounded-full bg-brand-600 px-4 py-1.5 text-xs font-bold text-white ring-2 ring-brand-600';
+        const spec = c.dataset.spec;
+        document.querySelectorAll('.doctor-card').forEach(card => {
+            card.classList.toggle('hidden', spec !== '' && card.dataset.specialty !== spec);
+        });
+    }));
 </script>
 @endsection

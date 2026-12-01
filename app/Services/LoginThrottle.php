@@ -6,14 +6,15 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * حماية تسجيل الدخول من التخمين (brute force):
- * بعد 5 محاولات غلط لنفس الحساب من نفس الجهاز، القفل 15 دقيقة
- * وبيظهر للمستخدم رسالة "استنى X دقيقة". النجاح بيصفّر العداد.
+ * بعد 5 محاولات غلط لنفس الحساب من نفس الجهاز بيتقفل مؤقتًا، ومدة القفل بتزيد تدريجيًا
+ * (دقيقة ثم 5 ثم 15 ثم 30 ثم ساعة). مفيش قفل دائم. وبيظهر للمستخدم رسالة "استنى X دقيقة". النجاح بيصفّر العداد.
  */
 class LoginThrottle
 {
     public const MAX_ATTEMPTS = 5;
 
-    public const LOCK_MINUTES = 15;
+    /** مدة القفل بالثواني بتزيد كل مرة: دقيقة، 5، 15، 30، ساعة (والعداد بيتصفّر بعد 24 ساعة من غير قفل) */
+    public const LOCK_STEPS = [60, 300, 900, 1800, 3600];
 
     private function attemptsKey(string $scope, string $identifier): string
     {
@@ -55,13 +56,17 @@ class LoginThrottle
     {
         $key = $this->attemptsKey($scope, $identifier);
         $attempts = (int) Cache::get($key, 0) + 1;
-        Cache::put($key, $attempts, now()->addMinutes(self::LOCK_MINUTES));
+        Cache::put($key, $attempts, now()->addMinutes(15));
 
         if ($attempts >= self::MAX_ATTEMPTS) {
-            Cache::put($this->lockKey($scope, $identifier), time() + self::LOCK_MINUTES * 60, now()->addMinutes(self::LOCK_MINUTES));
+            $countKey = 'login_lockcount:'.$this->fingerprint($scope, $identifier);
+            $level = (int) Cache::get($countKey, 0);
+            Cache::put($countKey, $level + 1, now()->addDay());
+            $seconds = self::LOCK_STEPS[min($level, count(self::LOCK_STEPS) - 1)];
+            Cache::put($this->lockKey($scope, $identifier), time() + $seconds, now()->addSeconds($seconds));
             Cache::forget($key);
 
-            return self::LOCK_MINUTES * 60;
+            return $seconds;
         }
 
         return null;
@@ -71,5 +76,6 @@ class LoginThrottle
     {
         Cache::forget($this->attemptsKey($scope, $identifier));
         Cache::forget($this->lockKey($scope, $identifier));
+        Cache::forget('login_lockcount:'.$this->fingerprint($scope, $identifier));
     }
 }

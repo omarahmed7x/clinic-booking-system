@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\Service;
+use App\Models\Specialty;
 use App\Models\User;
 use App\Models\WorkingHour;
 use App\Services\SlotService;
@@ -33,21 +34,28 @@ class DatabaseSeeder extends Seeder
     {
         // حسابات تجريبية. لو الحساب موجود منلمسوش.
         // !! غيّر الباسوردات دي أو احذف الحسابات قبل ما تنشر الموقع لعيادة حقيقية !!
-        $this->account(['username' => 'owner', 'name' => 'مدير العيادة'], User::OWNER);
+        $this->account(['username' => 'owner', 'name' => 'صاحب العيادة'], User::OWNER);
+        $this->account(['username' => 'admin', 'name' => 'مدير العيادة'], User::ADMIN);
         $this->account(['username' => 'secretary', 'name' => 'سكرتير العيادة'], User::SECRETARY);
         $demoPatient = $this->account(['email' => 'patient@clinic.test', 'name' => 'مريض تجريبي', 'phone' => '01012345678'], User::PATIENT);
 
         $doctors = [
-            ['د. أحمد سمير', 'استشاري باطنة وقلب', 'استشاري الباطنة والقلب، خبرة أكثر من 15 سنة في تشخيص وعلاج أمراض القلب والضغط والسكر.', 400, 30, '#0e7490', [0, 1, 2, 3, 4], '10:00', '18:00'],
-            ['د. منى عبد الرحمن', 'أخصائية نساء وتوليد', 'متابعة الحمل والولادة والخصوبة، وعيادة نسائية بأحدث الأجهزة.', 350, 30, '#be185d', [0, 2, 4, 6], '12:00', '20:00'],
-            ['د. كريم فؤاد', 'أخصائي أطفال وحديثي الولادة', 'رعاية متكاملة للأطفال من الولادة حتى سن 14 سنة، تطعيمات ومتابعة نمو.', 300, 20, '#1d4ed8', [0, 1, 2, 3, 4, 6], '16:00', '22:00'],
-            ['د. هبة محمود', 'أخصائية جلدية وتجميل', 'علاج مشاكل البشرة والشعر وحب الشباب والليزر والتجميل غير الجراحي.', 350, 30, '#7c3aed', [1, 3, 6], '11:00', '19:00'],
-            ['د. طارق حسن', 'استشاري عظام ومفاصل', 'علاج إصابات الملاعب وآلام الظهر والمفاصل والعلاج الطبيعي.', 450, 30, '#c2410c', [0, 2, 3], '14:00', '20:00'],
+            ['د. أحمد سمير', 'باطنة وقلب', 'استشاري الباطنة والقلب، خبرة أكثر من 15 سنة في تشخيص وعلاج أمراض القلب والضغط والسكر.', 400, 30, '#0e7490', [0, 1, 2, 3, 4], '10:00', '18:00'],
+            ['د. منى عبد الرحمن', 'نساء وتوليد', 'متابعة الحمل والولادة والخصوبة، وعيادة نسائية بأحدث الأجهزة.', 350, 30, '#be185d', [0, 2, 4, 6], '12:00', '20:00'],
+            ['د. كريم فؤاد', 'أطفال', 'رعاية متكاملة للأطفال من الولادة حتى سن 14 سنة، تطعيمات ومتابعة نمو.', 300, 20, '#1d4ed8', [0, 1, 2, 3, 4, 6], '16:00', '22:00'],
+            ['د. هبة محمود', 'جلدية وتجميل', 'علاج مشاكل البشرة والشعر وحب الشباب والليزر والتجميل غير الجراحي.', 350, 30, '#7c3aed', [1, 3, 6], '11:00', '19:00'],
+            ['د. طارق حسن', 'عظام ومفاصل', 'علاج إصابات الملاعب وآلام الظهر والمفاصل والعلاج الطبيعي.', 450, 30, '#c2410c', [0, 2, 3], '14:00', '20:00'],
         ];
+
+        $specIcons = ['باطنة وقلب' => 'heart', 'نساء وتوليد' => 'baby', 'أطفال' => 'baby', 'جلدية وتجميل' => 'sparkles', 'عظام ومفاصل' => 'bone'];
+        $specIds = [];
+        foreach ($specIcons as $specName => $icon) {
+            $specIds[$specName] = Specialty::updateOrCreate(['name' => $specName], ['icon' => $icon, 'is_active' => true])->id;
+        }
 
         foreach ($doctors as [$name, $spec, $bio, $fee, $slot, $color, $days, $from, $to]) {
             $doctor = Doctor::updateOrCreate(['name' => $name], [
-                'specialty' => $spec, 'bio' => $bio, 'fee' => $fee,
+                'specialty' => $spec, 'specialty_id' => $specIds[$spec], 'bio' => $bio, 'fee' => $fee,
                 'slot_minutes' => $slot, 'color' => $color, 'is_active' => true,
             ]);
             foreach (array_keys(WorkingHour::DAYS) as $d) {
@@ -57,6 +65,16 @@ class DatabaseSeeder extends Seeder
                     'end_time' => $works ? $to : null,
                     'is_off' => ! $works,
                 ]);
+            }
+        }
+
+        // حساب دكتور تجريبي مربوط بملف أول دكتور
+        $firstDoctor = Doctor::where('name', 'د. أحمد سمير')->first();
+        if ($firstDoctor) {
+            $docUser = $this->account(['username' => 'doctor', 'name' => 'د. أحمد سمير'], User::DOCTOR);
+            if (! $firstDoctor->user_id) {
+                $firstDoctor->user_id = $docUser->id;
+                $firstDoctor->save();
             }
         }
 
@@ -101,6 +119,7 @@ class DatabaseSeeder extends Seeder
                         'end_time' => $start->copy()->addMinutes($doctor->slot_minutes)->format('H:i:s'),
                         'status' => $status,
                         'slot_key' => $status === Appointment::CANCELLED ? null : Appointment::slotKey($doctor->id, $date, $time),
+                        'amount_due' => $doctor->fee,
                     ]);
                     $i++;
                 }

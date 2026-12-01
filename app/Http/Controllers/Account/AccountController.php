@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Account;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
+use App\Models\Setting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
@@ -63,9 +65,58 @@ class AccountController extends Controller
             return back()->with('info', 'الحجز ده مينفعش يتلغى.');
         }
 
+        $hours = (int) Setting::get('cancel_hours_before', 2);
+        if ($hours > 0 && $appointment->startsAt()->lt(now()->addHours($hours))) {
+            return back()->with('info', "الإلغاء متاح قبل الميعاد بـ {$hours} ساعة على الأقل. كلم العيادة لو محتاج مساعدة.");
+        }
+
         $appointment->transitionTo(Appointment::CANCELLED, 'patient', $request->user()->id, 'patient');
 
         return back()->with('ok', 'تم إلغاء الحجز.');
+    }
+
+    /** فورم تغيير الميعاد للمريض (نفس فورم الموظف، لكن بلوك المريض) */
+    public function rescheduleForm(Request $request, Appointment $appointment)
+    {
+        abort_unless($appointment->user_id === $request->user()->id, 404);
+        if ($msg = $this->rescheduleBlockReason($appointment)) {
+            return redirect()->route('account.index')->with('info', $msg);
+        }
+
+        return view('reschedule', [
+            'a' => $appointment->load('doctor'), 'action' => route('account.reschedule.update', $appointment),
+            'back' => route('account.index'), 'layout' => 'layouts.account',
+        ]);
+    }
+
+    /** تنفيذ تغيير الميعاد: الحجز بيرجع «تحت المراجعة» لحد ما العيادة تؤكد */
+    public function rescheduleUpdate(Request $request, Appointment $appointment)
+    {
+        abort_unless($appointment->user_id === $request->user()->id, 404);
+        if ($msg = $this->rescheduleBlockReason($appointment)) {
+            return redirect()->route('account.index')->with('info', $msg);
+        }
+
+        $d = $request->validate(['date' => 'required|date_format:Y-m-d', 'time' => 'required|date_format:H:i']);
+        $r = $appointment->reschedule($d['date'], $d['time'], 'patient', $request->user()->id);
+        if ($r !== true) {
+            return back()->withErrors(['time' => $r]);
+        }
+
+        return redirect()->route('account.index')->with('ok', 'تم تغيير الميعاد. حجزك رجع «تحت المراجعة» وهتوصلك رسالة تأكيد.');
+    }
+
+    private function rescheduleBlockReason(Appointment $appointment): ?string
+    {
+        if (! in_array($appointment->status, [Appointment::PENDING, Appointment::CONFIRMED], true) || ! $appointment->isUpcoming()) {
+            return 'الحجز ده مينفعش يتغيّر ميعاده.';
+        }
+        $hours = (int) Setting::get('reschedule_hours_before', 12);
+        if ($hours > 0 && $appointment->startsAt()->lt(now()->addHours($hours))) {
+            return "تغيير الميعاد متاح قبل الموعد بـ {$hours} ساعة على الأقل. كلم العيادة لو محتاج مساعدة.";
+        }
+
+        return null;
     }
 
     public function notifications(Request $request)

@@ -4,11 +4,14 @@ namespace App\Services;
 
 use App\Models\Appointment;
 use App\Models\Doctor;
+use App\Models\DoctorException;
+use App\Models\DoctorLeave;
+use App\Models\Setting;
 use Carbon\Carbon;
 
 /**
- * بيحسب المواعيد المتاحة للدكتور في يوم معين:
- * ساعات العمل -> نقسمها لمواعيد -> نشيل المحجوز -> نشيل اللي عدّى وقته.
+ * المواعيد المتاحة لدكتور في يوم. بتراعي: ساعات العمل الأسبوعية، اليوم الاستثنائي،
+ * الإجازات (الدكتور + إجازات العيادة)، الاستراحات، أقصى عدد حجوزات في اليوم، والحجوزات الموجودة.
  */
 class SlotService
 {
@@ -23,28 +26,54 @@ class SlotService
         if ($day->lt($today) || $day->gt($today->copy()->addDays(self::MAX_DAYS_AHEAD))) {
             return [];
         }
+        $ymd = $day->toDateString();
 
-        $hours = $doctor->workingHours()->where('weekday', $day->dayOfWeek)->first();
-        if (! $hours || $hours->is_off || ! $hours->start_time || ! $hours->end_time) {
+        if (in_array($ymd, Setting::holidays(), true)) {
+            return [];
+        }
+        if (DoctorLeave::where('doctor_id', $doctor->id)->whereDate('date', $ymd)->exists()) {
             return [];
         }
 
-        $booked = Appointment::where('doctor_id', $doctor->id)
-            ->whereDate('date', $day->toDateString())
-            ->whereNotIn('status', Appointment::FREES_SLOT)
-            ->pluck('start_time')
-            ->map(fn ($t) => substr($t, 0, 5))
-            ->all();
+        // يوم استثنائي بيغلب الجدول الأسبوعي
+        $exception = DoctorException::where('doctor_id', $doctor->id)->whereDate('date', $ymd)->first();
+        if ($exception) {
+            [$from, $to] = [$exception->start_time, $exception->end_time];
+        } else {
+            $hours = $doctor->workingHours()->where('weekday', $day->dayOfWeek)->first();
+            if (! $hours || $hours->is_off || ! $hours->start_time || ! $hours->end_time) {
+                return [];
+            }
+            [$from, $to] = [$hours->start_time, $hours->end_time];
+        }
+
+        $active = Appointment::where('doctor_id', $doctor->id)->whereDate('date', $ymd)->whereNotIn('status', Appointment::FREES_SLOT);
+        if ($doctor->max_per_day && (clone $active)->count() >= $doctor->max_per_day) {
+            return [];
+        }
+        $booked = $active->pluck('start_time')->map(fn ($t) => substr($t, 0, 5))->all();
+
+        $breaks = $exception ? [] : $doctor->breaks()->where('weekday', $day->dayOfWeek)->get();
 
         $slots = [];
         $step = max(5, $doctor->slot_minutes);
-        $cursor = $day->copy()->setTimeFromTimeString($hours->start_time);
-        $end = $day->copy()->setTimeFromTimeString($hours->end_time);
+        $cursor = $day->copy()->setTimeFromTimeString($from);
+        $end = $day->copy()->setTimeFromTimeString($to);
         $now = Carbon::now();
 
         while ($cursor->copy()->addMinutes($step)->lte($end)) {
+            $slotEnd = $cursor->copy()->addMinutes($step);
             $label = $cursor->format('H:i');
-            if (! in_array($label, $booked, true) && $cursor->gt($now)) {
+            $inBreak = false;
+            foreach ($breaks as $b) {
+                $bs = $day->copy()->setTimeFromTimeString($b->start_time);
+                $be = $day->copy()->setTimeFromTimeString($b->end_time);
+                if ($cursor->lt($be) && $slotEnd->gt($bs)) {
+                    $inBreak = true;
+                    break;
+                }
+            }
+            if (! $inBreak && ! in_array($label, $booked, true) && $cursor->gt($now)) {
                 $slots[] = $label;
             }
             $cursor->addMinutes($step);

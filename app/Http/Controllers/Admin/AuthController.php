@@ -52,6 +52,17 @@ class AuthController extends Controller
             $ok = false;
         }
 
+        if ($ok && Auth::guard('staff')->user()->hasTwoFactor()) {
+            // كلمة السر صح لكن الحساب عليه تحقق بخطوتين: نطلع من الحارس ونستنى الكود
+            $uid = Auth::guard('staff')->id();
+            Auth::guard('staff')->logout();
+            $throttle->clear(self::THROTTLE_SCOPE, $key);
+            $request->session()->regenerate();
+            $request->session()->put('2fa_pending', ['id' => $uid, 'remember' => $request->boolean('remember'), 'expires' => time() + 300]);
+
+            return redirect()->route('admin.2fa.challenge');
+        }
+
         if ($ok) {
             $throttle->clear(self::THROTTLE_SCOPE, $key);
             $request->session()->regenerate();

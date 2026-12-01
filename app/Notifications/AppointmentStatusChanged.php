@@ -25,6 +25,7 @@ class AppointmentStatusChanged extends Notification
         return match ($this->status) {
             Appointment::CONFIRMED => 'تم تأكيد حجزك',
             Appointment::REJECTED => 'تعذّر قبول حجزك',
+            'rescheduled' => 'اتغيّر ميعاد حجزك',
             default => 'تم إلغاء حجزك',
         };
     }
@@ -33,6 +34,10 @@ class AppointmentStatusChanged extends Notification
     {
         $a = $this->appointment;
         $base = "حجزك رقم {$a->code} مع {$a->doctor->name} يوم {$a->date_label} الساعة {$a->time_label}";
+
+        if ($this->status === 'rescheduled') {
+            return "حجزك رقم {$a->code} مع {$a->doctor->name} بقى يوم {$a->date_label} الساعة {$a->time_label}.";
+        }
 
         return $this->status === Appointment::CONFIRMED
             ? "{$base} اتأكد. ننتظرك في العيادة."

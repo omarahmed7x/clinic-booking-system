@@ -55,6 +55,19 @@ class Audit
             'appointment.no_show' => 'تسجيل عدم حضور',
             'appointment.deleted' => 'حذف حجز',
             'appointments.exported' => 'تصدير حجوزات CSV',
+            'appointment.rescheduled' => 'تغيير ميعاد حجز',
+            'specialty.created' => 'إضافة تخصص',
+            'specialty.updated' => 'تعديل تخصص',
+            'specialty.deleted' => 'حذف تخصص',
+            'schedule.changed' => 'تعديل جدول دكتور',
+            'settings.updated' => 'تعديل إعدادات',
+            'payment.recorded' => 'تسجيل دفع كاش',
+            'report.exported' => 'تصدير تقرير CSV',
+            'staff.2fa_enabled' => 'تفعيل التحقق بخطوتين',
+            'staff.2fa_disabled' => 'إيقاف التحقق بخطوتين',
+            'staff.2fa_reset' => 'تصفير التحقق بخطوتين',
+            'staff.2fa_failed' => 'كود تحقق غلط',
+            'staff.2fa_recovery_used' => 'دخول بكود استرداد',
         ];
     }
 }

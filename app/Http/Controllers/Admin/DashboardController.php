@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Doctor;
+use App\Models\User;
 use App\Notifications\AppointmentStatusChanged;
 use App\Support\Audit;
 use App\Support\PhoneHash;
@@ -16,20 +17,21 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
-        $query = $this->filtered($request)->with(['doctor', 'service']);
+        $query = $this->filtered($request)->with(['doctor', 'service', 'payments']);
 
         return view('admin.dashboard', [
             'appointments' => $query->paginate(15)->withQueryString(),
-            'doctors' => Doctor::all(),
-            'stats' => $this->stats(),
+            'doctors' => $request->user()->isDoctor() ? collect() : Doctor::all(),
+            'stats' => $this->stats($request->user()),
         ]);
     }
 
-    private function stats(): array
+    private function stats(User $user): array
     {
+        $base = fn () => Appointment::visibleTo($user);
         $today = Carbon::today();
-        $byStatus = Appointment::selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
-        $daily = Appointment::selectRaw('date, count(*) as c')
+        $byStatus = $base()->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
+        $daily = $base()->selectRaw('date, count(*) as c')
             ->whereDate('date', '>=', $today->toDateString())->whereDate('date', '<=', $today->copy()->addDays(6)->toDateString())
             ->whereNotIn('status', Appointment::FREES_SLOT)->groupBy('date')->get()
             ->mapWithKeys(fn ($r) => [substr((string) $r->date, 0, 10) => $r->c]);
@@ -40,21 +42,21 @@ class DashboardController extends Controller
         });
 
         return [
-            'today' => Appointment::whereDate('date', $today)->whereNotIn('status', Appointment::FREES_SLOT)->count(),
-            'pending' => Appointment::where('status', Appointment::PENDING)->whereDate('date', '>=', $today)->count(),
-            'confirmed' => Appointment::where('status', Appointment::CONFIRMED)->whereDate('date', '>=', $today)->count(),
+            'today' => $base()->whereDate('date', $today)->whereNotIn('status', Appointment::FREES_SLOT)->count(),
+            'pending' => $base()->where('status', Appointment::PENDING)->whereDate('date', '>=', $today)->count(),
+            'confirmed' => $base()->where('status', Appointment::CONFIRMED)->whereDate('date', '>=', $today)->count(),
             'cancelled' => (int) ($byStatus[Appointment::CANCELLED] ?? 0) + (int) ($byStatus[Appointment::REJECTED] ?? 0),
             'by_status' => $byStatus,
-            'month_total' => Appointment::whereDate('date', '>=', $today->copy()->startOfMonth()->toDateString())->whereDate('date', '<=', $today->copy()->endOfMonth()->toDateString())->count(),
+            'month_total' => $base()->whereDate('date', '>=', $today->copy()->startOfMonth()->toDateString())->whereDate('date', '<=', $today->copy()->endOfMonth()->toDateString())->count(),
             'days' => $days,
-            'top_doctors' => Doctor::withCount(['appointments as c' => fn ($q) => $q->whereNotIn('status', Appointment::FREES_SLOT)])->orderByDesc('c')->limit(5)->get(['id', 'name', 'color']),
+            'top_doctors' => $user->isDoctor() ? collect() : Doctor::withCount(['appointments as c' => fn ($q) => $q->whereNotIn('status', Appointment::FREES_SLOT)])->orderByDesc('c')->limit(5)->get(['id', 'name', 'color']),
             'doctors_count' => Doctor::where('is_active', true)->count(),
         ];
     }
 
     private function filtered(Request $request, bool $all = false)
     {
-        $query = Appointment::query()->orderBy('date')->orderBy('start_time');
+        $query = Appointment::visibleTo($request->user())->orderBy('date')->orderBy('start_time');
 
         $status = $request->query('status');
         if (in_array($status, array_keys(Appointment::STATUS_LABELS), true)) {
@@ -99,6 +101,8 @@ class DashboardController extends Controller
         abort_unless(isset(self::ACTIONS[$action]), 404);
         [$to, $okMessage] = self::ACTIONS[$action];
         $staff = $request->user();
+        abort_unless(Appointment::visibleTo($staff)->whereKey($appointment->id)->exists(), 404);
+        abort_if($staff->isDoctor() && $action === 'reject', 403);
 
         if (! $appointment->transitionTo($to, 'staff', $staff->id, $to === Appointment::CANCELLED ? 'staff' : null)) {
             return back()->with('info', 'مينفعش تعمل الإجراء ده على حجز حالته "'.$appointment->fresh()->status_label.'".');
@@ -110,6 +114,18 @@ class DashboardController extends Controller
         $extra = $sent === false && $to === Appointment::CONFIRMED ? ' (حجز زائر بدون حساب، أكّد معاه واتساب.)' : '';
 
         return back()->with('ok', $okMessage.$extra);
+    }
+
+    /** تفاصيل حجز: سجل الحالات + المدفوعات + تغيير الميعاد */
+    public function show(Request $request, Appointment $appointment)
+    {
+        abort_unless(Appointment::visibleTo($request->user())->whereKey($appointment->id)->exists(), 404);
+        $appointment->load(['doctor', 'service', 'payments.receiver']);
+
+        return view('admin.appointments.show', [
+            'a' => $appointment,
+            'history' => \Illuminate\Support\Facades\DB::table('appointment_status_logs')->where('appointment_id', $appointment->id)->orderBy('id')->get(),
+        ]);
     }
 
     /** الحذف النهائي لصاحب العيادة بس (Route محمي بـ owner middleware) */

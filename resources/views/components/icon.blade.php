@@ -56,6 +56,9 @@
         'building' => '<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M12 8v6M9 11h6"/>',
         'send' => '<path d="m21 3.5-9.5 9.5M21 3.5 14.5 21l-3-7.5L4 10.5z"/>',
         'history' => '<path d="M4.5 5.5v4h4"/><path d="M4.7 9.5a8 8 0 1 1-.5 5.5"/><path d="M12 8v4l3 2"/>',
+        'wallet' => '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="15" r="1.3"/>',
+        'chart' => '<path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/>',
+        'sliders' => '<path d="M5 6h6M15 6h4M5 12h10M19 12h0M5 18h4M13 18h6"/><circle cx="13" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="11" cy="18" r="2"/>',
     ];
     $body = $icons[$name] ?? $icons['info'];
 @endphp

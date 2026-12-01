@@ -48,7 +48,7 @@ class Appointment extends Model
     protected $fillable = [
         'code', 'doctor_id', 'service_id', 'patient_name', 'patient_phone', 'notes',
         'date', 'start_time', 'end_time', 'status', 'slot_key',
-        'user_id', 'cancelled_by', 'confirmed_at',
+        'user_id', 'cancelled_by', 'confirmed_at', 'amount_due',
     ];
 
     protected $casts = [
@@ -65,6 +65,12 @@ class Appointment extends Model
         static::saving(function (Appointment $appointment) {
             $appointment->patient_phone_hmac = PhoneHash::hash($appointment->patient_phone);
         });
+    }
+
+    /** الدكتور يشوف حجوزاته بس. باقي الموظفين يشوفوا الكل. */
+    public function scopeVisibleTo($query, User $user)
+    {
+        return $user->isDoctor() ? $query->where('doctor_id', $user->doctorProfile?->id ?? 0) : $query;
     }
 
     public function canTransitionTo(string $to): bool
@@ -105,6 +111,63 @@ class Appointment extends Model
         });
     }
 
+    /**
+     * تغيير ميعاد الحجز (pending/confirmed بس). المريض لما يغيّر بنفسه الحجز بيرجع "قيد الانتظار"
+     * عشان العيّادة تأكده تاني. بيتأكد من التوفر جوا transaction والـ unique index هو خط الدفاع الأخير.
+     * @return bool|string true لو نجح، أو رسالة الخطأ
+     */
+    public function reschedule(string $date, string $time, string $actorType, ?int $actorId = null): bool|string
+    {
+        try {
+            return DB::transaction(function () use ($date, $time, $actorType, $actorId) {
+                $fresh = static::whereKey($this->getKey())->lockForUpdate()->first();
+                if (! $fresh || ! in_array($fresh->status, [self::PENDING, self::CONFIRMED], true)) {
+                    return 'الحجز ده مينفعش يتغيّر ميعاده.';
+                }
+                $doctor = $fresh->doctor;
+                if (substr($fresh->start_time, 0, 5) === $time && $fresh->date->toDateString() === $date) {
+                    return 'ده نفس الميعاد الحالي.';
+                }
+                if (! app(\App\Services\SlotService::class)->isAvailable($doctor, $date, $time)) {
+                    return 'الميعاد ده مش متاح، اختار ميعاد تاني.';
+                }
+                $start = Carbon::createFromFormat('H:i', $time);
+                $from = $fresh->status;
+                $to = $actorType === 'patient' ? self::PENDING : $from;
+                $fresh->update([
+                    'date' => $date, 'start_time' => $start->format('H:i:s'),
+                    'end_time' => $start->copy()->addMinutes($doctor->slot_minutes)->format('H:i:s'),
+                    'slot_key' => self::slotKey($doctor->id, $date, $time),
+                    'status' => $to, 'confirmed_at' => $to === self::PENDING ? null : $fresh->confirmed_at,
+                ]);
+                DB::table('appointment_status_logs')->insert([
+                    'appointment_id' => $fresh->id, 'from_status' => $from, 'to_status' => $to,
+                    'actor_type' => $actorType, 'actor_id' => $actorId, 'note' => 'rescheduled', 'created_at' => now(),
+                ]);
+                $this->setRawAttributes($fresh->getAttributes(), true);
+
+                return true;
+            });
+        } catch (\Illuminate\Database\QueryException) {
+            return 'حد تاني حجز الميعاد ده من لحظات، اختار ميعاد تاني.';
+        }
+    }
+
+    public function payments()
+    {
+        return $this->hasMany(Payment::class)->orderBy('id');
+    }
+
+    public function getPaidAttribute(): int
+    {
+        return (int) $this->payments->sum('amount');
+    }
+
+    public function getRemainingAttribute(): int
+    {
+        return max(0, (int) $this->amount_due - $this->paid);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -113,7 +176,13 @@ class Appointment extends Model
     /** لسه ميعاده ما فاتش؟ */
     public function isUpcoming(): bool
     {
-        return Carbon::parse($this->date->toDateString().' '.$this->start_time)->isFuture();
+        return $this->startsAt()->isFuture();
+    }
+
+    /** توقيت بداية الميعاد كـ Carbon */
+    public function startsAt(): Carbon
+    {
+        return Carbon::parse($this->date->toDateString().' '.$this->start_time);
     }
 
     public function doctor(): BelongsTo

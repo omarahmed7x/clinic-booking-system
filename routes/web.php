@@ -37,6 +37,8 @@ Route::middleware('patient')->group(function () {
     Route::prefix('account')->name('account.')->group(function () {
         Route::get('/', [Account\AccountController::class, 'index'])->name('index');
         Route::patch('appointments/{appointment}/cancel', [Account\AccountController::class, 'cancel'])->name('cancel');
+        Route::get('appointments/{appointment}/reschedule', [Account\AccountController::class, 'rescheduleForm'])->name('reschedule.form');
+        Route::put('appointments/{appointment}/reschedule', [Account\AccountController::class, 'rescheduleUpdate'])->middleware('throttle:10,1')->name('reschedule.update');
         Route::get('history', [Account\AccountController::class, 'history'])->name('history');
         Route::get('notifications', [Account\AccountController::class, 'notifications'])->name('notifications');
         Route::get('profile', [Account\AccountController::class, 'profile'])->name('profile');
@@ -52,7 +54,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('login', [Admin\AuthController::class, 'showLogin'])->name('login');
     Route::post('login', [Admin\AuthController::class, 'login'])->middleware('throttle:20,1');
 
-    // سكرتير + صاحب العيادة
+    // خطوة التحقق بخطوتين: بعد كلمة السر الصح وقبل الدخول الكامل
+    Route::get('two-factor', [Admin\TwoFactorController::class, 'challenge'])->name('2fa.challenge');
+    Route::post('two-factor', [Admin\TwoFactorController::class, 'verify'])->middleware('throttle:10,1')->name('2fa.verify');
+
+    // كل الموظفين: سكرتير + دكتور + مدير + صاحب العيادة
     Route::middleware('staff')->group(function () {
         Route::post('logout', [Admin\AuthController::class, 'logout'])->name('logout');
         Route::get('password', [Admin\AuthController::class, 'passwordForm'])->name('password');
@@ -60,17 +66,45 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
         Route::get('export', [Admin\DashboardController::class, 'export'])->middleware('throttle:10,1')->name('export');
+        Route::get('appointments/{appointment}', [Admin\DashboardController::class, 'show'])->name('appointments.show');
         Route::patch('appointments/{appointment}/{action}', [Admin\DashboardController::class, 'transition'])
             ->where('action', 'confirm|reject|cancel|complete|no-show')->name('appointments.transition');
+        Route::get('appointments/{appointment}/reschedule', [Admin\RescheduleController::class, 'form'])->name('appointments.reschedule.form');
+        Route::put('appointments/{appointment}/reschedule', [Admin\RescheduleController::class, 'update'])->middleware('throttle:10,1')->name('appointments.reschedule.update');
+        Route::post('appointments/{appointment}/payments', [Admin\PaymentController::class, 'store'])->middleware('throttle:20,1')->name('appointments.payments.store');
+
+        // جدول الدكتور: المدير/المالك لأي دكتور، والدكتور لنفسه بس (الفحص جوه الكنترولر)
+        Route::get('doctors/{doctor}/schedule', [Admin\ScheduleController::class, 'show'])->name('schedule.show');
+        Route::post('doctors/{doctor}/breaks', [Admin\ScheduleController::class, 'addBreak'])->name('schedule.breaks.add');
+        Route::delete('doctors/{doctor}/breaks/{break}', [Admin\ScheduleController::class, 'deleteBreak'])->name('schedule.breaks.delete');
+        Route::post('doctors/{doctor}/leaves', [Admin\ScheduleController::class, 'addLeave'])->name('schedule.leaves.add');
+        Route::delete('doctors/{doctor}/leaves/{leave}', [Admin\ScheduleController::class, 'deleteLeave'])->name('schedule.leaves.delete');
+        Route::post('doctors/{doctor}/exceptions', [Admin\ScheduleController::class, 'addException'])->name('schedule.exceptions.add');
+        Route::delete('doctors/{doctor}/exceptions/{exception}', [Admin\ScheduleController::class, 'deleteException'])->name('schedule.exceptions.delete');
+
+        // التحقق بخطوتين: إعداد وتفعيل وتعطيل
+        Route::get('security/two-factor', [Admin\TwoFactorController::class, 'show'])->name('2fa');
+        Route::post('security/two-factor/enable', [Admin\TwoFactorController::class, 'enable'])->middleware('throttle:10,1')->name('2fa.enable');
+        Route::post('security/two-factor/disable', [Admin\TwoFactorController::class, 'disable'])->middleware('throttle:10,1')->name('2fa.disable');
+
+        // مدير أو صاحب العيادة
+        Route::middleware('role:owner,admin')->group(function () {
+            Route::resource('doctors', Admin\DoctorController::class)->except('show');
+            Route::resource('services', Admin\ServiceController::class)->except('show');
+            Route::resource('specialties', Admin\SpecialtyController::class)->except('show');
+            Route::patch('staff/{staff}/toggle', [Admin\StaffController::class, 'toggle'])->name('staff.toggle');
+            Route::post('staff/{staff}/reset-2fa', [Admin\StaffController::class, 'resetTwoFactor'])->name('staff.reset-2fa');
+            Route::resource('staff', Admin\StaffController::class)->except('show');
+            Route::get('settings', [Admin\SettingsController::class, 'edit'])->name('settings.edit');
+            Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
+            Route::get('reports', [Admin\ReportController::class, 'index'])->name('reports.index');
+            Route::get('reports/export', [Admin\ReportController::class, 'export'])->middleware('throttle:10,1')->name('reports.export');
+        });
 
         // صاحب العيادة بس
         Route::middleware('owner')->group(function () {
             Route::delete('appointments/{appointment}', [Admin\DashboardController::class, 'destroy'])->name('appointments.destroy');
-            Route::resource('doctors', Admin\DoctorController::class)->except('show');
-            Route::resource('services', Admin\ServiceController::class)->except('show');
             Route::get('activity', [Admin\ActivityController::class, 'index'])->name('activity');
-            Route::patch('staff/{staff}/toggle', [Admin\StaffController::class, 'toggle'])->name('staff.toggle');
-            Route::resource('staff', Admin\StaffController::class)->except('show');
         });
     });
 });

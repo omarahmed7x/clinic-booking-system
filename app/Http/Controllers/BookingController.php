@@ -26,6 +26,7 @@ class BookingController extends Controller
         return view('booking', [
             'user' => Auth::guard('web')->user(),
             'doctors' => Doctor::where('is_active', true)->get(),
+            'specialties' => \App\Models\Specialty::where('is_active', true)->orderBy('name')->get(),
             'services' => Service::where('is_active', true)->get(),
             'selectedDoctor' => $request->integer('doctor'),
             'selectedService' => $request->integer('service'),
@@ -100,6 +101,7 @@ class BookingController extends Controller
                     'patient_name' => $data['patient_name'],
                     'patient_phone' => $phone,
                     'notes' => $data['notes'] ?? null,
+                    'amount_due' => (int) $doctor->fee,
                     'date' => $data['date'],
                     'start_time' => $start->format('H:i:s'),
                     'end_time' => $start->copy()->addMinutes($doctor->slot_minutes)->format('H:i:s'),

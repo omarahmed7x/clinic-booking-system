@@ -117,3 +117,11 @@
     background-clip: text;
     color: transparent;
 }
+
+/* الطباعة: إخفاء السايدبار والأزرار */
+@media print {
+    aside, header, .btn, .icon-btn, form[action*="reports"] { display: none !important; }
+    body { background: #fff !important; }
+    .card { box-shadow: none !important; border: 1px solid #e2e8f0 !important; break-inside: avoid; }
+    main { padding: 0 !important; }
+}

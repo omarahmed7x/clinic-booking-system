@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureOwner;
+use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsurePatient;
 use App\Http\Middleware\EnsureStaff;
 use App\Http\Middleware\SecurityHeaders;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'staff' => EnsureStaff::class,
             'owner' => EnsureOwner::class,
+            'role' => EnsureRole::class,
             'patient' => EnsurePatient::class,
         ]);
         $middleware->appendToGroup('web', SecurityHeaders::class);
