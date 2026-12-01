@@ -4,6 +4,17 @@
 @section('content')
 @php $currency = \App\Models\Setting::get('currency', 'جنيه'); @endphp
 
+{{-- ترويسة الطباعة: بتظهر بس وقت الطباعة --}}
+<div class="mb-4 hidden items-center gap-3 print:flex">
+    @if ($logoUrl = \App\Models\Setting::logoUrl())
+        <img src="{{ $logoUrl }}" alt="" class="h-12 w-12 object-contain">
+    @endif
+    <div>
+        <div class="text-lg font-black">{{ config('clinic.name') }}</div>
+        <div class="text-xs text-slate-500">تقرير الحجوزات والإيرادات · {{ $from }} ← {{ $to }}</div>
+    </div>
+</div>
+
 <form method="GET" action="{{ route('admin.reports.index') }}" class="card mb-4 flex flex-wrap items-end gap-3">
     <div><label class="label">من يوم</label><input type="date" name="from" class="input" value="{{ $from }}"></div>
     <div><label class="label">لـ يوم</label><input type="date" name="to" class="input" value="{{ $to }}"></div>
@@ -29,14 +40,7 @@
 <div class="mt-4 grid gap-4 lg:grid-cols-3">
     <div class="card">
         <h2 class="mb-3 flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="chart" class="h-5 w-5 text-brand-600" /> حسب الحالة</h2>
-        <ul class="space-y-2">
-            @foreach (\App\Models\Appointment::STATUS_LABELS as $key => $label)
-                <li class="flex items-center justify-between rounded-xl border border-slate-100 px-3 py-2 text-sm">
-                    @include('partials.status-badge', ['status' => $key, 'label' => $label])
-                    <span class="font-black">{{ $byStatus[$key] ?? 0 }}</span>
-                </li>
-            @endforeach
-        </ul>
+        @include('partials.donut-chart', ['byStatus' => collect($byStatus)->map(fn ($c) => (int) $c)->all()])
     </div>
 
     <div class="card">

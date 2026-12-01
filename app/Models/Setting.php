@@ -48,9 +48,27 @@ class Setting extends Model
         self::$cache = null;
     }
 
+    /** رابط لوجو العيادة (أو null لو مفيش لوجو مرفوع) */
+    public static function logoUrl(): ?string
+    {
+        $path = self::get('clinic_logo');
+
+        // مسار نسبي: يشتغل حتى لو APP_URL مش متظبط أو الموقع على ساب دومين
+        return $path ? '/storage/'.ltrim($path, '/') : null;
+    }
+
     /** @return string[] تواريخ الإجازات الرسمية YYYY-MM-DD */
     public static function holidays(): array
     {
         return array_values(array_filter(array_map('trim', preg_split('/[\s,]+/', (string) self::get('holidays', '')))));
+    }
+
+    /** @return int[] أيام الأسبوع المغلقة فيها العيادة كلها (0=الأحد .. 6=السبت) */
+    public static function closedWeekdays(): array
+    {
+        return array_values(array_unique(array_filter(
+            array_map('intval', preg_split('/[\s,]+/', (string) self::get('closed_weekdays', ''))),
+            fn ($d) => $d >= 0 && $d <= 6
+        )));
     }
 }

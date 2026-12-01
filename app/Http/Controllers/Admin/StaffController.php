@@ -13,7 +13,8 @@ use Illuminate\Validation\Rules\Password;
 
 /**
  * إدارة موظفي العيادة (مدير العيادة أو صاحبها - middleware role:owner,admin).
- * صاحب العيادة يقدر يضيف مدير/استقبال/دكتور، المدير يضيف استقبال/دكتور بس.
+ * صاحب العيادة يقدر يضيف مدير/استقبال، المدير يضيف استقبال بس.
+ * حسابات الدكاترة بتتعمل من صفحة الأطباء (ملف + حساب في فورم واحدة) - v5.
  * المدير ميقدرش يعدّل أو يوقف أو يمسح حساب صاحب العيادة أو مدير تاني.
  * حسابات المرضى لا تظهر هنا ولا في أي مكان في اللوحة.
  */
@@ -29,9 +30,8 @@ class StaffController extends Controller
     /** الأدوار اللي يقدر المستخدم الحالي ينشئها أو يحوّل لها */
     private function allowedRoles(User $actor): array
     {
-        return $actor->isOwner()
-            ? [User::ADMIN, User::SECRETARY, User::DOCTOR]
-            : [User::SECRETARY, User::DOCTOR];
+        // الدكتور مش بيتضاف من هنا: ملفه وحسابه بيتعملوا مع بعض من صفحة الأطباء
+        return $actor->isOwner() ? [User::ADMIN, User::SECRETARY] : [User::SECRETARY];
     }
 
     /** هل يقدر الـ actor يعدّل/يوقف/يمسح الحساب ده؟ */
@@ -43,14 +43,6 @@ class StaffController extends Controller
 
         // المدير يدير الاستقبال والدكاترة بس
         return in_array($target->role, [User::SECRETARY, User::DOCTOR], true);
-    }
-
-    /** دكاترة متاحين للربط: ملهمش حساب، أو مربوطين بالحساب ده بالفعل */
-    private function linkableDoctors(?User $member = null)
-    {
-        return Doctor::whereNull('user_id')
-            ->when($member?->id, fn ($q) => $q->orWhere('user_id', $member->id))
-            ->orderBy('name')->get(['id', 'name', 'user_id']);
     }
 
     public function index(Request $request)
@@ -75,7 +67,6 @@ class StaffController extends Controller
             'member' => new User,
             'roles' => $this->allowedRoles($request->user()),
             'labels' => User::ROLE_LABELS,
-            'doctors' => $this->linkableDoctors(),
         ]);
     }
 
@@ -88,7 +79,6 @@ class StaffController extends Controller
             'username' => ['required', 'regex:'.self::USERNAME_REGEX, Rule::unique('users', 'username')],
             'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
             'role' => ['required', Rule::in($allowed)],
-            'doctor_id' => ['nullable', 'integer', Rule::exists('doctors', 'id')->whereNull('user_id')],
         ], [
             'username.regex' => 'اسم المستخدم حروف إنجليزية أو أرقام من 3 لـ 30 (بدون مسافات)',
             'username.unique' => 'اسم المستخدم ده مستخدم قبل كده.',
@@ -96,25 +86,11 @@ class StaffController extends Controller
             'role.in' => 'الدور ده مش مسموح ليك تنشئه.',
         ]);
 
-        if ($data['role'] !== User::DOCTOR) {
-            $data['doctor_id'] = null;
-        }
-        if ($data['role'] === User::DOCTOR && empty($data['doctor_id'])) {
-            return back()->withInput()->withErrors(['doctor_id' => 'اختار ملف الدكتور اللي هيترابط بالحساب ده.']);
-        }
-
-        $created = DB::transaction(function () use ($data) {
-            $user = User::createWithRole([
-                'name' => $data['name'],
-                'username' => strtolower($data['username']),
-                'password' => $data['password'],
-            ], $data['role']);
-            if (! empty($data['doctor_id'])) {
-                Doctor::whereKey($data['doctor_id'])->whereNull('user_id')->update(['user_id' => $user->id]);
-            }
-
-            return $user;
-        });
+        $created = User::createWithRole([
+            'name' => $data['name'],
+            'username' => strtolower($data['username']),
+            'password' => $data['password'],
+        ], $data['role']);
         Audit::log('staff.created', $created);
 
         return redirect()->route('admin.staff.index')->with('ok', 'تمت إضافة الموظف');
@@ -127,9 +103,8 @@ class StaffController extends Controller
 
         return view('admin.staff.form', [
             'member' => $staff,
-            'roles' => $staff->isOwner() ? [] : $this->allowedRoles($request->user()),
+            'roles' => ($staff->isOwner() || $staff->isDoctor()) ? [] : $this->allowedRoles($request->user()),
             'labels' => User::ROLE_LABELS,
-            'doctors' => $this->linkableDoctors($staff),
         ]);
     }
 
@@ -138,8 +113,9 @@ class StaffController extends Controller
         abort_unless($staff->isStaff(), 404);
         abort_unless($this->canManage($request->user(), $staff), 403);
 
-        // حساب صاحب العيادة: اسمه واسم مستخدمه وكلمة سره بس، دوره ثابت
-        $roleRules = $staff->isOwner()
+        // صاحب العيادة وحسابات الدكاترة: الاسم واسم المستخدم وكلمة السر بس، الدور ثابت
+        $fixedRole = $staff->isOwner() || $staff->isDoctor();
+        $roleRules = $fixedRole
             ? []
             : ['role' => ['required', Rule::in($this->allowedRoles($request->user()))]];
 
@@ -147,7 +123,6 @@ class StaffController extends Controller
             'name' => 'required|string|min:3|max:100',
             'username' => ['required', 'regex:'.self::USERNAME_REGEX, Rule::unique('users', 'username')->ignore($staff->id)],
             'password' => ['nullable', 'confirmed', Password::min(8)->letters()->numbers()],
-            'doctor_id' => ['nullable', 'integer', Rule::exists('doctors', 'id')],
         ], $roleRules), [
             'username.regex' => 'اسم المستخدم حروف إنجليزية أو أرقام من 3 لـ 30 (بدون مسافات)',
             'username.unique' => 'اسم المستخدم ده مستخدم قبل كده.',
@@ -163,23 +138,11 @@ class StaffController extends Controller
                 // تغيير كلمة السر بيبطّل الجلسات المفتوحة للحساب ده
                 $staff->remember_token = null;
             }
-            if (! $staff->isOwner() && isset($data['role'])) {
+            if (! $fixedRole && isset($data['role'])) {
                 $staff->role = $data['role'];
             }
             $staff->save();
 
-            // ربط حساب الدكتور بملف دكتور (أو فك الربط)
-            if ($staff->role === User::DOCTOR) {
-                $newId = $data['doctor_id'] ?? null;
-                Doctor::where('user_id', $staff->id)->when($newId, fn ($q) => $q->where('id', '!=', $newId))->update(['user_id' => null]);
-                if ($newId) {
-                    $taken = Doctor::whereKey($newId)->whereNotNull('user_id')->where('user_id', '!=', $staff->id)->exists();
-                    abort_if($taken, 422, 'ملف الدكتور ده مربوط بحساب تاني.');
-                    Doctor::whereKey($newId)->update(['user_id' => $staff->id]);
-                }
-            } else {
-                Doctor::where('user_id', $staff->id)->update(['user_id' => null]);
-            }
             if (! empty($data['password'])) {
                 DB::table('sessions')->where('user_id', $staff->id)->delete();
             }

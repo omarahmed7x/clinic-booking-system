@@ -45,10 +45,17 @@ class Appointment extends Model
     /** الحالات اللي بتفضّي الميعاد للحجز تاني */
     public const FREES_SLOT = [self::REJECTED, self::CANCELLED];
 
+    /** اسم طريقة الدفع المعروض (من سجل البوابات) */
+    public function getPaymentMethodLabelAttribute(): string
+    {
+        return \App\Services\Payments\PaymentMethods::label($this->payment_method);
+    }
+
     protected $fillable = [
         'code', 'doctor_id', 'service_id', 'patient_name', 'patient_phone', 'notes',
         'date', 'start_time', 'end_time', 'status', 'slot_key',
         'user_id', 'cancelled_by', 'confirmed_at', 'amount_due',
+        'payment_method', 'payment_reference', 'payment_receipt_path',
     ];
 
     protected $casts = [

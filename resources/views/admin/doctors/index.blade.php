@@ -9,15 +9,30 @@
     @foreach ($doctors as $d)
         <div class="card">
             <div class="flex items-center gap-3">
-                <div class="grid h-12 w-12 place-items-center rounded-xl text-lg font-extrabold text-white" style="background: {{ $d->color }}">{{ $d->initial }}</div>
-                <div class="min-w-0 flex-1"><div class="truncate font-extrabold">{{ $d->name }}</div><div class="text-xs text-slate-500">{{ $d->specialty }}</div></div>
-                <span class="badge {{ $d->is_active ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-slate-100 text-slate-500 ring-1 ring-slate-200' }}">{{ $d->is_active ? 'ظاهر' : 'مخفي' }}</span>
+                @if ($d->photo_url)
+                    <img src="{{ $d->photo_url }}" alt="" loading="lazy" class="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-slate-200">
+                @else
+                    <div class="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-lg font-extrabold text-white" style="background: {{ $d->color }}">{{ $d->initial }}</div>
+                @endif
+                <div class="min-w-0 flex-1">
+                    <div class="truncate font-extrabold">{{ $d->name }}</div>
+                    <div class="text-xs text-slate-500">{{ $d->specialty }}</div>
+                </div>
+                <div class="flex flex-col items-end gap-1">
+                    <span class="badge {{ $d->is_active ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-slate-100 text-slate-500 ring-1 ring-slate-200' }}">{{ $d->is_active ? 'ظاهر' : 'مخفي' }}</span>
+                    @if ($d->is_featured)
+                        <span class="badge bg-amber-50 text-amber-700 ring-1 ring-amber-200"><x-icon name="star" class="h-3 w-3" /> مميز</span>
+                    @endif
+                </div>
             </div>
-            <div class="mt-4 text-sm text-slate-500">الكشف {{ $d->fee }} جنيه · الموعد {{ $d->slot_minutes }} دقيقة · {{ $d->appointments_count }} حجز</div>
+            <div class="mt-4 text-sm text-slate-500">الكشف {{ $d->fee }} جنيه · الموعد {{ $d->slot_minutes }} دقيقة · {{ $d->appointments_count }} حجز · ترتيب {{ $d->sort_order }}</div>
+            <div class="mt-1 text-xs {{ $d->account ? 'text-emerald-700' : 'text-amber-700' }}">
+                {{ $d->account ? 'ليه حساب دخول: '.$d->account->username : 'لسه مفيش حساب دخول' }}
+            </div>
             <div class="mt-4 flex flex-wrap gap-2">
                 <a href="{{ route('admin.doctors.edit', $d) }}" class="btn btn-outline btn-sm"><x-icon name="pencil" class="h-4 w-4" /> تعديل</a>
                 <a href="{{ route('admin.schedule.show', $d) }}" class="btn btn-outline btn-sm"><x-icon name="calendar" class="h-4 w-4" /> الجدول</a>
-                <form method="POST" action="{{ route('admin.doctors.destroy', $d) }}" data-confirm="حذف الدكتور وكل حجوزاته؟">@csrf @method('DELETE')<button class="btn btn-danger btn-sm"><x-icon name="trash" class="h-4 w-4" /> حذف</button></form>
+                <form method="POST" action="{{ route('admin.doctors.destroy', $d) }}" data-confirm="حذف الدكتور وكل حجوزاته وحساب دخوله؟">@csrf @method('DELETE')<button class="btn btn-danger btn-sm"><x-icon name="trash" class="h-4 w-4" /> حذف</button></form>
             </div>
         </div>
     @endforeach

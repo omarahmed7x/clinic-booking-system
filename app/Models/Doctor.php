@@ -8,9 +8,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Doctor extends Model
 {
-    protected $fillable = ['name', 'specialty', 'bio', 'fee', 'slot_minutes', 'color', 'is_active', 'specialty_id', 'max_per_day'];
+    protected $fillable = ['name', 'specialty', 'bio', 'user_id', 'fee', 'slot_minutes', 'color', 'is_active', 'specialty_id', 'max_per_day', 'is_featured', 'sort_order'];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'is_featured' => 'boolean', 'sort_order' => 'integer'];
 
     public function workingHours(): HasMany
     {
@@ -45,6 +45,18 @@ class Doctor extends Model
     public function appointments(): HasMany
     {
         return $this->hasMany(Appointment::class);
+    }
+
+    /** صورة الدكتور = الصورة الشخصية لحسابه (بيصعدها هو من صفحة حسابه) */
+    public function getPhotoUrlAttribute(): ?string
+    {
+        return $this->account?->avatar_url;
+    }
+
+    /** ترتيب العرض: sort_order ثم الاسم */
+    public function scopeOrdered($q)
+    {
+        return $q->orderBy('sort_order')->orderBy('name');
     }
 
     /** أول حرفين للأفاتار (بنتجاهل "د." و "دكتور") */

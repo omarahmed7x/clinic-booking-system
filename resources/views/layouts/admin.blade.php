@@ -5,24 +5,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex,nofollow">
     <title>@yield('title', 'لوحة التحكم') - {{ config('clinic.name') }}</title>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
+        // تطبيق الوضع الداكن المحفوظ قبل رسم الصفحة (بدون وميض)
+        try { if (localStorage.getItem('clinic-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="overflow-x-hidden bg-slate-100">
-@php $me = auth('staff')->user(); @endphp
+@php $me = auth('staff')->user(); $logo = \App\Models\Setting::logoUrl(); @endphp
 
-<div class="flex min-h-screen">
-    {{-- السايدبار --}}
-    <aside id="sidebar" class="fixed inset-y-0 right-0 z-50 flex w-64 translate-x-full flex-col bg-gradient-to-b from-navy-900 to-navy-950 text-white transition-transform duration-300 lg:static lg:translate-x-0">
-        <div class="flex h-16 items-center gap-2.5 border-b border-white/10 px-5">
-            <span class="grid h-9 w-9 place-items-center rounded-xl bg-white/10 ring-1 ring-white/15"><x-icon name="building" class="h-5 w-5 text-cyan-300" /></span>
+<div class="flex min-h-screen items-start">
+    {{-- السايدبار: ثابت ومش بيتحرك مع السكرول --}}
+    <aside id="sidebar" class="fixed inset-y-0 right-0 z-50 flex h-screen w-64 translate-x-full flex-col border-l border-slate-200/80 bg-white/95 backdrop-blur-xl transition-transform duration-300 lg:sticky lg:top-0 lg:translate-x-0 dark:border-navy-800 dark:bg-navy-900/95">
+        <div class="flex h-16 shrink-0 items-center gap-2.5 border-b border-slate-200/70 px-5 dark:border-navy-800">
+            @if ($logo)
+                <img src="{{ $logo }}" alt="لوجو العيادة" class="h-9 w-9 rounded-xl object-contain ring-1 ring-slate-200 dark:ring-navy-700">
+            @else
+                <span class="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-md shadow-brand-600/25"><x-icon name="building" class="h-5 w-5" /></span>
+            @endif
             <div class="leading-tight">
-                <div class="text-sm font-extrabold">{{ config('clinic.name') }}</div>
+                <div class="text-sm font-extrabold text-slate-900 dark:text-white">{{ config('clinic.name') }}</div>
                 <div class="text-[10px] font-semibold text-slate-400">لوحة إدارة العيادة</div>
             </div>
         </div>
 
         <nav class="flex-1 space-y-1 overflow-y-auto p-3">
-            <a href="{{ route('admin.dashboard') }}" class="side-link {{ request()->routeIs('admin.dashboard') ? 'side-link-active' : '' }}">
+            <a href="{{ route('admin.dashboard') }}" class="side-link {{ request()->routeIs('admin.dashboard') || request()->routeIs('admin.appointments.*') ? 'side-link-active' : '' }}">
                 <x-icon name="grid" class="h-5 w-5" /> الحجوزات
             </a>
             @if ($me->isAdminLevel())
@@ -58,21 +66,25 @@
             <a href="{{ route('admin.2fa') }}" class="side-link {{ request()->routeIs('admin.2fa*') ? 'side-link-active' : '' }}">
                 <x-icon name="shield" class="h-5 w-5" /> التحقق بخطوتين
             </a>
-            <a href="{{ route('admin.password') }}" class="side-link {{ request()->routeIs('admin.password') ? 'side-link-active' : '' }}">
-                <x-icon name="key" class="h-5 w-5" /> تغيير كلمة السر
+            <a href="{{ route('admin.password') }}" class="side-link {{ request()->routeIs('admin.password') || request()->routeIs('admin.avatar.*') ? 'side-link-active' : '' }}">
+                <x-icon name="user" class="h-5 w-5" /> حسابي
             </a>
         </nav>
 
-        <div class="border-t border-white/10 p-4">
+        <div class="shrink-0 border-t border-slate-200/70 p-4 dark:border-navy-800">
             <div class="flex items-center gap-3">
-                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-cyan-500 text-sm font-black">{{ mb_substr($me->name, 0, 1) }}</span>
+                @if ($me->avatar_url)
+                    <img src="{{ $me->avatar_url }}" alt="" class="h-10 w-10 shrink-0 rounded-xl object-cover ring-1 ring-slate-200 dark:ring-navy-700">
+                @else
+                    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-cyan-500 text-sm font-black text-white">{{ mb_substr($me->name, 0, 1) }}</span>
+                @endif
                 <div class="min-w-0 flex-1 leading-tight">
-                    <div class="truncate text-sm font-extrabold">{{ $me->name }}</div>
+                    <div class="truncate text-sm font-extrabold text-slate-900 dark:text-white">{{ $me->name }}</div>
                     <div class="text-[11px] font-semibold text-slate-400">{{ $me->role_label }}</div>
                 </div>
                 <form method="POST" action="{{ route('admin.logout') }}">
                     @csrf
-                    <button class="grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-white" title="تسجيل الخروج">
+                    <button class="grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white" data-tip="تسجيل الخروج" aria-label="تسجيل الخروج">
                         <x-icon name="logout" class="h-5 w-5" />
                     </button>
                 </form>
@@ -83,10 +95,14 @@
 
     {{-- المحتوى --}}
     <div class="flex min-w-0 flex-1 flex-col">
-        <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/85 px-4 backdrop-blur-lg sm:px-6">
-            <button id="sidebarToggle" class="icon-btn lg:hidden"><x-icon name="menu" class="h-6 w-6" /></button>
-            <h1 class="text-lg font-black text-slate-900">@yield('title', 'لوحة التحكم')</h1>
+        <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200/80 bg-white/85 px-4 backdrop-blur-lg sm:px-6">
+            <button id="sidebarToggle" class="icon-btn lg:hidden" aria-label="القايمة"><x-icon name="menu" class="h-6 w-6" /></button>
+            <h1 class="text-lg font-black text-slate-900 dark:text-white">@yield('title', 'لوحة التحكم')</h1>
             <div class="ms-auto flex items-center gap-2">
+                <button id="themeToggle" class="icon-btn" data-tip="الوضع الداكن" aria-label="تبديل الوضع الداكن">
+                    <span id="themeIconMoon"><x-icon name="moon" class="h-5 w-5" /></span>
+                    <span id="themeIconSun" class="hidden"><x-icon name="sun" class="h-5 w-5" /></span>
+                </button>
                 <a href="{{ route('home') }}" target="_blank" class="btn btn-ghost btn-sm hidden sm:inline-flex"><x-icon name="home" class="h-4 w-4" /> الموقع</a>
                 <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">{{ $me->role_label }}</span>
             </div>
@@ -98,6 +114,8 @@
         </main>
     </div>
 </div>
+
+<div id="toasts"></div>
 
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">
     const sb = document.getElementById('sidebar');

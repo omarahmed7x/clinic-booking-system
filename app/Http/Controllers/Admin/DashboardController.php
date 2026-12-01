@@ -105,13 +105,30 @@ class DashboardController extends Controller
         abort_if($staff->isDoctor() && $action === 'reject', 403);
 
         if (! $appointment->transitionTo($to, 'staff', $staff->id, $to === Appointment::CANCELLED ? 'staff' : null)) {
-            return back()->with('info', 'مينفعش تعمل الإجراء ده على حجز حالته "'.$appointment->fresh()->status_label.'".');
+            $msg = 'مينفعش تعمل الإجراء ده على حجز حالته "'.$appointment->fresh()->status_label.'".';
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $msg], 422);
+            }
+
+            return back()->with('info', $msg);
         }
         Audit::log('appointment.'.$to, $appointment);
 
         $sent = in_array($to, [Appointment::CONFIRMED, Appointment::REJECTED, Appointment::CANCELLED], true)
             ? $this->notifyPatient($appointment, $to) : null;
         $extra = $sent === false && $to === Appointment::CONFIRMED ? ' (حجز زائر بدون حساب، أكّد معاه واتساب.)' : '';
+
+        // طلب Ajax: رجّع الصف الجديد (الحالة + الأزرار) من غير إعادة تحميل الصفحة
+        if ($request->expectsJson()) {
+            $a = $appointment->fresh(['doctor', 'service', 'payments']);
+
+            return response()->json([
+                'ok' => true,
+                'message' => $okMessage.$extra,
+                'badge_html' => view('partials.status-badge', ['status' => $a->status, 'label' => $a->status_label])->render(),
+                'actions_html' => view('admin._actions', ['a' => $a])->render(),
+            ]);
+        }
 
         return back()->with('ok', $okMessage.$extra);
     }
@@ -126,6 +143,16 @@ class DashboardController extends Controller
             'a' => $appointment,
             'history' => \Illuminate\Support\Facades\DB::table('appointment_status_logs')->where('appointment_id', $appointment->id)->orderBy('id')->get(),
         ]);
+    }
+
+    /** عرض إيصال تحويل المريض (متخزن في قرص خاص - للموظفين اللي يشوفوا الحجز بس) */
+    public function receipt(Request $request, Appointment $appointment)
+    {
+        abort_unless(Appointment::visibleTo($request->user())->whereKey($appointment->id)->exists(), 404);
+        abort_unless($appointment->payment_receipt_path, 404);
+        abort_unless(\Illuminate\Support\Facades\Storage::disk('local')->exists($appointment->payment_receipt_path), 404);
+
+        return \Illuminate\Support\Facades\Storage::disk('local')->response($appointment->payment_receipt_path);
     }
 
     /** الحذف النهائي لصاحب العيادة بس (Route محمي بـ owner middleware) */

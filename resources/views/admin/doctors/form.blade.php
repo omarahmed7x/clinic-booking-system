@@ -2,9 +2,9 @@
 @section('title', $doctor->exists ? 'تعديل دكتور' : 'دكتور جديد')
 
 @section('content')
+@php $account = $doctor->exists ? $doctor->account : null; @endphp
 
-
-<form method="POST" action="{{ $doctor->exists ? route('admin.doctors.update', $doctor) : route('admin.doctors.store') }}" class="max-w-3xl space-y-6">
+<form method="POST" action="{{ $doctor->exists ? route('admin.doctors.update', $doctor) : route('admin.doctors.store') }}" class="max-w-3xl space-y-5">
     @csrf
     @if ($doctor->exists) @method('PUT') @endif
 
@@ -13,28 +13,69 @@
         <div><label class="label">التخصص</label>
             <select name="specialty_id" class="input" required>
                 <option value="">اختار التخصص</option>
-                @foreach (\App\Models\Specialty::orderBy('name')->get() as $sp)<option value="{{ $sp->id }}" @selected(old('specialty_id', $doctor->specialty_id) == $sp->id)>{{ $sp->name }}</option>@endforeach
+                @foreach (\App\Models\Specialty::activeCached() as $sp)<option value="{{ $sp->id }}" @selected(old('specialty_id', $doctor->specialty_id) == $sp->id)>{{ $sp->name }}</option>@endforeach
             </select>@error('specialty_id')<p class="err">{{ $message }}</p>@enderror</div>
         <div class="sm:col-span-2"><label class="label">نبذة</label><textarea name="bio" rows="3" class="input">{{ old('bio', $doctor->bio) }}</textarea></div>
-        <div><label class="label">سعر الكشف (جنيه)</label><input type="number" min="0" name="fee" class="input" value="{{ old('fee', $doctor->fee ?? 0) }}" required></div>
+        <div><label class="label">سعر الكشف ({{ \App\Models\Setting::get('currency', 'جنيه') }})</label><input type="number" min="0" name="fee" class="input" value="{{ old('fee', $doctor->fee ?? 0) }}" required></div>
         <div><label class="label">مدة الموعد (دقيقة)</label><input type="number" min="10" max="120" name="slot_minutes" class="input" value="{{ old('slot_minutes', $doctor->slot_minutes) }}" required></div>
         <div><label class="label">أقصى عدد حجوزات في اليوم (اختياري)</label><input type="number" min="1" max="200" name="max_per_day" class="input" value="{{ old('max_per_day', $doctor->max_per_day) }}">@error('max_per_day')<p class="err">{{ $message }}</p>@enderror</div>
-        <div><label class="label">لون الأفاتار</label><input type="color" name="color" class="h-11 w-24 cursor-pointer rounded-lg border border-slate-300" value="{{ old('color', $doctor->color) }}"></div>
-        <label class="flex items-center gap-2 self-end pb-2 font-semibold"><input type="checkbox" name="is_active" value="1" class="h-5 w-5 accent-brand-600" @checked(old('is_active', $doctor->is_active))> ظاهر في الموقع</label>
+        <div><label class="label">ترتيب الظهور (الأصغر الأول)</label><input type="number" min="0" max="9999" name="sort_order" class="input" value="{{ old('sort_order', $doctor->sort_order ?? 0) }}">@error('sort_order')<p class="err">{{ $message }}</p>@enderror</div>
+        <div><label class="label">لون الأفاتار</label><input type="color" name="color" class="h-11 w-24 cursor-pointer rounded-lg border border-slate-300 bg-white" value="{{ old('color', $doctor->color) }}"></div>
+        <div class="flex flex-col justify-end gap-2">
+            <label class="flex items-center gap-2 font-semibold"><input type="checkbox" name="is_active" value="1" class="h-5 w-5 accent-brand-600" @checked(old('is_active', $doctor->is_active))> ظاهر في الموقع</label>
+            <label class="flex items-center gap-2 font-semibold"><input type="checkbox" name="is_featured" value="1" class="h-5 w-5 accent-brand-600" @checked(old('is_featured', $doctor->is_featured ?? true))> مميز في الصفحة الرئيسية</label>
+            <p class="text-xs text-slate-400">غير المميز مش بيظهر في الرئيسية، لكنه موجود في صفحة "كل الأطباء" والحجز.</p>
+        </div>
     </div>
 
+    {{-- حساب دخول الدكتور --}}
     <div class="card">
-        <h2 class="mb-1 text-lg font-extrabold">ساعات العمل</h2>
-        <p class="mb-4 text-sm text-slate-500">المواعيد المتاحة بتتحسب تلقائيًا من هنا. علّم "إجازة" لو الدكتور مش موجود اليوم ده.</p>
-        <div class="space-y-3">
+        <h2 class="mb-1 flex items-center gap-2 text-lg font-extrabold"><x-icon name="lock" class="h-5 w-5 text-brand-600" /> حساب دخول الدكتور</h2>
+        @if ($account)
+            <div class="mt-2 flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 px-4 py-3 text-sm">
+                <span class="font-semibold text-slate-600">الحساب الحالي: <b dir="ltr">{{ $account->username }}</b></span>
+                <a href="{{ route('admin.staff.edit', $account) }}" class="btn btn-outline btn-sm"><x-icon name="pencil" class="h-4 w-4" /> تعديل الحساب وكلمة السر</a>
+            </div>
+        @else
+            <p class="mb-3 text-sm text-slate-500">{{ $doctor->exists ? 'الدكتور ده ملوش حساب — تقدر تنشئله حساب من هنا.' : 'الدكتور بيدخل بيه يشوف حجوزاته وجدوله من /admin.' }}</p>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="label">اسم المستخدم</label>
+                    <input name="username" dir="ltr" autocapitalize="none" class="input" value="{{ old('username') }}" @required(! $doctor->exists)>
+                    <p class="mt-1 text-xs text-slate-500">حروف إنجليزية أو أرقام، من 3 لـ 30 حرف، بدون مسافات.</p>
+                    @error('username')<p class="err">{{ $message }}</p>@enderror</div>
+                <div class="hidden sm:block"></div>
+                <div>
+                    <label class="label">كلمة السر</label>
+                    <input name="password" type="password" dir="ltr" autocomplete="new-password" class="input" @required(! $doctor->exists)>
+                    <p class="mt-1 text-xs text-slate-500">8 حروف على الأقل، فيها حروف وأرقام.</p>
+                    @error('password')<p class="err">{{ $message }}</p>@enderror</div>
+                <div><label class="label">تأكيد كلمة السر</label><input name="password_confirmation" type="password" dir="ltr" autocomplete="new-password" class="input"></div>
+            </div>
+        @endif
+    </div>
+
+    {{-- ساعات العمل: تبديل لكل يوم + نسخ لكل الأيام --}}
+    <div class="card">
+        <h2 class="mb-1 text-lg font-extrabold">ساعات العمل الأسبوعية</h2>
+        <p class="mb-4 text-sm text-slate-500">فعّل اليوم وحدد من/إلى. زرار "نسخ لكل الأيام" بيطبّق مواعيد اليوم ده على باقي الأسبوع.</p>
+        <div class="space-y-2.5">
             @foreach (\App\Models\WorkingHour::DAYS as $day => $label)
-                @php $h = old("hours.$day", $hours[$day]); @endphp
-                <div class="flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 p-3">
-                    <div class="w-24 font-bold">{{ $label }}</div>
-                    <input type="time" name="hours[{{ $day }}][start_time]" value="{{ $h['start_time'] ?? '' }}" class="input !w-auto" dir="ltr">
-                    <span class="text-slate-400">إلى</span>
-                    <input type="time" name="hours[{{ $day }}][end_time]" value="{{ $h['end_time'] ?? '' }}" class="input !w-auto" dir="ltr">
-                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="hours[{{ $day }}][is_off]" value="1" class="accent-brand-600" @checked(! empty($h['is_off']))> إجازة</label>
+                @php $h = old("hours.$day", $hours[$day]); $off = ! empty($h['is_off']); @endphp
+                <div class="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 p-3 transition {{ $off ? 'opacity-50' : '' }}" data-day-row>
+                    <label class="flex w-32 cursor-pointer items-center gap-2.5">
+                        <input type="checkbox" class="day-toggle peer sr-only" @checked(! $off)>
+                        <span class="switch-track"></span>
+                        <span class="text-sm font-extrabold">{{ $label }}</span>
+                    </label>
+                    <input type="hidden" name="hours[{{ $day }}][is_off]" value="1" class="off-flag" @disabled(! $off)>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-slate-400">من</span>
+                        <input type="time" name="hours[{{ $day }}][start_time]" value="{{ $h['start_time'] ?? '' }}" class="input day-start !w-auto !px-3 text-center" dir="ltr" @disabled($off)>
+                        <span class="text-xs font-bold text-slate-400">إلى</span>
+                        <input type="time" name="hours[{{ $day }}][end_time]" value="{{ $h['end_time'] ?? '' }}" class="input day-end !w-auto !px-3 text-center" dir="ltr" @disabled($off)>
+                    </div>
+                    <button type="button" class="btn btn-ghost btn-sm ms-auto copy-day" data-tip="نسخ لكل الأيام" aria-label="نسخ مواعيد {{ $label }} لكل الأيام"><x-icon name="copy" class="h-4 w-4" /> نسخ لكل الأيام</button>
                 </div>
             @endforeach
         </div>

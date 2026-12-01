@@ -34,6 +34,11 @@ class SlotService
         if (DoctorLeave::where('doctor_id', $doctor->id)->whereDate('date', $ymd)->exists()) {
             return [];
         }
+        // يوم إغلاق أسبوعي للعيادة كلها (مثلاً الجمعة) - اليوم الاستثنائي للدكتور بيغلّبه
+        if (in_array($day->dayOfWeek, Setting::closedWeekdays(), true)
+            && ! DoctorException::where('doctor_id', $doctor->id)->whereDate('date', $ymd)->exists()) {
+            return [];
+        }
 
         // يوم استثنائي بيغلب الجدول الأسبوعي
         $exception = DoctorException::where('doctor_id', $doctor->id)->whereDate('date', $ymd)->first();

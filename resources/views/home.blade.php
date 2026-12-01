@@ -101,7 +101,11 @@
             @foreach ($doctors as $doctor)
                 <div class="card card-hover flex flex-col">
                     <div class="flex items-center gap-4">
-                        <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-xl font-black text-white shadow-lg" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</span>
+                        @if ($doctor->photo_url)
+                            <img src="{{ $doctor->photo_url }}" alt="" loading="lazy" class="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-lg ring-1 ring-slate-200">
+                        @else
+                            <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-xl font-black text-white shadow-lg" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</span>
+                        @endif
                         <div>
                             <h3 class="font-extrabold text-slate-900">{{ $doctor->name }}</h3>
                             <p class="text-xs font-semibold text-brand-600">{{ $doctor->specialty }}</p>
@@ -115,6 +119,11 @@
                 </div>
             @endforeach
         </div>
+        @if ($totalDoctors > $doctors->count())
+            <div class="mt-8 text-center">
+                <a href="{{ route('doctors.all') }}" class="btn btn-outline"><x-icon name="users" class="h-4.5 w-4.5" /> شوف كل الأطباء ({{ $totalDoctors }})</a>
+            </div>
+        @endif
     </div>
 </section>
 

@@ -35,11 +35,20 @@ class ScheduleController extends Controller
     {
         $this->authorizeDoctor($request, $doctor);
         $d = $request->validate([
-            'weekday' => 'required|integer|between:0,6',
+            'weekdays' => 'required|array|min:1',
+            'weekdays.*' => 'integer|between:0,6',
             'start_time' => 'required|date_format:H:i',
             'end_time' => 'required|date_format:H:i|after:start_time',
-        ], ['end_time.after' => 'نهاية الاستراحة لازم تكون بعد بدايتها']);
-        $doctor->breaks()->create($d);
+        ], [
+            'weekdays.required' => 'اختار يوم واحد على الأقل للاستراحة.',
+            'end_time.after' => 'نهاية الاستراحة لازم تكون بعد بدايتها',
+        ]);
+        foreach (array_unique($d['weekdays']) as $wd) {
+            // نفس الاستراحة لنفس اليوم متتكررش
+            $doctor->breaks()->firstOrCreate(
+                ['weekday' => $wd, 'start_time' => $d['start_time'], 'end_time' => $d['end_time']],
+            );
+        }
         Audit::log('schedule.changed', $doctor);
 
         return back()->with('ok', 'تمت إضافة الاستراحة');

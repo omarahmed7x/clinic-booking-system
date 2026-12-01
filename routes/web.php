@@ -15,6 +15,10 @@ Route::get('/book/slots', [BookingController::class, 'slots'])->middleware('thro
 Route::get('/book', [BookingController::class, 'create'])->name('booking.create');
 Route::post('/book', [BookingController::class, 'store'])->middleware('throttle:10,1')->name('booking.store');
 Route::get('/book/thanks/{code}', [BookingController::class, 'thanks'])->middleware('signed')->name('booking.thanks');
+Route::post('/book/{code}/payment-proof', [BookingController::class, 'paymentProof'])->middleware('throttle:10,1')->name('booking.proof');
+
+// كل الأطباء (حتى المخفيين من الرئيسية)
+Route::get('/doctors', [HomeController::class, 'doctors'])->name('doctors.all');
 
 // ---------- حسابات المرضى (تسجيل / دخول / نسيت كلمة السر) ----------
 Route::middleware('guest:web')->group(function () {
@@ -62,6 +66,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware('staff')->group(function () {
         Route::post('logout', [Admin\AuthController::class, 'logout'])->name('logout');
         Route::get('password', [Admin\AuthController::class, 'passwordForm'])->name('password');
+        Route::put('avatar', [Admin\AuthController::class, 'avatarUpdate'])->middleware('throttle:10,1')->name('avatar.update');
+        Route::delete('avatar', [Admin\AuthController::class, 'avatarDelete'])->name('avatar.delete');
+        Route::get('appointments/{appointment}/receipt', [Admin\DashboardController::class, 'receipt'])->name('appointments.receipt');
         Route::put('password', [Admin\AuthController::class, 'passwordUpdate'])->middleware('throttle:6,1')->name('password.update');
 
         Route::get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
@@ -97,6 +104,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::resource('staff', Admin\StaffController::class)->except('show');
             Route::get('settings', [Admin\SettingsController::class, 'edit'])->name('settings.edit');
             Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
+            Route::post('settings/logo', [Admin\SettingsController::class, 'logoUpdate'])->middleware('throttle:10,1')->name('settings.logo');
+            Route::delete('settings/logo', [Admin\SettingsController::class, 'logoDelete'])->name('settings.logo.delete');
             Route::get('reports', [Admin\ReportController::class, 'index'])->name('reports.index');
             Route::get('reports/export', [Admin\ReportController::class, 'export'])->middleware('throttle:10,1')->name('reports.export');
         });

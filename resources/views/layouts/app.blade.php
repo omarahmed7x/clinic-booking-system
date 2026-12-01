@@ -12,9 +12,13 @@
     <header class="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-lg">
         <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
             <a href="{{ route('home') }}" class="flex items-center gap-2.5">
-                <span class="grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/30">
-                    <x-icon name="building" class="h-5.5 w-5.5" />
-                </span>
+                @if ($logoUrl = \App\Models\Setting::logoUrl())
+                    <img src="{{ $logoUrl }}" alt="لوجو {{ config('clinic.name') }}" class="h-10 w-10 rounded-2xl object-contain ring-1 ring-slate-200">
+                @else
+                    <span class="grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/30">
+                        <x-icon name="building" class="h-5.5 w-5.5" />
+                    </span>
+                @endif
                 <span class="leading-tight">
                     <span class="block text-base font-extrabold text-slate-900">{{ config('clinic.name') }}</span>
                     <span class="hidden text-[11px] font-semibold text-slate-400 sm:block">{{ config('clinic.tagline') }}</span>
@@ -25,6 +29,7 @@
                 <a href="{{ route('home') }}" class="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-brand-700">الرئيسية</a>
                 <a href="{{ route('home') }}#services" class="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-brand-700">خدماتنا</a>
                 <a href="{{ route('home') }}#doctors" class="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-brand-700">أطباؤنا</a>
+                <a href="{{ route('doctors.all') }}" class="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-brand-700">كل الأطباء</a>
                 <a href="{{ route('home') }}#contact" class="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-brand-700">تواصل معنا</a>
             </nav>
 
@@ -74,9 +79,13 @@
         <div class="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4">
             <div class="sm:col-span-2 lg:col-span-1">
                 <div class="flex items-center gap-2.5">
-                    <span class="grid h-10 w-10 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/15">
-                        <x-icon name="building" class="h-5 w-5" />
-                    </span>
+                    @if ($logoUrl = \App\Models\Setting::logoUrl())
+                        <img src="{{ $logoUrl }}" alt="" class="h-10 w-10 rounded-2xl bg-white/90 object-contain p-1 ring-1 ring-white/15">
+                    @else
+                        <span class="grid h-10 w-10 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/15">
+                            <x-icon name="building" class="h-5 w-5" />
+                        </span>
+                    @endif
                     <span class="text-lg font-extrabold text-white">{{ config('clinic.name') }}</span>
                 </div>
                 <p class="mt-4 text-sm leading-7 text-slate-400">{{ config('clinic.tagline') }}. احجز ميعادك أونلاين في أقل من دقيقة، والتأكيد بيوصلك من العيادة.</p>

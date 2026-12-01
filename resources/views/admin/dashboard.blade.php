@@ -19,16 +19,7 @@
 <div class="mt-5 grid gap-4 lg:grid-cols-3">
     <div class="card lg:col-span-2">
         <div class="mb-4 flex items-center justify-between"><h2 class="font-extrabold">الحجوزات في الـ 7 أيام الجاية</h2><span class="text-xs text-slate-500">حجوزات الشهر ده: <b>{{ $stats['month_total'] }}</b></span></div>
-        @php $max = max(1, $stats['days']->max('count')); @endphp
-        <div class="flex h-32 items-end gap-2 sm:gap-3">
-            @foreach ($stats['days'] as $d)
-                <div class="flex flex-1 flex-col items-center gap-1.5">
-                    <span class="text-xs font-bold text-slate-600">{{ $d['count'] }}</span>
-                    <div class="w-full rounded-t-lg bg-gradient-to-t from-brand-600 to-cyan-400" style="height: {{ max(4, round($d['count'] / $max * 80)) }}px"></div>
-                    <span class="text-[10px] font-semibold text-slate-400">{{ $d['label'] }}</span>
-                </div>
-            @endforeach
-        </div>
+        @include('partials.bar-chart', ['days' => $stats['days']])
     </div>
     <div class="card">
         <h2 class="mb-3 font-extrabold">حسب الحالة</h2>
@@ -75,18 +66,18 @@
         </thead>
         <tbody>
             @forelse ($appointments as $a)
-                <tr>
+                <tr data-appt-row>
                     <td class="font-mono font-bold" dir="ltr">{{ $a->code }}</td>
                     <td>
                         <div class="font-bold">{{ $a->patient_name }}</div>
-                        <a dir="ltr" class="block text-end text-xs text-slate-500" href="tel:{{ $a->patient_phone }}">{{ $a->patient_phone }}</a>
+                        <a dir="ltr" class="block text-end text-xs text-slate-500" href="{{ \App\Support\WhatsApp::telUrl($a->patient_phone) }}">{{ $a->patient_phone }}</a>
                         <div class="mt-0.5 text-xs {{ $a->user_id ? 'text-brand-700' : 'text-slate-400' }}">{{ $a->user_id ? 'حجز بحساب' : 'حجز بدون حساب' }}</div>
                         @if ($a->notes)<div class="mt-0.5 max-w-[14rem] text-xs text-slate-500">ملاحظة: {{ $a->notes }}</div>@endif
                     </td>
                     <td>{{ $a->doctor->name }}<div class="text-xs text-slate-500">{{ $a->service?->name ?? 'كشف عادي' }}</div></td>
-                    <td class="whitespace-nowrap">{{ $a->date_label }}<div class="font-bold text-brand-700">{{ $a->time_label }}</div></td>
-                    <td>@include('partials.status-badge', ['status' => $a->status, 'label' => $a->status_label])</td>
-                    <td>@include('admin._actions', ['a' => $a])</td>
+                    <td class="whitespace-nowrap" data-when-cell>{{ $a->date_label }}<div class="font-bold text-brand-700">{{ $a->time_label }}</div></td>
+                    <td data-status-cell>@include('partials.status-badge', ['status' => $a->status, 'label' => $a->status_label])</td>
+                    <td data-actions-cell>@include('admin._actions', ['a' => $a])</td>
                 </tr>
             @empty
                 <tr><td colspan="6" class="!py-14 text-center text-slate-400">مفيش حجوزات</td></tr>
@@ -97,22 +88,22 @@
 </div>
 <div class="mt-5 space-y-3 md:hidden">
     @forelse ($appointments as $a)
-        <div class="card !p-4">
+        <div class="card !p-4" data-appt-row>
             <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                     <div class="font-extrabold">{{ $a->patient_name }}</div>
-                    <a dir="ltr" class="block text-end text-sm text-slate-500" href="tel:{{ $a->patient_phone }}">{{ $a->patient_phone }}</a>
+                    <a dir="ltr" class="block text-end text-sm text-slate-500" href="{{ \App\Support\WhatsApp::telUrl($a->patient_phone) }}">{{ $a->patient_phone }}</a>
                 </div>
-                @include('partials.status-badge', ['status' => $a->status, 'label' => $a->status_label])
+                <span data-status-cell>@include('partials.status-badge', ['status' => $a->status, 'label' => $a->status_label])</span>
             </div>
             <dl class="mt-3 grid grid-cols-2 gap-2 text-sm">
                 <div><dt class="text-xs text-slate-400">الدكتور</dt><dd class="font-semibold">{{ $a->doctor->name }}</dd></div>
-                <div><dt class="text-xs text-slate-400">الموعد</dt><dd class="font-semibold">{{ $a->date_label }} <span class="text-brand-700">{{ $a->time_label }}</span></dd></div>
+                <div><dt class="text-xs text-slate-400">الموعد</dt><dd class="font-semibold" data-when-cell>{{ $a->date_label }} <span class="text-brand-700">{{ $a->time_label }}</span></dd></div>
                 <div><dt class="text-xs text-slate-400">الكود</dt><dd class="font-mono font-bold" dir="ltr">{{ $a->code }}</dd></div>
                 <div><dt class="text-xs text-slate-400">النوع</dt><dd>{{ $a->user_id ? 'بحساب' : 'بدون حساب' }}</dd></div>
             </dl>
             @if ($a->notes)<p class="mt-2 rounded-lg bg-slate-50 p-2 text-xs text-slate-600">ملاحظة: {{ $a->notes }}</p>@endif
-            <div class="mt-3">@include('admin._actions', ['a' => $a])</div>
+            <div class="mt-3" data-actions-cell>@include('admin._actions', ['a' => $a])</div>
         </div>
     @empty
         <div class="card py-12 text-center text-slate-400">مفيش حجوزات</div>
@@ -120,4 +111,9 @@
 </div>
 
 <div class="mt-4">{{ $appointments->links() }}</div>
+
+{{-- مودالات الإجراءات والتفاصيل لكل حجز في الصفحة --}}
+@foreach ($appointments as $a)
+    @include('admin._modals', ['a' => $a])
+@endforeach
 @endsection

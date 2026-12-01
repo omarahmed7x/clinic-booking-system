@@ -15,6 +15,14 @@
 
     @if ($member->isOwner())
         <div><label class="label">الدور</label><div class="rounded-xl bg-slate-50 px-4 py-3 text-sm font-bold text-slate-600">صاحب العيادة (ثابت، ميتغيّرش)</div></div>
+    @elseif ($member->isDoctor())
+        <div>
+            <label class="label">الدور</label>
+            <div class="rounded-xl bg-slate-50 px-4 py-3 text-sm font-bold text-slate-600">دكتور (ثابت)</div>
+            @if ($member->doctorProfile)
+                <p class="mt-1 text-xs text-slate-500">ملف الدكتور وجدوله وصورته بتتدار من <a class="font-bold text-brand-700 underline" href="{{ route('admin.doctors.edit', $member->doctorProfile) }}">صفحة الأطباء</a>.</p>
+            @endif
+        </div>
     @else
         <div>
             <label class="label" for="role">الدور</label>
@@ -24,20 +32,9 @@
                 @endforeach
             </select>
             @error('role')<p class="err">{{ $message }}</p>@enderror
+            <p class="mt-1 text-xs text-slate-500">حسابات الدكاترة بتتعمل من صفحة الأطباء (ملف + حساب في خطوة واحدة).</p>
         </div>
     @endif
-
-    <div id="doctorLinkBox" class="hidden">
-        <label class="label" for="doctor_id">ربط بملف دكتور</label>
-        <select id="doctor_id" name="doctor_id" class="input">
-            <option value="">— بدون ربط —</option>
-            @foreach ($doctors as $d)
-                <option value="{{ $d->id }}" @selected((string) old('doctor_id', $member->doctorProfile?->id) === (string) $d->id)>{{ $d->name }}</option>
-            @endforeach
-        </select>
-        <p class="mt-1 text-xs text-slate-500">حساب الدكتور لازم يترابط بملفه عشان يشوف حجوزاته وجدوله.</p>
-        @error('doctor_id')<p class="err">{{ $message }}</p>@enderror
-    </div>
 
     <div>
         <label class="label" for="password">{{ $member->exists ? 'كلمة سر جديدة (سيبها فاضية لو مش عايز تغيّرها)' : 'كلمة السر' }}</label>
@@ -48,14 +45,4 @@
     <div><label class="label" for="password_confirmation">تأكيد كلمة السر</label><input id="password_confirmation" name="password_confirmation" type="password" dir="ltr" autocomplete="new-password" class="input"></div>
     <div class="flex gap-3"><button class="btn btn-primary"><x-icon name="check" class="h-5 w-5" /> حفظ</button><a href="{{ route('admin.staff.index') }}" class="btn btn-outline">رجوع</a></div>
 </form>
-
-<script nonce="{{ request()->attributes->get('csp_nonce') }}">
-    const roleSel = document.getElementById('role');
-    const linkBox = document.getElementById('doctorLinkBox');
-    function syncDoctorLink() {
-        linkBox.classList.toggle('hidden', !roleSel || roleSel.value !== 'doctor');
-    }
-    if (roleSel) roleSel.addEventListener('change', syncDoctorLink);
-    @if ($member->isOwner()) linkBox.classList.add('hidden'); @else syncDoctorLink(); @endif
-</script>
 @endsection

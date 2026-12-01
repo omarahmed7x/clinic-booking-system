@@ -14,6 +14,9 @@
     <div class="w-full max-w-md">
         <div class="mb-6 flex flex-col items-center text-white">
             <span class="grid h-14 w-14 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/20"><x-icon name="shield" class="h-7 w-7 text-cyan-300" /></span>
+            @if ($logoUrl = \App\Models\Setting::logoUrl())
+                <img src="{{ $logoUrl }}" alt="" class="mx-auto mt-2 h-16 w-16 rounded-2xl bg-white/90 object-contain p-1.5 ring-1 ring-white/20">
+            @endif
             <h1 class="mt-4 text-2xl font-black">{{ config('clinic.name') }}</h1>
             <p class="mt-1 text-sm font-semibold text-slate-300">دخول الموظفين</p>
         </div>

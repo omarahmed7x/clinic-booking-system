@@ -1,11 +1,271 @@
-// تأكيد قبل الإجراءات الحساسة: أي form عليه data-confirm
+// ================= v5: تفاعلات اللوحة والحجز =================
+
+// تأكيد قبل الإجراءات الحساسة اللي لسه شغالة بإعادة تحميل (حذف نهائي مثلاً)
 document.addEventListener('submit', (e) => {
     const msg = e.target.getAttribute && e.target.getAttribute('data-confirm');
     if (msg && !window.confirm(msg)) e.preventDefault();
 });
 
-// زرار طباعة: أي عنصر عليه data-print يطبع الصفحة الحالية
+// زرار طباعة
 document.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-print]');
-    if (btn) window.print();
+    if (e.target.closest('[data-print]')) window.print();
 });
+
+// ---------- الوضع الداكن (محفوظ في المتصفح) ----------
+(function () {
+    const btn = document.getElementById('themeToggle');
+    if (!btn) return;
+    const sun = document.getElementById('themeIconSun');
+    const moon = document.getElementById('themeIconMoon');
+    const sync = () => {
+        const dark = document.documentElement.classList.contains('dark');
+        sun?.classList.toggle('hidden', !dark);
+        moon?.classList.toggle('hidden', dark);
+        btn.setAttribute('data-tip', dark ? 'الوضع الفاتح' : 'الوضع الداكن');
+        btn.setAttribute('aria-label', dark ? 'تشغيل الوضع الفاتح' : 'تشغيل الوضع الداكن');
+    };
+    btn.addEventListener('click', () => {
+        const dark = document.documentElement.classList.toggle('dark');
+        try { localStorage.setItem('clinic-theme', dark ? 'dark' : 'light'); } catch (e) {}
+        sync();
+    });
+    sync();
+})();
+
+// ---------- المودالات ----------
+function openModal(id) {
+    const m = document.getElementById(id);
+    if (m) m.classList.remove('hidden');
+}
+function closeModal(el) {
+    const m = el.closest ? el.closest('.modal-backdrop') : null;
+    if (m) m.classList.add('hidden');
+}
+document.addEventListener('click', (e) => {
+    const opener = e.target.closest('[data-modal-open]');
+    if (opener) { e.preventDefault(); openModal(opener.getAttribute('data-modal-open')); return; }
+    const closer = e.target.closest('[data-modal-close]');
+    if (closer) { closeModal(closer); return; }
+    if (e.target.classList && e.target.classList.contains('modal-backdrop')) e.target.classList.add('hidden');
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach((m) => m.classList.add('hidden'));
+});
+
+// ---------- توست ----------
+function toast(message, isError = false) {
+    let holder = document.getElementById('toasts');
+    if (!holder) {
+        holder = document.createElement('div');
+        holder.id = 'toasts';
+        document.body.appendChild(holder);
+    }
+    const t = document.createElement('div');
+    t.className = 'toast' + (isError ? ' toast-error' : '');
+    t.setAttribute('role', 'status');
+    const icon = document.createElement('span');
+    icon.innerHTML = isError
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0"><circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6M15 9l-6 6"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0 text-emerald-400"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.8-5.2"/></svg>';
+    const txt = document.createElement('span');
+    txt.textContent = message;
+    t.appendChild(icon);
+    t.appendChild(txt);
+    holder.appendChild(t);
+    setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 350); }, 3200);
+}
+
+// ---------- إجراءات أجاكس: تحديث الصف في مكانه + توست (بدون إعادة تحميل) ----------
+document.addEventListener('submit', async (e) => {
+    const form = e.target.closest && e.target.closest('form[data-ajax]');
+    if (!form) return;
+    e.preventDefault();
+    const row = form.closest('[data-appt-row]');
+    const btns = form.querySelectorAll('button');
+    btns.forEach((b) => { b.disabled = true; });
+    try {
+        const res = await fetch(form.action, {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            body: new FormData(form),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) {
+            toast(data.message || 'حصلت مشكلة، حاول تاني.', true);
+            return;
+        }
+        closeModal(form);
+        toast(data.message || 'تم بنجاح');
+        if (row) {
+            const statusCell = row.querySelector('[data-status-cell]');
+            const actionsCell = row.querySelector('[data-actions-cell]');
+            const whenCell = row.querySelector('[data-when-cell]');
+            if (statusCell && data.badge_html) statusCell.innerHTML = data.badge_html;
+            if (actionsCell && data.actions_html) actionsCell.innerHTML = data.actions_html;
+            if (whenCell && data.date_label) {
+                whenCell.innerHTML = '';
+                whenCell.appendChild(document.createTextNode(data.date_label + ' '));
+                const b = document.createElement('div');
+                b.className = 'font-bold text-brand-700';
+                b.textContent = data.time_label;
+                whenCell.appendChild(b);
+            }
+        } else if (!data.no_reload) {
+            // مفيش صف قابل للتحديث (صفحة التفاصيل مثلاً): حدّث الصفحة بعد التوست
+            setTimeout(() => window.location.reload(), 700);
+        }
+    } catch (err) {
+        toast('مفيش اتصال بالسيرفر، حاول تاني.', true);
+    } finally {
+        btns.forEach((b) => { b.disabled = false; });
+    }
+});
+
+// ---------- تحميل المواعيد المتاحة (مشترك: صفحة الحجز + تغيير الميعاد + المودال) ----------
+async function loadSlotsInto(root) {
+    const dateInput = root.querySelector('[data-slot-date]');
+    const box = root.querySelector('[data-slot-box]');
+    const timeInput = root.querySelector('[data-slot-time]');
+    if (!dateInput || !box || !timeInput) return;
+    const date = dateInput.value;
+    if (!date) return;
+    timeInput.value = '';
+    box.textContent = 'جاري تحميل المواعيد...';
+    try {
+        const res = await fetch(`${root.dataset.slotsUrl}?doctor_id=${root.dataset.doctorId}&date=${date}`, { headers: { Accept: 'application/json' } });
+        const { slots } = await res.json();
+        if (!slots || !slots.length) {
+            box.innerHTML = '';
+            const warn = document.createElement('span');
+            warn.className = 'rounded-xl bg-amber-50 px-4 py-3 font-semibold text-amber-800 ring-1 ring-amber-200';
+            warn.textContent = 'مفيش مواعيد متاحة في اليوم ده، جرّب يوم تاني.';
+            box.appendChild(warn);
+            return;
+        }
+        box.innerHTML = '';
+        slots.forEach((s) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = s.label;
+            b.dataset.value = s.value;
+            b.className = 'rounded-xl border-2 border-slate-200 bg-white px-4 py-2 font-bold text-slate-700 transition hover:border-brand-400 hover:text-brand-700';
+            b.onclick = () => {
+                box.querySelectorAll('button').forEach((x) => x.classList.remove('!border-brand-600', '!bg-brand-600', '!text-white'));
+                b.classList.add('!border-brand-600', '!bg-brand-600', '!text-white');
+                timeInput.value = b.dataset.value;
+            };
+            box.appendChild(b);
+        });
+    } catch (err) {
+        box.textContent = 'حصلت مشكلة في تحميل المواعيد. حاول تاني.';
+    }
+}
+document.addEventListener('change', (e) => {
+    const inp = e.target.closest && e.target.closest('[data-slot-date]');
+    if (inp) loadSlotsInto(inp.closest('[data-reschedule]'));
+});
+document.addEventListener('click', (e) => {
+    const opener = e.target.closest && e.target.closest('[data-modal-open]');
+    if (!opener) return;
+    const m = document.getElementById(opener.getAttribute('data-modal-open'));
+    const root = m && m.querySelector('[data-reschedule]');
+    if (root) loadSlotsInto(root);
+});
+// تحميل أولي لأي فورم تغيير ميعاد فيه تاريخ جاهز (صفحة كاملة مش مودال)
+document.querySelectorAll('[data-reschedule]').forEach((root) => {
+    if (root.querySelector('[data-slot-date]')?.value) loadSlotsInto(root);
+});
+
+// ---------- شريط اختيار اليوم في صفحة الحجز ----------
+document.querySelectorAll('[data-day-strip]').forEach((strip) => {
+    const target = document.querySelector(strip.dataset.dayStrip);
+    strip.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-day]');
+        if (!btn || btn.disabled || !target) return;
+        target.value = btn.dataset.day;
+        strip.querySelectorAll('button[data-day]').forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        target.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    // لو التاريخ اتغير من حقل تاني، ظلل الزرار المناسب
+    target?.addEventListener('change', () => {
+        strip.querySelectorAll('button[data-day]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.day === target.value ? 'true' : 'false'));
+    });
+});
+
+// ---------- ساعات العمل: تبديل اليوم + نسخ لكل الأيام ----------
+document.addEventListener('change', (e) => {
+    const toggle = e.target.closest && e.target.closest('.day-toggle');
+    if (!toggle) return;
+    const row = toggle.closest('[data-day-row]');
+    const off = !toggle.checked;
+    row.querySelector('.off-flag')?.toggleAttribute('disabled', !off);
+    row.querySelectorAll('input[type="time"]').forEach((t) => { t.disabled = off; });
+    row.classList.toggle('opacity-50', off);
+});
+document.addEventListener('click', (e) => {
+    const copy = e.target.closest && e.target.closest('.copy-day');
+    if (copy) {
+        const row = copy.closest('[data-day-row]');
+        const wrap = row.parentElement;
+        const start = row.querySelector('.day-start')?.value;
+        const end = row.querySelector('.day-end')?.value;
+        const on = row.querySelector('.day-toggle')?.checked;
+        wrap.querySelectorAll('[data-day-row]').forEach((r) => {
+            const t = r.querySelector('.day-toggle');
+            if (t) { t.checked = on; t.dispatchEvent(new Event('change', { bubbles: true })); }
+            const s = r.querySelector('.day-start'); const en = r.querySelector('.day-end');
+            if (s && start) s.value = start;
+            if (en && end) en.value = end;
+        });
+        toast('اتنسخت المواعيد لكل الأيام');
+        return;
+    }
+    const all = e.target.closest && e.target.closest('[data-check-all]');
+    if (all) {
+        document.querySelectorAll(all.getAttribute('data-check-all')).forEach((c) => { c.checked = true; });
+    }
+});
+
+// ---------- إدارة أيام الإجازات الرسمية (رقائق + تاريخ) ----------
+document.querySelectorAll('[data-holidays]').forEach((wrap) => {
+    const list = wrap.querySelector('[data-holidays-list]');
+    const hidden = wrap.querySelector('textarea[name="holidays"]');
+    const dateInp = wrap.querySelector('[data-holidays-date]');
+    const addBtn = wrap.querySelector('[data-holidays-add]');
+    const sync = () => {
+        hidden.value = [...list.querySelectorAll('[data-hday]')].map((c) => c.dataset.hday).sort().join('\n');
+    };
+    const chip = (day) => {
+        const c = document.createElement('span');
+        c.className = 'badge bg-rose-50 text-rose-700 ring-1 ring-rose-200';
+        c.dataset.hday = day;
+        const txt = document.createElement('span'); txt.textContent = day; txt.dir = 'ltr';
+        const x = document.createElement('button');
+        x.type = 'button'; x.className = 'ms-1 font-black hover:text-rose-900'; x.textContent = '×';
+        x.setAttribute('aria-label', 'حذف ' + day);
+        x.onclick = () => { c.remove(); sync(); };
+        c.appendChild(txt); c.appendChild(x);
+        return c;
+    };
+    hidden.value.split(/[\s,]+/).filter(Boolean).forEach((d) => list.appendChild(chip(d)));
+    addBtn?.addEventListener('click', () => {
+        const d = dateInp.value;
+        if (!d) return;
+        if (list.querySelector(`[data-hday="${d}"]`)) return;
+        list.appendChild(chip(d));
+        dateInp.value = '';
+        sync();
+    });
+});
+
+// ---------- الحفاظ على مكان الصفحة عند أي إعادة تحميل كاملة ----------
+(function () {
+    try {
+        const y = sessionStorage.getItem('clinic-scroll');
+        if (y) { sessionStorage.removeItem('clinic-scroll'); window.scrollTo(0, parseInt(y, 10)); }
+    } catch (e) {}
+    document.addEventListener('submit', (e) => {
+        if (e.target.closest && e.target.closest('form[data-ajax]')) return;
+        try { sessionStorage.setItem('clinic-scroll', String(window.scrollY)); } catch (err) {}
+    });
+})();

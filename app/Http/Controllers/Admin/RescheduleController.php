@@ -27,10 +27,27 @@ class RescheduleController extends Controller
         $d = $request->validate(['date' => 'required|date_format:Y-m-d', 'time' => 'required|date_format:H:i']);
         $r = $appointment->reschedule($d['date'], $d['time'], 'staff', $request->user()->id);
         if ($r !== true) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $r], 422);
+            }
+
             return back()->withErrors(['time' => $r]);
         }
         Audit::log('appointment.rescheduled', $appointment);
         $this->notify($appointment);
+
+        if ($request->expectsJson()) {
+            $a = $appointment->fresh(['doctor', 'service', 'payments']);
+
+            return response()->json([
+                'ok' => true,
+                'message' => 'تم تغيير الميعاد',
+                'date_label' => $a->date_label,
+                'time_label' => $a->time_label,
+                'badge_html' => view('partials.status-badge', ['status' => $a->status, 'label' => $a->status_label])->render(),
+                'actions_html' => view('admin._actions', ['a' => $a])->render(),
+            ]);
+        }
 
         return redirect()->route('admin.appointments.show', $appointment)->with('ok', 'تم تغيير الميعاد');
     }

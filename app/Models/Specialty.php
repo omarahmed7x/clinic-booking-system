@@ -15,4 +15,26 @@ class Specialty extends Model
     {
         return $this->hasMany(Doctor::class);
     }
+
+    /** قايمة التخصصات النشطة متخزنة في الكاش (بتتمسح عند أي تعديل) */
+    /**
+     * التخصصات الظاهرة، متخزنة في الكاش كمصفوفات عادية (مش موديلات)
+     * عشان فك التسلسل يفضل آمن مع أي باك إند للكاش.
+     */
+    public static function activeCached()
+    {
+        $rows = \Illuminate\Support\Facades\Cache::rememberForever(
+            'specialties.active.v2',
+            fn () => self::where('is_active', true)->orderBy('name')->get(['id', 'name'])->toArray()
+        );
+
+        return collect($rows)->map(fn ($r) => (object) $r);
+    }
+
+    protected static function booted(): void
+    {
+        $flush = fn () => \Illuminate\Support\Facades\Cache::forget('specialties.active.v2');
+        static::saved($flush);
+        static::deleted($flush);
+    }
 }

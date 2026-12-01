@@ -90,9 +90,13 @@
     .table-base thead th { @apply border-b border-slate-200 bg-slate-50/70 px-4 py-3 font-bold text-slate-500 first:rounded-r-xl last:rounded-l-xl; }
     .table-base tbody td { @apply border-b border-slate-100 px-4 py-3.5 align-middle; }
     .table-base tbody tr:last-child td { @apply border-0; }
+    .table-base tbody tr { @apply transition hover:bg-slate-50/60; }
+    html.dark .table-base tbody tr { @apply hover:bg-navy-800/50; }
 
-    .side-link { @apply flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-300 transition hover:bg-white/10 hover:text-white; }
-    .side-link-active { @apply bg-gradient-to-l from-brand-600 to-brand-500 text-white shadow-lg shadow-brand-900/40 hover:bg-none hover:text-white; }
+    .side-link { @apply flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-900; }
+    .side-link-active { @apply bg-gradient-to-l from-brand-600 to-brand-500 text-white shadow-lg shadow-brand-600/25; }
+    html.dark .side-link { @apply text-slate-400 hover:bg-white/5 hover:text-white; }
+    html.dark .side-link-active { @apply text-white shadow-brand-900/40 hover:bg-brand-600; }
 
     .pill-tab { @apply rounded-full px-4 py-2 text-sm font-bold text-slate-500 transition hover:bg-slate-100; }
     .pill-tab-active { @apply bg-brand-600 text-white shadow-md shadow-brand-600/25 hover:bg-brand-600; }
@@ -125,3 +129,115 @@
     .card { box-shadow: none !important; border: 1px solid #e2e8f0 !important; break-inside: avoid; }
     main { padding: 0 !important; }
 }
+
+/* ================= v5 ================= */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* أزرار أيقونة فقط للإجراءات */
+.act { @apply relative inline-grid h-9 w-9 cursor-pointer place-items-center rounded-xl ring-1 transition duration-150; }
+.act-primary { @apply bg-brand-600 text-white ring-brand-600 hover:bg-brand-700; }
+.act-outline { @apply bg-white text-slate-500 ring-slate-200 hover:text-brand-700 hover:ring-brand-300; }
+.act-danger { @apply bg-white text-rose-600 ring-rose-200 hover:bg-rose-50 hover:ring-rose-300; }
+.act-success { @apply bg-emerald-600 text-white ring-emerald-600 hover:bg-emerald-700; }
+
+/* تولتيب للأزرار */
+[data-tip] { position: relative; }
+[data-tip]:hover::after, [data-tip]:focus-visible::after {
+    content: attr(data-tip);
+    position: absolute; bottom: calc(100% + 7px); left: 50%; transform: translateX(-50%);
+    white-space: nowrap; background: var(--color-navy-900); color: #fff;
+    padding: .3rem .65rem; border-radius: .55rem; font-size: .7rem; font-weight: 700;
+    z-index: 80; pointer-events: none; box-shadow: 0 6px 20px -6px rgb(8 16 38 / .5);
+}
+
+/* مودال */
+.modal-backdrop { @apply fixed inset-0 z-[70] grid place-items-center overflow-y-auto bg-navy-950/60 p-4 backdrop-blur-sm; }
+.modal-backdrop.hidden { display: none; } /* لازم يغلب grid الافتراضي */
+.modal-card { @apply w-full max-w-md rounded-2xl bg-white p-5 shadow-lift ring-1 ring-slate-200 sm:p-6; }
+
+/* توست */
+#toasts { @apply pointer-events-none fixed bottom-5 left-1/2 z-[90] flex w-full max-w-sm -translate-x-1/2 flex-col items-center gap-2 px-4; }
+.toast { @apply pointer-events-auto flex w-full items-center gap-2.5 rounded-xl bg-navy-900 px-4 py-3 text-sm font-bold text-white shadow-lift ring-1 ring-white/10; animation: toast-in .25s ease-out; }
+.toast-error { @apply bg-rose-700 ring-rose-400/30; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* مفتاح تبديل (ساعات العمل) */
+.switch-track { @apply relative block h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-brand-600 peer-focus-visible:ring-4 peer-focus-visible:ring-brand-100; }
+.switch-track::after { content: ''; @apply absolute start-[3px] top-[3px] h-[18px] w-[18px] rounded-full bg-white shadow transition-transform peer-checked:-translate-x-5; }
+.peer:checked + .switch-track::after { transform: translateX(-1.25rem); }
+
+/* رقائق الأيام */
+.day-chip { @apply inline-flex cursor-pointer select-none items-center justify-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:border-brand-400 peer-checked:border-brand-600 peer-checked:bg-brand-600 peer-checked:text-white peer-disabled:cursor-not-allowed peer-disabled:opacity-40 peer-disabled:hover:border-slate-300; }
+
+/* شريط اختيار اليوم في صفحة الحجز */
+.day-pick { @apply flex w-[4.4rem] shrink-0 cursor-pointer flex-col items-center gap-0.5 rounded-2xl border-2 border-slate-200 bg-white px-2 py-2.5 text-center transition hover:border-brand-400; }
+.day-pick[aria-pressed="true"] { @apply border-brand-600 bg-brand-600 text-white shadow-lg shadow-brand-600/25; }
+.day-pick:disabled { @apply cursor-not-allowed bg-slate-100 text-slate-400 opacity-60 hover:border-slate-200; }
+.day-pick:disabled .day-pick-name { @apply text-slate-400; }
+.day-pick-name { @apply text-[11px] font-bold text-slate-500; }
+.day-pick[aria-pressed="true"] .day-pick-name { @apply text-brand-100; }
+.day-pick-num { @apply text-lg font-black leading-6; }
+
+/* الرسوم البيانية */
+.chart-grid { stroke: #e6ebf4; stroke-width: 1; }
+.chart-axis { stroke: #cbd5e1; stroke-width: 1.5; }
+.chart-tick { fill: #94a3b8; font-size: 10px; font-weight: 600; }
+.chart-label { fill: #64748b; font-size: 11px; font-weight: 700; }
+.chart-value { fill: #334155; font-size: 12px; font-weight: 800; }
+
+/* ================= الوضع الداكن (لوحة التحكم) ================= */
+html.dark body { @apply bg-navy-950 text-slate-200; }
+html.dark .card { @apply bg-navy-900 ring-navy-700/70; box-shadow: 0 10px 40px -12px rgb(0 0 0 / .5); }
+html.dark .input { @apply border-navy-700 bg-navy-800 text-slate-100 placeholder:text-slate-500 focus:border-brand-500 focus:ring-brand-900/60; }
+html.dark .label { @apply text-slate-300; }
+html.dark .btn-outline { @apply border-navy-700 bg-navy-800 text-slate-200 hover:border-brand-500 hover:bg-navy-700 hover:text-white; }
+html.dark .btn-ghost { @apply text-slate-300 hover:bg-navy-800 hover:text-white; }
+html.dark .btn-danger { @apply bg-rose-950/60 text-rose-300 ring-rose-900 hover:bg-rose-900/60; }
+html.dark .btn-light { @apply bg-navy-800 text-brand-300 hover:bg-navy-700; }
+html.dark .icon-btn { @apply text-slate-400 hover:bg-navy-800 hover:text-slate-100; }
+html.dark .modal-card { @apply bg-navy-900 ring-navy-700; }
+html.dark .table-base thead th { @apply border-navy-700 bg-navy-800/80 text-slate-400; }
+html.dark .table-base tbody td { @apply border-navy-800; }
+html.dark .act-outline { @apply bg-navy-800 text-slate-300 ring-navy-700 hover:text-white hover:ring-brand-500; }
+html.dark .act-danger { @apply bg-navy-800 ring-rose-900/70 hover:bg-rose-950; }
+html.dark .day-chip { @apply border-navy-700 bg-navy-800 text-slate-300 peer-checked:border-brand-500 peer-checked:bg-brand-600 peer-checked:text-white; }
+html.dark .day-pick { @apply border-navy-700 bg-navy-800 text-slate-200; }
+html.dark .day-pick-name { @apply text-slate-400; }
+html.dark .day-pick:disabled { @apply bg-navy-800 text-slate-600; }
+html.dark .switch-track { @apply bg-navy-700 peer-checked:bg-brand-600; }
+html.dark header { @apply border-navy-800; background: rgb(13 23 52 / .85); }
+html.dark .chart-grid { stroke: #1c3160; }
+html.dark .chart-axis { stroke: #1c3160; }
+html.dark .chart-tick, html.dark .chart-label { fill: #7c8fb5; }
+html.dark .chart-value { fill: #e2e8f0; }
+
+/* فئات الألوان الشائعة في الصفحات */
+html.dark .bg-white { @apply bg-navy-900; }
+html.dark .bg-slate-50 { background-color: rgb(20 35 74 / .55); }
+html.dark .bg-slate-100 { @apply bg-navy-800; }
+html.dark .text-slate-900 { @apply text-slate-50; }
+html.dark .text-slate-800 { @apply text-slate-100; }
+html.dark .text-slate-700 { @apply text-slate-200; }
+html.dark .text-slate-600 { @apply text-slate-300; }
+html.dark .border-slate-300 { @apply border-navy-700; }
+html.dark .border-slate-200 { @apply border-navy-700; }
+html.dark .border-slate-100 { @apply border-navy-800; }
+html.dark .ring-slate-200 { --tw-ring-color: var(--color-navy-700); }
+html.dark .ring-slate-200\/70 { --tw-ring-color: rgb(28 49 96 / .7); }
+html.dark .ring-slate-200\/60 { --tw-ring-color: rgb(28 49 96 / .6); }
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--color-navy-800); }
+html.dark .bg-brand-50 { background-color: rgb(30 58 175 / .18); }
+html.dark .text-brand-700 { @apply text-brand-300; }
+html.dark .ring-brand-100 { --tw-ring-color: rgb(30 58 175 / .45); }
+html.dark .bg-emerald-50 { background-color: rgb(6 78 59 / .3); }
+html.dark .text-emerald-700, html.dark .text-emerald-600 { @apply text-emerald-300; }
+html.dark .ring-emerald-200 { --tw-ring-color: rgb(6 95 70 / .55); }
+html.dark .bg-amber-50 { background-color: rgb(120 53 15 / .3); }
+html.dark .text-amber-700, html.dark .text-amber-600, html.dark .text-amber-800 { @apply text-amber-300; }
+html.dark .ring-amber-200 { --tw-ring-color: rgb(146 64 14 / .5); }
+html.dark .bg-rose-50 { background-color: rgb(136 19 55 / .28); }
+html.dark .text-rose-600, html.dark .text-rose-700 { @apply text-rose-300; }
+html.dark .ring-rose-200 { --tw-ring-color: rgb(159 18 57 / .5); }
+html.dark .bg-cyan-50 { background-color: rgb(21 94 117 / .25); }
+html.dark .from-brand-50 { --tw-gradient-from: rgb(30 58 175 / .18) var(--tw-gradient-from-position); --tw-gradient-to: transparent var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+html.dark .to-cyan-50 { --tw-gradient-to: rgb(21 94 117 / .18) var(--tw-gradient-to-position); }

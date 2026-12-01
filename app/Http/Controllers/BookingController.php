@@ -25,12 +25,15 @@ class BookingController extends Controller
     {
         return view('booking', [
             'user' => Auth::guard('web')->user(),
-            'doctors' => Doctor::where('is_active', true)->get(),
-            'specialties' => \App\Models\Specialty::where('is_active', true)->orderBy('name')->get(),
+            'doctors' => Doctor::with('account:id,avatar_path')->where('is_active', true)->ordered()->get(),
+            'specialties' => \App\Models\Specialty::activeCached(),
             'services' => Service::where('is_active', true)->get(),
             'selectedDoctor' => $request->integer('doctor'),
             'selectedService' => $request->integer('service'),
             'maxDate' => Carbon::today()->addDays(SlotService::MAX_DAYS_AHEAD)->toDateString(),
+            'holidays' => \App\Models\Setting::holidays(),
+            'closedWeekdays' => \App\Models\Setting::closedWeekdays(),
+            'paymentMethods' => \App\Services\Payments\PaymentMethods::enabled(),
         ]);
     }
 
@@ -61,6 +64,8 @@ class BookingController extends Controller
             'patient_name' => 'required|string|min:3|max:100',
             'patient_phone' => ['required', 'regex:'.RegisterController::PHONE_REGEX],
             'notes' => 'nullable|string|max:500',
+            'payment_method' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(\App\Services\Payments\PaymentMethods::enabled()))],
+            'payment_reference' => 'nullable|string|max:100',
         ], [
             'patient_phone.regex' => 'اكتب رقم موبايل مصري صحيح (مثال: 01012345678)',
             'time.required' => 'اختار ميعاد من المواعيد المتاحة',
@@ -102,6 +107,8 @@ class BookingController extends Controller
                     'patient_phone' => $phone,
                     'notes' => $data['notes'] ?? null,
                     'amount_due' => (int) $doctor->fee,
+                    'payment_method' => $data['payment_method'] ?? 'cash',
+                    'payment_reference' => $data['payment_reference'] ?? null,
                     'date' => $data['date'],
                     'start_time' => $start->format('H:i:s'),
                     'end_time' => $start->copy()->addMinutes($doctor->slot_minutes)->format('H:i:s'),
@@ -163,5 +170,44 @@ class BookingController extends Controller
             .'عايز أأكد الحجز.';
 
         return 'https://wa.me/'.config('clinic.whatsapp').'?text='.rawurlencode($text);
+    }
+
+    /**
+     * المريض (أو الزائر برابط موقّع) يرفع إثبات تحويل: رقم مرجع و/أو صورة إيصال.
+     * الإيصال بيتخزن في قرص خاص (مش public) وميشوفهوش غير الموظفين.
+     */
+    public function paymentProof(Request $request, string $code)
+    {
+        $appointment = Appointment::where('code', strtoupper($code))->firstOrFail();
+        $isOwner = Auth::guard('web')->check() && $appointment->user_id === Auth::guard('web')->id();
+        abort_unless($isOwner || $request->hasValidSignature(), 403);
+
+        $gateway = \App\Services\Payments\PaymentMethods::find((string) $appointment->payment_method);
+        abort_unless($gateway && $gateway->acceptsProof(), 422);
+
+        $data = $request->validate([
+            'payment_reference' => 'nullable|string|max:100',
+            'receipt' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:3072'],
+        ], [
+            'receipt.mimes' => 'الإيصال لازم يكون صورة (JPG/PNG/WebP) أو PDF.',
+            'receipt.max' => 'حجم الإيصال لازم يكون أقل من 3 ميجا.',
+        ]);
+        if (empty($data['payment_reference']) && ! $request->hasFile('receipt')) {
+            return back()->withErrors(['payment_reference' => 'اكتب رقم المرجع أو ارفع صورة الإيصال.']);
+        }
+
+        if ($request->hasFile('receipt')) {
+            if ($appointment->payment_receipt_path) {
+                \Illuminate\Support\Facades\Storage::disk('local')->delete($appointment->payment_receipt_path);
+            }
+            $appointment->payment_receipt_path = $request->file('receipt')->store('receipts', 'local');
+        }
+        if (! empty($data['payment_reference'])) {
+            $appointment->payment_reference = $data['payment_reference'];
+        }
+        $appointment->save();
+        \App\Support\Audit::log('appointment.proof', $appointment);
+
+        return back()->with('ok', 'وصلنا إثبات التحويل — العيادة هتراجعه وتأكد حجزك.');
     }
 }

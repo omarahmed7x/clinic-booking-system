@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Appointment;
+use App\Models\Setting;
+
+/** تطبيع أرقام الموبايل المصرية وبناء روابط واتساب واتصال. */
+class WhatsApp
+{
+    /** رقم بصيغة wa.me الدولية: 20XXXXXXXXXX (يشيل الصفر والمسافات والشرطات و+20) */
+    public static function number(string $phone): string
+    {
+        $digits = preg_replace('/\D+/', '', $phone);
+        // 0020 / +20 / 20 في الأول
+        $digits = preg_replace('/^(00)?20/', '', $digits);
+        // صفر محلي في الأول
+        $digits = preg_replace('/^0+/', '', $digits);
+
+        return '20'.$digits;
+    }
+
+    /** رابط فتح محادثة واتساب مع رسالة جاهزة */
+    public static function chatUrl(Appointment $a, ?string $message = null): string
+    {
+        $message ??= self::defaultMessage($a);
+
+        return 'https://wa.me/'.self::number($a->patient_phone).'?text='.rawurlencode($message);
+    }
+
+    public static function defaultMessage(Appointment $a): string
+    {
+        $clinic = Setting::get('clinic_name', config('clinic.name'));
+
+        return "أهلًا {$a->patient_name}، معاك {$clinic}. بخصوص حجزك رقم {$a->code} يوم {$a->date_label} الساعة {$a->time_label}.";
+    }
+
+    /** رابط اتصال tel: بصيغة دولية */
+    public static function telUrl(string $phone): string
+    {
+        return 'tel:+'.self::number($phone);
+    }
+}

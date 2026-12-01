@@ -4,32 +4,68 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Doctor;
+use App\Models\User;
 use App\Models\WorkingHour;
+use App\Support\Audit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
+/**
+ * إدارة الأطباء: إضافة دكتور = ملف + حساب دخول في فورم واحدة (v5).
+ * مفيش مفهوم "ربط حساب بدكتور" منفصل: الحساب بيتعمل مع الملف في نفس الخطوة.
+ */
 class DoctorController extends Controller
 {
+    public const USERNAME_REGEX = '/^[a-zA-Z0-9_.-]{3,30}$/';
+
     public function index()
     {
-        return view('admin.doctors.index', ['doctors' => Doctor::withCount('appointments')->get()]);
+        return view('admin.doctors.index', ['doctors' => Doctor::with(['account:id,username,avatar_path'])->withCount('appointments')->ordered()->get()]);
     }
 
     public function create()
     {
-        return view('admin.doctors.form', ['doctor' => new Doctor(['slot_minutes' => 30, 'color' => '#0d9488', 'is_active' => true]), 'hours' => $this->defaultHours()]);
+        return view('admin.doctors.form', [
+            'doctor' => new Doctor(['slot_minutes' => 30, 'color' => '#0d9488', 'is_active' => true, 'is_featured' => true, 'sort_order' => 0]),
+            'hours' => $this->defaultHours(),
+        ]);
     }
 
     public function store(Request $request)
     {
-        $doctor = Doctor::create($this->validated($request));
-        \App\Support\Audit::log('doctor.created', $doctor);
+        $data = $this->validated($request);
+        $login = $request->validate([
+            'username' => ['required', 'regex:'.self::USERNAME_REGEX, Rule::unique('users', 'username')],
+            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+        ], [
+            'username.required' => 'اسم المستخدم لحساب دخول الدكتور مطلوب.',
+            'username.regex' => 'اسم المستخدم حروف إنجليزية أو أرقام من 3 لـ 30 (بدون مسافات)',
+            'username.unique' => 'اسم المستخدم ده مستخدم قبل كده.',
+            'password.required' => 'كلمة السر لحساب الدكتور مطلوبة.',
+            'password.confirmed' => 'كلمتين السر مش متطابقين',
+        ]);
+
+        $doctor = DB::transaction(function () use ($data, $login) {
+            $user = User::createWithRole([
+                'name' => $data['name'],
+                'username' => strtolower($login['username']),
+                'password' => $login['password'],
+            ], User::DOCTOR);
+            $doctor = Doctor::create($data + ['user_id' => $user->id]);
+
+            return $doctor;
+        });
+        Audit::log('doctor.created', $doctor);
         $this->saveHours($doctor, $request);
 
-        return redirect()->route('admin.doctors.index')->with('ok', 'تمت إضافة الدكتور');
+        return redirect()->route('admin.doctors.index')->with('ok', 'تمت إضافة الدكتور وحساب دخوله');
     }
 
     public function edit(Doctor $doctor)
     {
+        $doctor->load('account:id,username');
         $hours = $this->defaultHours();
         foreach ($doctor->workingHours as $h) {
             $hours[$h->weekday] = [
@@ -44,8 +80,31 @@ class DoctorController extends Controller
 
     public function update(Request $request, Doctor $doctor)
     {
-        $doctor->update($this->validated($request));
-        \App\Support\Audit::log('doctor.updated', $doctor);
+        $data = $this->validated($request);
+
+        DB::transaction(function () use ($doctor, $data, $request) {
+            $doctor->update($data);
+
+            // دكتور قديم ملوش حساب؟ نقدر ننشئله حساب من نفس الفورم (اختياري)
+            if (! $doctor->user_id && $request->filled('username')) {
+                $login = $request->validate([
+                    'username' => ['required', 'regex:'.self::USERNAME_REGEX, Rule::unique('users', 'username')],
+                    'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+                ], [
+                    'username.regex' => 'اسم المستخدم حروف إنجليزية أو أرقام من 3 لـ 30 (بدون مسافات)',
+                    'username.unique' => 'اسم المستخدم ده مستخدم قبل كده.',
+                    'password.required' => 'اكتب كلمة سر لحساب الدكتور الجديد.',
+                    'password.confirmed' => 'كلمتين السر مش متطابقين',
+                ]);
+                $user = User::createWithRole([
+                    'name' => $doctor->name,
+                    'username' => strtolower($login['username']),
+                    'password' => $login['password'],
+                ], User::DOCTOR);
+                $doctor->forceFill(['user_id' => $user->id])->save();
+            }
+        });
+        Audit::log('doctor.updated', $doctor);
         $this->saveHours($doctor, $request);
 
         return redirect()->route('admin.doctors.index')->with('ok', 'تم حفظ التعديلات');
@@ -53,10 +112,16 @@ class DoctorController extends Controller
 
     public function destroy(Doctor $doctor)
     {
-        \App\Support\Audit::log('doctor.deleted', $doctor);
-        $doctor->delete();
+        DB::transaction(function () use ($doctor) {
+            Audit::log('doctor.deleted', $doctor);
+            // حذف حساب الدخول المرتبط بالدكتور مع ملفه
+            $account = $doctor->account;
+            $doctor->forceFill(['user_id' => null])->save();
+            $account?->delete();
+            $doctor->delete();
+        });
 
-        return back()->with('ok', 'تم حذف الدكتور');
+        return back()->with('ok', 'تم حذف الدكتور وحساب دخوله');
     }
 
     private function validated(Request $request): array
@@ -69,12 +134,15 @@ class DoctorController extends Controller
             'fee' => 'required|integer|min:0',
             'slot_minutes' => 'required|integer|min:10|max:120',
             'color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'sort_order' => 'nullable|integer|min:0|max:9999',
             'hours.*.start_time' => 'nullable|date_format:H:i',
             'hours.*.end_time' => 'nullable|date_format:H:i',
         ]);
         unset($data['hours']);
         $data['specialty'] = \App\Models\Specialty::findOrFail($data['specialty_id'])->name; // نسخة نصية للعرض
         $data['is_active'] = $request->boolean('is_active');
+        $data['is_featured'] = $request->boolean('is_featured');
+        $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
 
         return $data;
     }

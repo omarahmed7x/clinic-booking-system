@@ -98,6 +98,44 @@ class AuthController extends Controller
         return view('admin.password');
     }
 
+    /** رفع/تغيير الصورة الشخصية للموظف الحالي (بتظهر في اللوحة، وللدكتور في الموقع) */
+    public function avatarUpdate(Request $request)
+    {
+        $request->validate([
+            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=100,min_height=100,max_width=4000,max_height=4000'],
+        ], [
+            'avatar.required' => 'اختار صورة الأول.',
+            'avatar.image' => 'الملف لازم يكون صورة.',
+            'avatar.mimes' => 'الصيغ المسموحة: JPG أو PNG أو WebP.',
+            'avatar.max' => 'حجم الصورة لازم يكون أقل من 2 ميجا.',
+            'avatar.dimensions' => 'أبعاد الصورة مش مناسبة (من 100×100 لـ 4000×4000).',
+        ]);
+
+        $user = $request->user();
+        $old = $user->avatar_path;
+        // تخزين باسم عشوائي في قرص public (متسربش فيه أي بيانات تانية)
+        $path = $request->file('avatar')->store('avatars', 'public');
+        $user->forceFill(['avatar_path' => $path])->save();
+        if ($old) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($old);
+        }
+        \App\Support\Audit::log('staff.avatar', $user);
+
+        return back()->with('ok', 'تم تحديث صورتك الشخصية');
+    }
+
+    /** حذف الصورة الشخصية */
+    public function avatarDelete(Request $request)
+    {
+        $user = $request->user();
+        if ($user->avatar_path) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($user->avatar_path);
+            $user->forceFill(['avatar_path' => null])->save();
+        }
+
+        return back()->with('ok', 'تم حذف الصورة');
+    }
+
     public function passwordUpdate(Request $request)
     {
         $data = $request->validate([

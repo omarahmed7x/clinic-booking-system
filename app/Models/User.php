@@ -13,7 +13,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 // مهم: عمود role مش في Fillable عمدًا، عشان محدش يقدر يكبّر صلاحياته من أي فورم.
-#[Fillable(['name', 'email', 'username', 'password', 'phone'])]
+#[Fillable(['name', 'email', 'username', 'password', 'phone', 'avatar_path'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -54,6 +54,12 @@ class User extends Authenticatable
     public function appointments(): HasMany
     {
         return $this->hasMany(Appointment::class);
+    }
+
+    /** رابط الصورة الشخصية (أو null لو مفيش) */
+    public function getAvatarUrlAttribute(): ?string
+    {
+        return $this->avatar_path ? '/storage/'.ltrim($this->avatar_path, '/') : null;
     }
 
     public function isOwner(): bool

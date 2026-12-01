@@ -1,27 +1,53 @@
-@php $isOwner = auth('staff')->user()->isOwner(); $t = fn ($act) => route('admin.appointments.transition', [$a, $act]); @endphp
-<div class="flex flex-wrap gap-1.5">
+@php
+    // أزرار أيقونات فقط: كل زرار ليه تولتيب و aria-label. التأكيد/الإلغاء/الرفض/عدم الحضور بتفتح مودال تأكيد.
+    $isOwner = auth('staff')->user()->isOwner();
+    $upcoming = in_array($a->status, ['pending', 'confirmed'], true) && $a->isUpcoming();
+    $onShowPage = request()->routeIs('admin.appointments.show');
+@endphp
+<div class="flex flex-wrap items-center gap-1.5">
     @if ($a->canTransitionTo('confirmed'))
-        <form method="POST" action="{{ $t('confirm') }}">@csrf @method('PATCH')<button class="btn btn-primary btn-sm"><x-icon name="check" class="h-4 w-4" /> تأكيد</button></form>
+        <button type="button" class="act act-primary" data-tip="تأكيد الحجز" aria-label="تأكيد الحجز" data-modal-open="m-confirm-{{ $a->id }}">
+            <x-icon name="check" class="h-4.5 w-4.5" />
+        </button>
     @endif
     @if ($a->canTransitionTo('completed'))
-        <form method="POST" action="{{ $t('complete') }}">@csrf @method('PATCH')<button class="btn btn-outline btn-sm"><x-icon name="clipboard-check" class="h-4 w-4" /> تم الكشف</button></form>
+        <button type="button" class="act act-primary" data-tip="تم الكشف" aria-label="تم الكشف" data-modal-open="m-complete-{{ $a->id }}">
+            <x-icon name="clipboard-check" class="h-4.5 w-4.5" />
+        </button>
     @endif
     @if ($a->canTransitionTo('no_show'))
-        <form method="POST" action="{{ $t('no-show') }}" data-confirm="تسجيل إن المريض ما حضرش؟">@csrf @method('PATCH')<button class="btn btn-outline btn-sm"><x-icon name="ban" class="h-4 w-4" /> لم يحضر</button></form>
+        <button type="button" class="act act-outline" data-tip="لم يحضر" aria-label="لم يحضر" data-modal-open="m-noshow-{{ $a->id }}">
+            <x-icon name="ban" class="h-4.5 w-4.5" />
+        </button>
+    @endif
+    @if ($upcoming)
+        <button type="button" class="act act-outline" data-tip="تغيير الميعاد" aria-label="تغيير الميعاد" data-modal-open="m-reschedule-{{ $a->id }}">
+            <x-icon name="calendar" class="h-4.5 w-4.5" />
+        </button>
     @endif
     @if ($a->canTransitionTo('rejected'))
-        <form method="POST" action="{{ $t('reject') }}" data-confirm="رفض الحجز؟">@csrf @method('PATCH')<button class="btn btn-danger btn-sm"><x-icon name="x" class="h-4 w-4" /> رفض</button></form>
+        <button type="button" class="act act-danger" data-tip="رفض الحجز" aria-label="رفض الحجز" data-modal-open="m-reject-{{ $a->id }}">
+            <x-icon name="x" class="h-4.5 w-4.5" />
+        </button>
     @elseif ($a->canTransitionTo('cancelled'))
-        <form method="POST" action="{{ $t('cancel') }}" data-confirm="إلغاء الحجز؟">@csrf @method('PATCH')<button class="btn btn-danger btn-sm"><x-icon name="x" class="h-4 w-4" /> إلغاء</button></form>
+        <button type="button" class="act act-danger" data-tip="إلغاء الحجز" aria-label="إلغاء الحجز" data-modal-open="m-cancel-{{ $a->id }}">
+            <x-icon name="x" class="h-4.5 w-4.5" />
+        </button>
     @endif
-    @unless (request()->routeIs('admin.appointments.show'))
-        <a href="{{ route('admin.appointments.show', $a) }}" class="btn btn-outline btn-sm"><x-icon name="eye" class="h-4 w-4" /> تفاصيل</a>
-    @endunless
-    @if (in_array($a->status, ['pending', 'confirmed'], true) && $a->isUpcoming())
-        <a href="{{ route('admin.appointments.reschedule.form', $a) }}" class="btn btn-outline btn-sm"><x-icon name="calendar" class="h-4 w-4" /> تغيير الميعاد</a>
+    <button type="button" class="act act-outline" data-tip="التفاصيل" aria-label="التفاصيل" data-modal-open="m-details-{{ $a->id }}">
+        <x-icon name="eye" class="h-4.5 w-4.5" />
+    </button>
+    @if (in_array($a->status, ['pending', 'confirmed', 'completed', 'no_show'], true))
+        <a href="{{ \App\Support\WhatsApp::chatUrl($a) }}" target="_blank" rel="noopener noreferrer" class="act act-success" data-tip="واتساب المريض" aria-label="واتساب المريض">
+            <x-icon name="whatsapp" class="h-4.5 w-4.5" />
+        </a>
+        <a href="{{ \App\Support\WhatsApp::telUrl($a->patient_phone) }}" class="act act-outline" data-tip="اتصال بالمريض" aria-label="اتصال بالمريض">
+            <x-icon name="phone" class="h-4.5 w-4.5" />
+        </a>
     @endif
-    <a target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm" href="https://wa.me/20{{ ltrim($a->patient_phone, '0') }}"><x-icon name="whatsapp" class="h-4 w-4" /> واتساب</a>
     @if ($isOwner)
-        <form method="POST" action="{{ route('admin.appointments.destroy', $a) }}" data-confirm="حذف الحجز نهائيًا؟">@csrf @method('DELETE')<button class="icon-btn text-rose-500" title="حذف"><x-icon name="trash" class="h-5 w-5" /></button></form>
+        <form method="POST" action="{{ route('admin.appointments.destroy', $a) }}" data-confirm="حذف الحجز نهائيًا؟">@csrf @method('DELETE')
+            <button class="act act-danger" data-tip="حذف نهائي" aria-label="حذف نهائي"><x-icon name="trash" class="h-4.5 w-4.5" /></button>
+        </form>
     @endif
 </div>

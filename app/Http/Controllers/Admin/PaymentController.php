@@ -9,14 +9,17 @@ use App\Support\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/** تسجيل الدفع كاش فقط. مفيش بيانات كروت. "مؤكد" مش معناها "مدفوع". */
+/** تسجيل تحصيل فعلي (كاش / إنستاباي / محفظة). مفيش بوابة إلكترونية حقيقية ولا بيانات كروت. "مؤكد" مش معناها "مدفوع". */
 class PaymentController extends Controller
 {
     public function store(Request $request, Appointment $appointment)
     {
         abort_if($request->user()->isDoctor(), 403);
 
-        $d = $request->validate(['amount' => 'required|integer|min:1|max:1000000']);
+        $d = $request->validate([
+            'amount' => 'required|integer|min:1|max:1000000',
+            'method' => ['nullable', \Illuminate\Validation\Rule::in(['cash', 'instapay', 'wallet'])],
+        ]);
 
         $result = DB::transaction(function () use ($appointment, $d, $request) {
             $a = Appointment::whereKey($appointment->id)->lockForUpdate()->firstOrFail();
@@ -27,7 +30,7 @@ class PaymentController extends Controller
             if ($d['amount'] > $remaining) {
                 return "المبلغ أكبر من المتبقي ({$remaining}).";
             }
-            Payment::create(['appointment_id' => $a->id, 'amount' => $d['amount'], 'method' => 'cash', 'received_by' => $request->user()->id]);
+            Payment::create(['appointment_id' => $a->id, 'amount' => $d['amount'], 'method' => $d['method'] ?? 'cash', 'received_by' => $request->user()->id]);
 
             return true;
         });
@@ -37,6 +40,6 @@ class PaymentController extends Controller
         }
         Audit::log('payment.recorded', $appointment);
 
-        return back()->with('ok', 'تم تسجيل الدفع كاش');
+        return back()->with('ok', 'تم تسجيل الدفع');
     }
 }

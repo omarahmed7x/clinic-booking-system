@@ -45,7 +45,11 @@
                         <input type="radio" name="doctor_id" value="{{ $doctor->id }}" class="peer sr-only"
                             @checked(old('doctor_id', $selectedDoctor) == $doctor->id)>
                         <div class="flex items-center gap-3 rounded-2xl border-2 border-slate-200 p-3.5 transition peer-checked:border-brand-600 peer-checked:bg-brand-50/60 peer-checked:shadow-md peer-checked:shadow-brand-600/10 hover:border-brand-300">
-                            <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-lg font-black text-white" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</span>
+                            @if ($doctor->photo_url)
+                                <img src="{{ $doctor->photo_url }}" alt="" loading="lazy" class="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-slate-200">
+                            @else
+                                <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-lg font-black text-white" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</span>
+                            @endif
                             <span>
                                 <span class="block font-bold text-slate-900">{{ $doctor->name }}</span>
                                 <span class="mt-0.5 block text-xs font-semibold text-slate-500">{{ $doctor->specialty }} · {{ $doctor->fee }} جنيه</span>
@@ -57,14 +61,33 @@
             @error('doctor_id') <p class="err"><x-icon name="warning" class="h-4 w-4" /> اختار دكتور</p> @enderror
         </div>
 
-        {{-- 2. اليوم --}}
+        {{-- 2. اليوم: شريط أيام سريع + اختيار يوم بعيد --}}
         <div class="card">
             <div class="mb-4 flex items-center gap-3 font-extrabold text-slate-900">
                 <span class="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-sm text-white shadow-md shadow-brand-600/25">2</span>
                 اختار اليوم
             </div>
-            <input type="date" name="date" id="dateInput" class="input max-w-xs" value="{{ old('date') }}"
-                min="{{ now()->toDateString() }}" max="{{ $maxDate }}">
+            <div class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2" data-day-strip="#dateInput">
+                @for ($i = 0; $i < 14; $i++)
+                    @php
+                        $d = now()->addDays($i);
+                        $ymd = $d->toDateString();
+                        $closed = in_array($ymd, $holidays, true) || in_array($d->dayOfWeek, $closedWeekdays, true);
+                    @endphp
+                    <button type="button" class="day-pick" data-day="{{ $ymd }}" @disabled($closed)
+                        aria-pressed="{{ old('date') === $ymd ? 'true' : 'false' }}"
+                        @if($closed) data-tip="العيادة مغلقة" @endif>
+                        <span class="day-pick-name">{{ $d->locale('ar')->isoFormat('ddd') }}</span>
+                        <span class="day-pick-num">{{ $d->day }}</span>
+                        <span class="text-[10px] font-semibold opacity-70">{{ $d->locale('ar')->isoFormat('MMM') }}</span>
+                    </button>
+                @endfor
+            </div>
+            <div class="mt-2 flex items-center gap-2">
+                <span class="text-xs font-bold text-slate-400">يوم تاني؟</span>
+                <input type="date" name="date" id="dateInput" class="input !w-auto !px-3" value="{{ old('date') }}"
+                    min="{{ now()->toDateString() }}" max="{{ $maxDate }}">
+            </div>
             @error('date') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ $message }}</p> @enderror
         </div>
 
@@ -112,6 +135,32 @@
                 @error('notes') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ $message }}</p> @enderror
             </div>
         </div>
+
+        {{-- 5. طريقة الدفع --}}
+        @if (count($paymentMethods) > 1)
+            <div class="card">
+                <div class="mb-4 flex items-center gap-3 font-extrabold text-slate-900">
+                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-sm text-white shadow-md shadow-brand-600/25">5</span>
+                    طريقة الدفع
+                </div>
+                <div class="grid gap-2.5 sm:grid-cols-3">
+                    @foreach ($paymentMethods as $g)
+                        <label class="cursor-pointer">
+                            <input type="radio" name="payment_method" value="{{ $g->key() }}" class="peer sr-only" @checked(old('payment_method', 'cash') === $g->key())>
+                            <span class="block rounded-2xl border-2 border-slate-200 p-3 text-center text-sm font-bold text-slate-700 transition peer-checked:border-brand-600 peer-checked:bg-brand-50/60 peer-checked:text-brand-800 hover:border-brand-300">{{ $g->label() }}</span>
+                        </label>
+                    @endforeach
+                </div>
+                <div class="mt-3">
+                    <label class="label">رقم مرجع التحويل (اختياري - لإنستاباي أو المحفظة)</label>
+                    <input name="payment_reference" dir="ltr" class="input" value="{{ old('payment_reference') }}" placeholder="رقم العملية أو آخر 4 أرقام">
+                    @error('payment_reference') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ $message }}</p> @enderror
+                </div>
+                @error('payment_method') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ $message }}</p> @enderror
+            </div>
+        @else
+            <input type="hidden" name="payment_method" value="cash">
+        @endif
 
         <button class="btn btn-primary btn-lg w-full" id="submitBtn">
             <x-icon name="check" class="h-5 w-5" /> تأكيد الحجز
