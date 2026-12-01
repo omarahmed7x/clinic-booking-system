@@ -35,14 +35,19 @@
     <button type="button" class="act act-outline" data-tip="كل تفاصيل الحجز" aria-label="كل تفاصيل الحجز" data-modal-open="m-details-{{ $a->id }}">
         <x-icon name="eye" class="h-4.5 w-4.5" />
     </button>
+    @if ($a->status === 'confirmed')
+        <a href="{{ \App\Support\WhatsApp::chatUrl($a, \App\Support\WhatsApp::confirmMessage($a)) }}" target="_blank" rel="noopener noreferrer" class="act act-primary" data-tip="رسالة تأكيد جاهزة على واتساب — بتتفتح في واتساب والإرسال بيدك، مش تلقائي" aria-label="إرسال تأكيد الحجز واتساب (يدوي)">
+            <x-icon name="check-circle" class="h-4.5 w-4.5" />
+        </a>
+    @endif
     @if ($contactable)
-        <a href="{{ \App\Support\WhatsApp::chatUrl($a) }}" target="_blank" rel="noopener noreferrer" class="act act-success" data-tip="مراسلة المريض واتساب" aria-label="مراسلة المريض واتساب">
+        <a href="{{ \App\Support\WhatsApp::chatUrl($a) }}" target="_blank" rel="noopener noreferrer" class="act act-success" data-tip="مراسلة المريض واتساب (رسالة جاهزة — الإرسال يدوي)" aria-label="مراسلة المريض واتساب">
             <x-icon name="whatsapp" class="h-4.5 w-4.5" />
         </a>
-        <a href="{{ \App\Support\WhatsApp::telUrl($a->patient_phone) }}" class="act act-outline" data-tip="اتصال بالمريض" aria-label="اتصال بالمريض">
+        <a href="{{ \App\Support\WhatsApp::telUrl($a->patient_phone) }}" class="act act-call" data-tip="اتصال بالمريض" aria-label="اتصال بالمريض">
             <x-icon name="phone" class="h-4.5 w-4.5" />
         </a>
-        <a href="{{ \App\Support\WhatsApp::chatUrl($a, \App\Support\WhatsApp::reminderMessage($a)) }}" target="_blank" rel="noopener noreferrer" class="act act-outline" data-tip="إرسال تذكير بالميعاد (قالب الإعدادات)" aria-label="تذكير واتساب">
+        <a href="{{ \App\Support\WhatsApp::chatUrl($a, \App\Support\WhatsApp::reminderMessage($a)) }}" target="_blank" rel="noopener noreferrer" class="act act-remind" data-tip="إرسال تذكير بالميعاد (قالب الإعدادات)" aria-label="تذكير واتساب">
             <x-icon name="bell" class="h-4.5 w-4.5" />
         </a>
     @endif

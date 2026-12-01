@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Services\Payments\PaymentMethods;
+use App\Services\SlotService;
 use App\Support\PhoneHash;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -48,11 +51,11 @@ class Appointment extends Model
     /** اسم طريقة الدفع المعروض (من سجل البوابات) */
     public function getPaymentMethodLabelAttribute(): string
     {
-        return \App\Services\Payments\PaymentMethods::label($this->payment_method);
+        return PaymentMethods::label($this->payment_method);
     }
 
     protected $fillable = [
-        'code', 'doctor_id', 'service_id', 'patient_name', 'patient_phone', 'notes',
+        'code', 'doctor_id', 'service_id', 'patient_name', 'patient_phone', 'notes', 'staff_notes',
         'date', 'start_time', 'end_time', 'status', 'slot_key',
         'user_id', 'cancelled_by', 'confirmed_at', 'amount_due',
         'payment_method', 'payment_reference', 'payment_receipt_path',
@@ -64,6 +67,7 @@ class Appointment extends Model
         // بيانات حساسة: متشفّرة في قاعدة البيانات، وبتتفك تلقائيًا عند العرض
         'patient_phone' => 'encrypted',
         'notes' => 'encrypted',
+        'staff_notes' => 'encrypted',
     ];
 
     protected static function booted(): void
@@ -87,6 +91,7 @@ class Appointment extends Model
 
     /**
      * تغيير الحالة بقفل على الصف + فحص جدول الانتقالات + تسجيل في السجل.
+     *
      * @return bool false لو الانتقال مش مسموح (والحجز ما اتغيّرش)
      */
     public function transitionTo(string $to, string $actorType, ?int $actorId = null, ?string $cancelledBy = null): bool
@@ -121,6 +126,7 @@ class Appointment extends Model
     /**
      * تغيير ميعاد الحجز (pending/confirmed بس). المريض لما يغيّر بنفسه الحجز بيرجع "قيد الانتظار"
      * عشان العيّادة تأكده تاني. بيتأكد من التوفر جوا transaction والـ unique index هو خط الدفاع الأخير.
+     *
      * @return bool|string true لو نجح، أو رسالة الخطأ
      */
     public function reschedule(string $date, string $time, string $actorType, ?int $actorId = null): bool|string
@@ -135,7 +141,7 @@ class Appointment extends Model
                 if (substr($fresh->start_time, 0, 5) === $time && $fresh->date->toDateString() === $date) {
                     return 'ده نفس الميعاد الحالي.';
                 }
-                if (! app(\App\Services\SlotService::class)->isAvailable($doctor, $date, $time)) {
+                if (! app(SlotService::class)->isAvailable($doctor, $date, $time)) {
                     return 'الميعاد ده مش متاح، اختار ميعاد تاني.';
                 }
                 $start = Carbon::createFromFormat('H:i', $time);
@@ -155,14 +161,14 @@ class Appointment extends Model
 
                 return true;
             });
-        } catch (\Illuminate\Database\QueryException) {
+        } catch (QueryException) {
             return 'حد تاني حجز الميعاد ده من لحظات، اختار ميعاد تاني.';
         }
     }
 
     public function statusLogs()
     {
-        return $this->hasMany(\App\Models\AppointmentStatusLog::class)->latest('id');
+        return $this->hasMany(AppointmentStatusLog::class)->latest('id');
     }
 
     public function payments()

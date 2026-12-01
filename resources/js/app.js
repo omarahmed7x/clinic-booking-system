@@ -78,7 +78,8 @@ document.addEventListener('click', (e) => {
         btn.setAttribute('aria-label', dark ? 'تشغيل الوضع الفاتح' : 'تشغيل الوضع الداكن');
     };
     btn.addEventListener('click', () => {
-        const dark = document.documentElement.classList.toggle('dark');
+        const root = document.documentElement;
+        const dark = root.classList.toggle('dark');
         try { localStorage.setItem('clinic-theme', dark ? 'dark' : 'light'); } catch (e) {}
         sync();
     });

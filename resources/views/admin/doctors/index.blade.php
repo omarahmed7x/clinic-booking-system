@@ -23,6 +23,9 @@
                     @if ($d->is_featured)
                         <span class="badge bg-amber-50 text-amber-700 ring-1 ring-amber-200"><x-icon name="star" class="h-3 w-3" /> مميز</span>
                     @endif
+                    @unless ($d->accepting_bookings)
+                        <span class="badge bg-rose-50 text-rose-700 ring-1 ring-rose-200">الحجز متوقف</span>
+                    @endunless
                 </div>
             </div>
             <div class="mt-4 text-sm text-slate-500">الكشف {{ $d->fee }} جنيه · الموعد {{ $d->slot_minutes }} دقيقة · {{ $d->appointments_count }} حجز · ترتيب {{ $d->sort_order }}</div>
@@ -32,6 +35,9 @@
             <div class="mt-4 flex flex-wrap gap-2">
                 <a href="{{ route('admin.doctors.edit', $d) }}" class="btn btn-outline btn-sm"><x-icon name="pencil" class="h-4 w-4" /> تعديل</a>
                 <a href="{{ route('admin.schedule.show', $d) }}" class="btn btn-outline btn-sm"><x-icon name="calendar" class="h-4 w-4" /> الجدول</a>
+                <form method="POST" action="{{ route('admin.doctors.toggle-bookings', $d) }}">@csrf @method('PATCH')
+                    <button class="btn {{ $d->accepting_bookings ? 'btn-outline' : 'btn-primary' }} btn-sm"><x-icon name="{{ $d->accepting_bookings ? 'ban' : 'check' }}" class="h-4 w-4" /> {{ $d->accepting_bookings ? 'إيقاف الحجز مؤقتًا' : 'فتح الحجز' }}</button>
+                </form>
                 <form method="POST" action="{{ route('admin.doctors.destroy', $d) }}" data-confirm="حذف الدكتور وكل حجوزاته وحساب دخوله؟">@csrf @method('DELETE')<button class="btn btn-danger btn-sm"><x-icon name="trash" class="h-4 w-4" /> حذف</button></form>
             </div>
         </div>

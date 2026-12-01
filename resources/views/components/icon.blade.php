@@ -2,7 +2,9 @@
 @php
     // أيقونات SVG حقيقية (خطوط بسيطة 24x24) — بدون أي إيموجي
     $icons = [
+        'database' => '<ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v13c0 1.6 3.6 2.9 8 2.9s8-1.3 8-2.9v-13"/><path d="M4 12c0 1.6 3.6 2.9 8 2.9s8-1.3 8-2.9"/>',
         'calendar' => '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10.5h18"/>',
+        'calendar-days' => '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10.5h18"/><path d="M7.5 14h.01M12 14h.01M16.5 14h.01M7.5 17.5h.01M12 17.5h.01"/>',
         'calendar-check' => '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10.5h18"/><path d="m9.5 15.5 2 2 3.5-4"/>',
         'clock' => '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
         'user' => '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.8 4-5.5 7.5-5.5s6.7 1.7 7.5 5.5"/>',

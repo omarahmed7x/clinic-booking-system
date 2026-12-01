@@ -56,7 +56,7 @@
 }
 
 @layer base {
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: auto; }
     body { @apply bg-slate-50 font-sans text-slate-800 antialiased; }
     ::selection { background: var(--color-brand-200); }
 }
@@ -73,7 +73,7 @@
     .btn-lg { @apply rounded-2xl px-7 py-3.5 text-base; }
 
     .card { @apply rounded-2xl bg-white p-6 shadow-soft ring-1 ring-slate-200/70; }
-    .card-hover { @apply transition duration-300 hover:-translate-y-1 hover:shadow-lift; }
+    .card-hover { @apply hover:shadow-lift; }
 
     .input { @apply w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100; }
     .label { @apply mb-1.5 block text-sm font-bold text-slate-700; }
@@ -133,12 +133,15 @@
 /* ================= v5 ================= */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* أزرار أيقونة فقط للإجراءات */
-.act { @apply relative inline-grid h-9 w-9 cursor-pointer place-items-center rounded-xl ring-1 transition duration-150; }
-.act-primary { @apply bg-brand-600 text-white ring-brand-600 hover:bg-brand-700; }
-.act-outline { @apply bg-white text-slate-500 ring-slate-200 hover:text-brand-700 hover:ring-brand-300; }
-.act-danger { @apply bg-white text-rose-600 ring-rose-200 hover:bg-rose-50 hover:ring-rose-300; }
-.act-success { @apply bg-emerald-600 text-white ring-emerald-600 hover:bg-emerald-700; }
+/* أزرار الإجراءات: أيقونات عصرية بتلوين ناعم */
+.act { @apply relative inline-grid h-10 w-10 cursor-pointer place-items-center rounded-2xl ring-1 transition-colors duration-100; }
+.act-primary { @apply bg-gradient-to-br from-brand-500 to-brand-700 text-white ring-brand-600/50 shadow-md shadow-brand-600/30 hover:from-brand-600 hover:to-brand-800; }
+.act-outline { @apply bg-white text-slate-500 ring-slate-200/80 hover:bg-brand-50 hover:text-brand-700 hover:ring-brand-200; }
+.act-danger { @apply bg-rose-50/70 text-rose-600 ring-rose-200/70 hover:bg-rose-100 hover:ring-rose-300; }
+.act-success { @apply bg-emerald-50 text-emerald-700 ring-emerald-200/80 hover:bg-emerald-100 hover:text-emerald-800 hover:ring-emerald-300; }
+.act-remind { @apply bg-amber-50 text-amber-600 ring-amber-200/80 hover:bg-amber-100 hover:text-amber-700 hover:ring-amber-300; }
+.act-call { @apply bg-sky-50 text-sky-600 ring-sky-200/80 hover:bg-sky-100 hover:text-sky-700 hover:ring-sky-300; }
+.act svg { stroke-width: 1.9; }
 
 /* تولتيب للأزرار */
 [data-tip] { position: relative; }
@@ -161,9 +164,8 @@
 
 /* توست */
 #toasts { @apply pointer-events-none fixed bottom-5 left-1/2 z-[90] flex w-full max-w-sm -translate-x-1/2 flex-col items-center gap-2 px-4; }
-.toast { @apply pointer-events-auto flex w-full items-center gap-2.5 rounded-xl bg-navy-900 px-4 py-3 text-sm font-bold text-white shadow-lift ring-1 ring-white/10; animation: toast-in .25s ease-out; }
+.toast { @apply pointer-events-auto flex w-full items-center gap-2.5 rounded-xl bg-navy-900 px-4 py-3 text-sm font-bold text-white shadow-lift ring-1 ring-white/10; }
 .toast-error { @apply bg-rose-700 ring-rose-400/30; }
-@keyframes toast-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
 /* مفتاح تبديل (ساعات العمل) */
 .switch-track { @apply relative block h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-brand-600 peer-focus-visible:ring-4 peer-focus-visible:ring-brand-100; }
@@ -203,8 +205,11 @@ html.dark .icon-btn { @apply text-slate-400 hover:bg-navy-800 hover:text-slate-1
 html.dark .modal-card { @apply bg-navy-900 ring-navy-700; }
 html.dark .table-base thead th { @apply border-navy-700 bg-navy-800/80 text-slate-400; }
 html.dark .table-base tbody td { @apply border-navy-800; }
-html.dark .act-outline { @apply bg-navy-800 text-slate-300 ring-navy-700 hover:text-white hover:ring-brand-500; }
-html.dark .act-danger { @apply bg-navy-800 ring-rose-900/70 hover:bg-rose-950; }
+html.dark .act-outline { @apply bg-navy-800 text-slate-300 ring-navy-700 hover:bg-navy-700 hover:text-white; }
+html.dark .act-danger { @apply bg-rose-950/40 text-rose-400 ring-rose-900/60 hover:bg-rose-950; }
+html.dark .act-success { @apply bg-emerald-950/50 text-emerald-400 ring-emerald-900/60 hover:bg-emerald-950; }
+html.dark .act-remind { @apply bg-amber-950/40 text-amber-400 ring-amber-900/60 hover:bg-amber-950; }
+html.dark .act-call { @apply bg-sky-950/40 text-sky-400 ring-sky-900/60 hover:bg-sky-950; }
 html.dark .day-chip { @apply border-navy-700 bg-navy-800 text-slate-300 peer-checked:border-brand-500 peer-checked:bg-brand-600 peer-checked:text-white; }
 html.dark .day-pick { @apply border-navy-700 bg-navy-800 text-slate-200; }
 html.dark .day-pick-name { @apply text-slate-400; }
@@ -259,9 +264,8 @@ html.dark .to-cyan-50 { --tw-gradient-to: rgb(21 94 117 / .18) var(--tw-gradient
 .menu-item:hover { background: rgb(241 245 249); }
 html.dark .menu-panel { background: #121b2e; border-color: #24304a; }
 html.dark .menu-item:hover { background: #1b2740; }
-.skeleton { background: linear-gradient(90deg, rgb(226 232 240 / .6) 25%, rgb(241 245 249) 37%, rgb(226 232 240 / .6) 63%); background-size: 400% 100%; animation: sk 1.3s ease infinite; border-radius: .75rem; }
+.skeleton { background: rgb(226 232 240 / .7); border-radius: .75rem; }
 html.dark .skeleton { background: linear-gradient(90deg, #1b2740 25%, #24304a 37%, #1b2740 63%); background-size: 400% 100%; }
-@keyframes sk { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
 
 /* ===== لمسة بريميوم (الهيرو وخلفيته ما اتغيروش) ===== */
 .section-title { position: relative; display: block; letter-spacing: -.01em; }
@@ -270,7 +274,6 @@ html.dark .skeleton { background: linear-gradient(90deg, #1b2740 25%, #24304a 37
 .why-card:hover { @apply -translate-y-1 bg-white shadow-soft; }
 .trust-cell { transition: background .25s; }
 .trust-cell:hover { background: var(--color-brand-50); }
-.card { transition: box-shadow .3s, transform .3s, border-color .3s; }
 .btn-primary { box-shadow: 0 6px 18px -6px rgb(37 88 235 / .55); }
 .btn-primary:active, .btn:active { transform: translateY(1px) scale(.99); }
 :focus-visible { outline: 3px solid color-mix(in srgb, var(--color-brand-500) 55%, transparent); outline-offset: 2px; border-radius: .6rem; }
@@ -320,16 +323,17 @@ html.dark .card { box-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 12px 32px -18px rgb(0
 html.dark .table-base thead th { background: rgb(20 35 74 / .5); color: #8fa3c4; }
 .table-base tbody td { padding-block: 1rem; }
 
-/* حركة دخول ناعمة للصفحة */
-main .card, main .stat-card { animation: rise .45s cubic-bezier(.2,.7,.3,1) both; }
-main .card:nth-child(2), main .stat-card:nth-child(2) { animation-delay: .05s; }
-main .card:nth-child(3), main .stat-card:nth-child(3) { animation-delay: .1s; }
-main .card:nth-child(4), main .stat-card:nth-child(4) { animation-delay: .15s; }
-@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { main .card, main .stat-card { animation: none; } }
+/* حركة دخول خفيفة جدًا: أول كرتين بس، مدة قصيرة، من غير تأخيرات متتابعة */
 
 /* زرار أساسي أقوى */
 .btn-primary { background-image: linear-gradient(110deg, var(--color-brand-600), var(--color-brand-700) 60%, var(--color-brand-800)); }
 
 /* كرت تسجيل الدخول زجاجي */
 .login-glass { backdrop-filter: blur(14px); background: rgb(255 255 255 / .97); }
+
+/* زرار اختيار الملف بشكل موحد وعربي */
+input[type='file'] { @apply w-full max-w-full text-sm text-slate-500; }
+input[type='file']::file-selector-button { @apply me-3 cursor-pointer rounded-xl border-0 bg-brand-50 px-4 py-2 text-sm font-bold text-brand-700 ring-1 ring-brand-100 transition hover:bg-brand-100; }
+html.dark input[type='file']::file-selector-button { @apply bg-navy-800 text-slate-200 ring-navy-700 hover:bg-navy-700; }
+
+/* التبديل بين الفاتح والداكن فوري — من غير أي انتقالات (طلب صاحب العيادة) */

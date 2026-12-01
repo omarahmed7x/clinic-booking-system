@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Doctor;
+use App\Models\Specialty;
 use App\Models\User;
 use App\Models\WorkingHour;
 use App\Support\Audit;
@@ -18,6 +19,15 @@ use Illuminate\Validation\Rules\Password;
  */
 class DoctorController extends Controller
 {
+    /** إيقاف/استئناف استقبال الحجوزات للدكتور مؤقتًا (الجدول والملف زي ما هما) */
+    public function toggleBookings(Request $request, Doctor $doctor)
+    {
+        $doctor->update(['accepting_bookings' => ! $doctor->accepting_bookings]);
+        Audit::log('doctor.toggle_bookings', $doctor, null, $doctor->accepting_bookings ? 'open' : 'paused');
+
+        return back()->with('ok', $doctor->accepting_bookings ? 'استقبال الحجوزات اتفتح تاني.' : 'استقبال الحجوزات اتوقف مؤقتًا — المرضى مش هيقدروا يحجزوا معاه أونلاين.');
+    }
+
     public const USERNAME_REGEX = '/^[a-zA-Z0-9_.-]{3,30}$/';
 
     public function index()
@@ -139,7 +149,7 @@ class DoctorController extends Controller
             'hours.*.end_time' => 'nullable|date_format:H:i',
         ]);
         unset($data['hours']);
-        $data['specialty'] = \App\Models\Specialty::findOrFail($data['specialty_id'])->name; // نسخة نصية للعرض
+        $data['specialty'] = Specialty::findOrFail($data['specialty_id'])->name; // نسخة نصية للعرض
         $data['is_active'] = $request->boolean('is_active');
         $data['is_featured'] = $request->boolean('is_featured');
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);

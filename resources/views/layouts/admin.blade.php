@@ -33,6 +33,15 @@
             <a href="{{ route('admin.dashboard') }}" class="side-link {{ request()->routeIs('admin.dashboard') || request()->routeIs('admin.appointments.*') ? 'side-link-active' : '' }}">
                 <x-icon name="grid" class="h-5 w-5" /> الحجوزات
             </a>
+            <a href="{{ route('admin.calendar') }}" class="side-link {{ request()->routeIs('admin.calendar') ? 'side-link-active' : '' }}">
+                <x-icon name="calendar-days" class="h-5 w-5" /> التقويم
+            </a>
+            <a href="{{ route('admin.bookings.create') }}" class="side-link {{ request()->routeIs('admin.bookings.*') ? 'side-link-active' : '' }}">
+                <x-icon name="plus" class="h-5 w-5" /> حجز جديد
+            </a>
+            <a href="{{ route('admin.waitlist.index') }}" class="side-link {{ request()->routeIs('admin.waitlist.*') ? 'side-link-active' : '' }}">
+                <x-icon name="clock" class="h-5 w-5" /> قائمة الانتظار
+            </a>
             @if ($me->isAdminLevel())
                 <a href="{{ route('admin.doctors.index') }}" class="side-link {{ request()->routeIs('admin.doctors.*') ? 'side-link-active' : '' }}">
                     <x-icon name="stethoscope" class="h-5 w-5" /> الأطباء
@@ -54,6 +63,9 @@
                 </a>
             @endif
             @if ($me->isOwner())
+                <a href="{{ route('admin.backups.index') }}" class="side-link {{ request()->routeIs('admin.backups.*') ? 'side-link-active' : '' }}">
+                    <x-icon name="database" class="h-5 w-5" /> النسخ الاحتياطي
+                </a>
                 <a href="{{ route('admin.activity') }}" class="side-link {{ request()->routeIs('admin.activity') ? 'side-link-active' : '' }}">
                     <x-icon name="clipboard-check" class="h-5 w-5" /> سجل النشاط
                 </a>
@@ -99,6 +111,13 @@
             <button id="sidebarToggle" class="icon-btn lg:hidden" aria-label="القايمة"><x-icon name="menu" class="h-6 w-6" /></button>
             <h1 class="text-lg font-black text-slate-900 dark:text-white">@yield('title', 'لوحة التحكم')</h1>
             <div class="ms-auto flex items-center gap-2">
+                @php $unreadCount = $me->unreadNotifications()->count(); @endphp
+                <a href="{{ route('admin.notifications.index') }}" class="icon-btn relative" aria-label="الإشعارات">
+                    <x-icon name="bell" class="h-5 w-5" />
+                    @if ($unreadCount)
+                        <span class="absolute -top-1 -start-1 grid h-4.5 min-w-[1.125rem] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-black leading-4 text-white ring-2 ring-white dark:ring-navy-900">{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>
+                    @endif
+                </a>
                 <button id="themeToggle" class="icon-btn" aria-label="تبديل الوضع الداكن">
                     <span id="themeIconMoon"><x-icon name="moon" class="h-5 w-5" /></span>
                     <span id="themeIconSun" class="hidden"><x-icon name="sun" class="h-5 w-5" /></span>

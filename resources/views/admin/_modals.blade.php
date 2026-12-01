@@ -8,13 +8,22 @@
 
 {{-- مودالات تأكيد الإجراءات --}}
 @foreach ([
-    ['confirm', 'confirmed', 'تأكيد الحجز', 'تأكيد', 'check', 'btn-primary', 'المريض هيستلم إشعار بالتأكيد.'],
-    ['complete', 'completed', 'تسجيل إنه تم الكشف', 'تم الكشف', 'clipboard-check', 'btn-primary', 'بيتحسب في إيراد التقارير بعد تسجيل الدفع.'],
-    ['no-show', 'no_show', 'تسجيل إن المريض ما حضرش', 'تسجيل عدم الحضور', 'ban', 'btn-outline', 'الميعاد مش بيفضى تلقائيًا في نفس اليوم.'],
-    ['reject', 'rejected', 'رفض الحجز', 'رفض', 'x', 'btn-danger', 'المريض هيستلم إشعار بالرفض والميعاد بيفضى.'],
-    ['cancel', 'cancelled', 'إلغاء الحجز', 'إلغاء', 'x', 'btn-danger', 'المريض هيستلم إشعار بالإلغاء والميعاد بيفضى.'],
+    ['confirm', 'confirmed', 'تأكيد الحجز', 'تأكيد', 'check', 'btn-primary', 'confirmed'],
+    ['complete', 'completed', 'تسجيل إنه تم الكشف', 'تم الكشف', 'clipboard-check', 'btn-primary', ''],
+    ['no-show', 'no_show', 'تسجيل إن المريض ما حضرش', 'تسجيل عدم الحضور', 'ban', 'btn-outline', ''],
+    ['reject', 'rejected', 'رفض الحجز', 'رفض', 'x', 'btn-danger', 'rejected'],
+    ['cancel', 'cancelled', 'إلغاء الحجز', 'إلغاء', 'x', 'btn-danger', 'cancelled'],
 ] as [$act, $to, $title, $btnLabel, $ic, $btnClass, $hint])
     @if ($a->canTransitionTo($to))
+        @php
+            // صدق الإشعارات: صاحب الحساب بيوصله إشعار في حسابه. الزائر مفيش إشعار تلقائي — واتساب يدوي بزرار جاهز.
+            $hint = match (true) {
+                $act === 'complete' => 'بيتحسب في إيراد التقارير بعد تسجيل الدفع.',
+                $act === 'no-show' => 'الميعاد مش بيفضى تلقائيًا في نفس اليوم.',
+                $a->user_id => 'المريض هيستلم إشعار في حسابه'.($act === 'confirm' ? ' بالتأكيد.' : ($act === 'reject' ? ' بالرفض، والميعاد بيفضى.' : ' بالإلغاء، والميعاد بيفضى.')),
+                default => 'المريض حجز كزائر من غير حساب، فمش هيوصله إشعار تلقائي — بعد الإجراء ابعتله رسالة جاهزة على واتساب من زرار الواتساب (الإرسال بيدك، مش تلقائي).',
+            };
+        @endphp
         <div id="m-{{ $act }}-{{ $a->id }}" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="{{ $title }}">
             <div class="modal-card">
                 <div class="flex items-center gap-3">
@@ -121,6 +130,15 @@
             @if ($a->notes)
                 <div class="{{ $cell }}"><div class="text-[10px] font-bold text-slate-400">ملاحظات المريض</div><div class="mt-1 whitespace-pre-line text-[13px] leading-6">{{ $a->notes }}</div></div>
             @endif
+
+            <form method="POST" action="{{ route('admin.appointments.staff-notes', $a) }}" class="{{ $cell }}">
+                @csrf @method('PATCH')
+                <div class="text-[10px] font-bold text-slate-400">ملاحظة داخلية (للموظفين بس)</div>
+                <div class="mt-1.5 flex gap-2">
+                    <input name="staff_notes" value="{{ $a->staff_notes }}" maxlength="500" class="input !py-2 text-[13px]" placeholder="مثال: مريض تحويل، حساسية دواء...">
+                    <button class="btn btn-outline btn-sm shrink-0">حفظ</button>
+                </div>
+            </form>
 
             @if ($a->statusLogs->isNotEmpty())
                 <div>

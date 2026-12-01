@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Support\Audit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class SettingsController extends Controller
 {
@@ -80,7 +81,7 @@ class SettingsController extends Controller
         Setting::put('clinic_logo', $path);
         Setting::put('clinic_logo_v', (string) time());
         if ($old) {
-            \Illuminate\Support\Facades\Storage::disk('local')->delete($old);
+            Storage::disk('local')->delete($old);
         }
         Audit::log('settings.updated');
 
@@ -91,7 +92,7 @@ class SettingsController extends Controller
     {
         $old = Setting::get('clinic_logo');
         if ($old) {
-            \Illuminate\Support\Facades\Storage::disk('local')->delete($old);
+            Storage::disk('local')->delete($old);
             Setting::put('clinic_logo', null);
         }
         Audit::log('settings.updated');

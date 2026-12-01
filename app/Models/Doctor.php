@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Doctor extends Model
 {
-    protected $fillable = ['name', 'specialty', 'bio', 'user_id', 'fee', 'slot_minutes', 'color', 'is_active', 'specialty_id', 'max_per_day', 'is_featured', 'sort_order'];
+    protected $fillable = ['name', 'specialty', 'bio', 'user_id', 'fee', 'slot_minutes', 'color', 'is_active', 'accepting_bookings', 'specialty_id', 'max_per_day', 'is_featured', 'sort_order'];
 
     protected $casts = ['is_active' => 'boolean', 'is_featured' => 'boolean', 'sort_order' => 'integer'];
 
@@ -65,5 +65,10 @@ class Doctor extends Model
         $name = trim(preg_replace('/^(د\.?|دكتور|دكتورة)\s*/u', '', $this->name));
 
         return mb_substr($name, 0, 1);
+    }
+
+    protected function casts(): array
+    {
+        return ['accepting_bookings' => 'boolean'];
     }
 }

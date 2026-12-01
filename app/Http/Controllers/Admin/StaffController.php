@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -130,7 +131,7 @@ class StaffController extends Controller
             'role.in' => 'الدور ده مش مسموح ليك.',
         ]);
 
-        DB::transaction(function () use ($staff, $data, $request) {
+        DB::transaction(function () use ($staff, $data) {
             $staff->name = $data['name'];
             $staff->username = strtolower($data['username']);
             if (! empty($data['password'])) {
@@ -171,7 +172,7 @@ class StaffController extends Controller
         $path = $request->file('avatar')->store('avatars', 'local');
         $staff->forceFill(['avatar_path' => $path])->save();
         if ($old) {
-            \Illuminate\Support\Facades\Storage::disk('local')->delete($old);
+            Storage::disk('local')->delete($old);
         }
         Audit::log('staff.avatar', $staff);
 
@@ -183,7 +184,7 @@ class StaffController extends Controller
     {
         abort_unless($this->staffQuery()->whereKey($staff->id)->exists(), 404);
         if ($staff->avatar_path) {
-            \Illuminate\Support\Facades\Storage::disk('local')->delete($staff->avatar_path);
+            Storage::disk('local')->delete($staff->avatar_path);
             $staff->forceFill(['avatar_path' => null])->save();
             Audit::log('staff.avatar', $staff);
         }

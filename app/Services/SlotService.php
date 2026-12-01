@@ -20,6 +20,10 @@ class SlotService
     /** @return string[] مواعيد بصيغة HH:MM */
     public function available(Doctor $doctor, string $date): array
     {
+        if (! $doctor->accepting_bookings) {
+            return [];
+        }
+
         $day = Carbon::parse($date)->startOfDay();
         $today = Carbon::today();
 

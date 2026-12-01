@@ -5,11 +5,17 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MediaController;
+use App\Http\Controllers\TrackController;
 use Illuminate\Support\Facades\Route;
 
 // ---------- الموقع العام ----------
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/book/slots', [BookingController::class, 'slots'])->middleware('throttle:60,1,t12')->name('booking.slots');
+
+// تتبع الحجز للزائر (بالكود أو بالموبايل) — محدود المحاولات ضد التخمين
+Route::get('/track', [TrackController::class, 'form'])->name('booking.track');
+Route::post('/track', [TrackController::class, 'lookup'])->middleware('throttle:6,1,t128')->name('booking.track.lookup');
 
 // الحجز متاح للكل: زائر (بدون حساب) أو مريض مسجّل
 Route::get('/book', [BookingController::class, 'create'])->name('booking.create');
@@ -21,8 +27,8 @@ Route::post('/book/{code}/payment-proof', [BookingController::class, 'paymentPro
 Route::get('/doctors', [HomeController::class, 'doctors'])->name('doctors.all');
 
 // صور مرفوعة (أفاتار/لوجو) — بتتقدم من روت، من غير symlink
-Route::get('/media/avatar/{user}', [\App\Http\Controllers\MediaController::class, 'avatar'])->middleware('throttle:120,1,t24')->name('media.avatar');
-Route::get('/media/logo', [\App\Http\Controllers\MediaController::class, 'logo'])->middleware('throttle:120,1,t25')->name('media.logo');
+Route::get('/media/avatar/{user}', [MediaController::class, 'avatar'])->middleware('throttle:120,1,t24')->name('media.avatar');
+Route::get('/media/logo', [MediaController::class, 'logo'])->middleware('throttle:120,1,t25')->name('media.logo');
 // حالة الأيام المتاحة لكل دكتور في صفحة الحجز (إجازة دكتور/عيادة مغلقة/مكتمل)
 Route::get('/book/days', [BookingController::class, 'days'])->middleware('throttle:60,1,t27')->name('booking.days');
 
@@ -75,6 +81,17 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // الصورة الشخصية: صاحب العيادة بس اللي يغيّر صورته لنفسه من هنا — الباقي صورهم من صفحة الموظفين
         Route::put('avatar', [Admin\AuthController::class, 'avatarUpdate'])->middleware(['throttle:10,1,t76', 'owner'])->name('avatar.update');
         Route::delete('avatar', [Admin\AuthController::class, 'avatarDelete'])->middleware('owner')->name('avatar.delete');
+        Route::get('calendar', [Admin\CalendarController::class, 'index'])->name('calendar');
+        Route::get('notifications', [Admin\NotificationController::class, 'index'])->name('notifications.index');
+        Route::get('notifications/{id}/open', [Admin\NotificationController::class, 'open'])->name('notifications.open');
+        Route::post('notifications/read-all', [Admin\NotificationController::class, 'readAll'])->middleware('throttle:30,1,t94')->name('notifications.read-all');
+        Route::get('bookings/create', [Admin\ReceptionBookingController::class, 'create'])->name('bookings.create');
+        Route::post('bookings', [Admin\ReceptionBookingController::class, 'store'])->middleware('throttle:20,1,t93')->name('bookings.store');
+        Route::patch('appointments/{appointment}/staff-notes', [Admin\DashboardController::class, 'staffNotes'])->name('appointments.staff-notes');
+        Route::get('waitlist', [Admin\WaitlistController::class, 'index'])->name('waitlist.index');
+        Route::post('waitlist', [Admin\WaitlistController::class, 'store'])->name('waitlist.store');
+        Route::patch('waitlist/{entry}', [Admin\WaitlistController::class, 'update'])->name('waitlist.update');
+        Route::delete('waitlist/{entry}', [Admin\WaitlistController::class, 'destroy'])->middleware('throttle:20,1,t127')->name('waitlist.destroy');
         Route::get('appointments/{appointment}/slip', [Admin\DashboardController::class, 'slip'])->name('appointments.slip');
         Route::get('appointments/{appointment}/receipt', [Admin\DashboardController::class, 'receipt'])->name('appointments.receipt');
         Route::put('password', [Admin\AuthController::class, 'passwordUpdate'])->middleware('throttle:6,1,t79')->name('password.update');
@@ -107,6 +124,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::resource('doctors', Admin\DoctorController::class)->except('show');
             Route::resource('services', Admin\ServiceController::class)->except('show');
             Route::resource('specialties', Admin\SpecialtyController::class)->except('show');
+            Route::patch('doctors/{doctor}/toggle-bookings', [Admin\DoctorController::class, 'toggleBookings'])->name('doctors.toggle-bookings');
             Route::patch('staff/{staff}/toggle', [Admin\StaffController::class, 'toggle'])->name('staff.toggle');
             Route::post('staff/{staff}/reset-2fa', [Admin\StaffController::class, 'resetTwoFactor'])->name('staff.reset-2fa');
             Route::resource('staff', Admin\StaffController::class)->except('show');
@@ -123,6 +141,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::put('staff/{staff}/avatar', [Admin\StaffController::class, 'avatarUpdate'])->middleware('throttle:10,1,t122')->name('staff.avatar.update');
             Route::delete('staff/{staff}/avatar', [Admin\StaffController::class, 'avatarDelete'])->name('staff.avatar.delete');
             Route::delete('appointments/{appointment}', [Admin\DashboardController::class, 'destroy'])->name('appointments.destroy');
+            Route::get('backups', [Admin\BackupController::class, 'index'])->name('backups.index');
+            Route::post('backups', [Admin\BackupController::class, 'store'])->middleware('throttle:6,1,t125')->name('backups.store');
+            Route::get('backups/{filename}/download', [Admin\BackupController::class, 'download'])->name('backups.download');
+            Route::post('backups/restore', [Admin\BackupController::class, 'restore'])->middleware('throttle:6,1,t126')->name('backups.restore');
+            Route::delete('backups/{filename}', [Admin\BackupController::class, 'destroy'])->name('backups.destroy');
             Route::get('activity', [Admin\ActivityController::class, 'index'])->name('activity');
         });
     });

@@ -35,6 +35,14 @@ class WhatsApp
         return "أهلًا {$a->patient_name}، معاك {$clinic}. بخصوص حجزك رقم {$a->code} يوم {$a->date_label} الساعة {$a->time_label}.";
     }
 
+    /** رسالة تأكيد الحجز — بيبعتها الموظف بنفسه من واتساب (مفيش إرسال تلقائي) */
+    public static function confirmMessage(Appointment $a): string
+    {
+        $clinic = Setting::get('clinic_name', config('clinic.name'));
+
+        return "أهلًا {$a->patient_name}، معاك {$clinic}. حجزك رقم {$a->code} مع {$a->doctor->name} يوم {$a->date_label} الساعة {$a->time_label} اتأكد ✅ نستناك في الميعاد، ولو عايز تغيّره رد علينا هنا.";
+    }
+
     /** رسالة تذكير (قالب قابل للتعديل من الإعدادات، مع بدائل {اسم} {دكتور} {يوم} {ساعة} {كود}) */
     public static function reminderMessage(Appointment $a): string
     {
