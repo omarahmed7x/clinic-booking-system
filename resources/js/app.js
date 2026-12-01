@@ -327,3 +327,40 @@ document.querySelectorAll('[data-holidays]').forEach((wrap) => {
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-flash-toast]').forEach((el, i) => setTimeout(() => toast(el.getAttribute('data-flash-toast')), 150 * i));
 });
+
+// ---------- v8: بحث لحظي في فلاتر اللوحة ----------
+(function () {
+    let t = null;
+    document.addEventListener('input', (e) => {
+        const inp = e.target.closest('[data-live-search]');
+        if (!inp) return;
+        clearTimeout(t);
+        t = setTimeout(() => { inp.form && inp.form.requestSubmit(); }, 650);
+    });
+})();
+
+// ---------- v8: اختصارات الكيبورد في اللوحة ----------
+(function () {
+    if (!document.body.classList.contains('admin-body')) return;
+    document.addEventListener('keydown', (e) => {
+        const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
+        if (e.key === '/' && !typing) { e.preventDefault(); document.getElementById('dashSearch')?.focus(); }
+        if (e.key === '?' && !typing) { e.preventDefault(); document.getElementById('shortcutsModal')?.classList.remove('hidden'); }
+        if (e.key === 'Escape') document.getElementById('shortcutsModal')?.classList.add('hidden');
+    });
+})();
+
+// ---------- v8: تحذير انتهاء الجلسة ----------
+(function () {
+    const host = document.getElementById('idleModal');
+    const minutes = parseInt(document.body.dataset.sessionMinutes || '0', 10);
+    if (!host || !minutes) return;
+    const warnAt = Math.max(minutes - 10, 1) * 60 * 1000;
+    let last = Date.now();
+    const bump = () => { last = Date.now(); host.classList.add('hidden'); };
+    ['click', 'keydown', 'touchstart', 'scroll'].forEach((ev) => document.addEventListener(ev, () => { last = Date.now(); }, { passive: true }));
+    setInterval(() => {
+        if (Date.now() - last > warnAt) host.classList.remove('hidden');
+    }, 30000);
+    host.querySelector('[data-idle-ok]')?.addEventListener('click', bump);
+})();

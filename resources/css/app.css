@@ -282,3 +282,54 @@ html.dark .trust-cell { background: #0d1734; }
 html.dark .trust-cell:hover { background: #14234a; }
 html.dark .trust-cell .text-slate-900, html.dark .why-card .text-slate-900 { color: #f1f5f9; }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+/* v8: رقائق الفلاتر السريعة */
+.chip { @apply inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-slate-600 ring-1 ring-slate-200 transition hover:text-brand-700 hover:ring-brand-300; }
+.chip-on { @apply bg-brand-600 text-white ring-brand-600 hover:text-white; }
+html.dark .chip { @apply bg-navy-800 text-slate-300 ring-navy-700 hover:text-white; }
+html.dark .chip-on { @apply bg-brand-600 text-white ring-brand-600; }
+
+.kbd { @apply rounded-lg bg-white px-2 py-0.5 font-mono text-xs font-bold text-slate-600 ring-1 ring-slate-300; }
+html.dark .kbd { @apply bg-navy-700 text-slate-200 ring-navy-700; }
+
+/* ================= v8: بريميوم (الهيرو وخلفيته ما اتلمسوش) ================= */
+:root { color-scheme: light; }
+html.dark { color-scheme: dark; }
+
+/* كروت أنعم */
+.card { border-radius: 1.35rem; box-shadow: 0 1px 2px rgb(13 23 52 / .04), 0 12px 32px -18px rgb(13 23 52 / .12); }
+html.dark .card { box-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 12px 32px -18px rgb(0 0 0 / .45); }
+
+/* سايدبار كحلي احترافي */
+#sidebar { background: linear-gradient(180deg, var(--color-navy-950), var(--color-navy-900) 60%, #0c1531) !important; border-color: rgb(255 255 255 / .05) !important; }
+#sidebar .text-slate-900 { color: #fff; }
+#sidebar .text-slate-400 { color: #7c8db5; }
+#sidebar > div:first-child { border-color: rgb(255 255 255 / .06) !important; }
+#sidebar .side-link { color: #a5b4d4; }
+#sidebar .side-link:hover { background: rgb(255 255 255 / .06); color: #fff; }
+#sidebar .side-link-active { background: linear-gradient(90deg, var(--color-brand-600), var(--color-brand-500)); color: #fff; box-shadow: 0 8px 20px -8px rgb(37 88 235 / .5); }
+#sidebar .side-link svg { opacity: .85; }
+#sidebar .side-link-active svg { opacity: 1; }
+
+/* كروت الإحصائيات */
+.stat-card { position: relative; overflow: hidden; border-radius: 1.35rem; }
+.stat-card::before { content: ''; position: absolute; inset-inline-start: 0; top: 18%; bottom: 18%; width: 3.5px; border-radius: 99px; background: linear-gradient(var(--color-brand-500), #22d3ee); }
+
+/* الجداول */
+.table-base thead th { font-size: .72rem; letter-spacing: .02em; color: #94a3b8; padding-block: .7rem; background: rgb(248 250 252 / .85); }
+html.dark .table-base thead th { background: rgb(20 35 74 / .5); color: #8fa3c4; }
+.table-base tbody td { padding-block: 1rem; }
+
+/* حركة دخول ناعمة للصفحة */
+main .card, main .stat-card { animation: rise .45s cubic-bezier(.2,.7,.3,1) both; }
+main .card:nth-child(2), main .stat-card:nth-child(2) { animation-delay: .05s; }
+main .card:nth-child(3), main .stat-card:nth-child(3) { animation-delay: .1s; }
+main .card:nth-child(4), main .stat-card:nth-child(4) { animation-delay: .15s; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { main .card, main .stat-card { animation: none; } }
+
+/* زرار أساسي أقوى */
+.btn-primary { background-image: linear-gradient(110deg, var(--color-brand-600), var(--color-brand-700) 60%, var(--color-brand-800)); }
+
+/* كرت تسجيل الدخول زجاجي */
+.login-glass { backdrop-filter: blur(14px); background: rgb(255 255 255 / .97); }

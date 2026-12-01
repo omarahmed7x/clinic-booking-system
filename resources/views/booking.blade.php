@@ -163,7 +163,7 @@
         if (!keepTime) timeInput.value = '';
         if (!doctor || !date) return;
 
-        box.textContent = 'جاري تحميل المواعيد...';
+        box.innerHTML = '<div class="skeleton h-9 w-24"></div>'.repeat(6);
         const res = await fetch(`${slotsUrl}?doctor_id=${doctor}&date=${date}`, { headers: { Accept: 'application/json' } });
         const { slots } = await res.json();
 

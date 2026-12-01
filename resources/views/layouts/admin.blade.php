@@ -11,7 +11,7 @@
     </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="overflow-x-hidden bg-slate-100">
+<body data-session-minutes="{{ config('session.lifetime') }}" class="admin-body overflow-x-hidden bg-slate-100">
 @php $me = auth('staff')->user(); $logo = \App\Models\Setting::logoUrl(); @endphp
 
 <div class="flex min-h-screen items-start">
@@ -125,5 +125,29 @@
     ov?.addEventListener('click', toggle);
 </script>
 @include('partials.confirm-modal')
+
+{{-- v8: تحذير انتهاء الجلسة --}}
+<div id="idleModal" class="modal-backdrop hidden" role="alertdialog" aria-modal="true" aria-label="تنبيه الجلسة">
+    <div class="modal-card">
+        <div class="flex items-center gap-3">
+            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-amber-50 text-amber-600 ring-1 ring-amber-200"><x-icon name="clock" class="h-5 w-5" /></span>
+            <h3 class="font-extrabold">لسه موجود؟</h3>
+        </div>
+        <p class="mt-3 rounded-xl bg-slate-50 p-3 text-sm leading-6 text-slate-600 dark:bg-navy-800 dark:text-slate-300">شكل الجلسة هتنتهي قريب عشان الأمان. لو بتشتغل دلوقتي دوس "مكمل"، ولو اتسجّل خروجك سجّل دخول تاني (الشغل المفتوح مش محفوظ).</p>
+        <button data-idle-ok class="btn btn-primary mt-4 w-full">مكمل شغل</button>
+    </div>
+</div>
+{{-- v8: اختصارات الكيبورد --}}
+<div id="shortcutsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="اختصارات الكيبورد">
+    <div class="modal-card !max-w-sm">
+        <h3 class="font-extrabold">اختصارات الكيبورد</h3>
+        <ul class="mt-3 space-y-2 text-sm">
+            <li class="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 dark:bg-navy-800"><span>البحث في الحجوزات</span><kbd class="kbd">/</kbd></li>
+            <li class="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 dark:bg-navy-800"><span>قفل أي نافذة</span><kbd class="kbd">Esc</kbd></li>
+            <li class="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 dark:bg-navy-800"><span>الاختصارات دي</span><kbd class="kbd">؟</kbd></li>
+        </ul>
+        <button class="btn btn-outline mt-4 w-full" data-modal-close>قفل</button>
+    </div>
+</div>
 </body>
 </html>

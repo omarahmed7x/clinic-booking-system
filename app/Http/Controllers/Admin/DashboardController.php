@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Doctor;
+use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\AppointmentStatusChanged;
 use App\Support\Audit;
@@ -141,6 +142,14 @@ class DashboardController extends Controller
     }
 
     /** تفاصيل حجز: سجل الحالات + المدفوعات + تغيير الميعاد */
+    public function slip(Appointment $appointment)
+    {
+        abort_unless(Appointment::visibleTo(request()->user())->whereKey($appointment->id)->exists(), 404);
+        $appointment->load(['doctor', 'service']);
+
+        return view('admin.slip', ['a' => $appointment, 'clinic' => Setting::get('clinic_name', config('clinic.name'))]);
+    }
+
     public function show(Request $request, Appointment $appointment)
     {
         abort_unless(Appointment::visibleTo($request->user())->whereKey($appointment->id)->exists(), 404);

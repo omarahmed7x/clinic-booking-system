@@ -2,24 +2,38 @@
 @section('title', 'جدول: '.$doctor->name)
 
 @section('content')
-<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-    <a href="{{ url()->previous() }}" class="btn btn-outline btn-sm"><x-icon name="arrow-left" class="h-4 w-4" /> رجوع</a>
-    <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">الكشف {{ $doctor->fee }} جنيه · الموعد {{ $doctor->slot_minutes }} دقيقة @if($doctor->max_per_day) · بحد أقصى {{ $doctor->max_per_day }} حجز/يوم @endif</span>
+<div class="card mb-4 flex flex-wrap items-center gap-4 !p-5">
+    @if ($doctor->photo_url)
+        <img src="{{ $doctor->photo_url }}" alt="" class="h-16 w-16 rounded-2xl object-cover ring-1 ring-slate-200">
+    @else
+        <span class="grid h-16 w-16 place-items-center rounded-2xl text-2xl font-black text-white" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</span>
+    @endif
+    <div class="min-w-0 flex-1">
+        <h1 class="truncate text-xl font-black text-slate-900 dark:text-white">جدول {{ $doctor->name }}</h1>
+        <p class="mt-1 text-xs font-bold text-slate-500">الكشف {{ $doctor->fee }} جنيه · الموعد {{ $doctor->slot_minutes }} دقيقة @if($doctor->max_per_day) · بحد أقصى {{ $doctor->max_per_day }} حجز/يوم @endif</p>
+    </div>
+    <div class="flex gap-2">
+        <a href="{{ route('admin.doctors.edit', $doctor) }}" class="btn btn-outline btn-sm"><x-icon name="pencil" class="h-4 w-4" /> تعديل البيانات والمواعيد الأسبوعية</a>
+        <a href="{{ route('admin.doctors.index') }}" class="btn btn-ghost btn-sm"><x-icon name="arrow-left" class="h-4 w-4" /> الأطباء</a>
+    </div>
 </div>
 
-{{-- المواعيد الأسبوعية: ملخص --}}
+{{-- المواعيد الأسبوعية: شبكة الأسبوع --}}
 <div class="card mb-4">
-    <h2 class="mb-3 flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="clock" class="h-5 w-5 text-brand-600" /> المواعيد الأسبوعية</h2>
-    <div class="flex flex-wrap gap-2">
+    <h2 class="mb-4 flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white"><x-icon name="clock" class="h-5 w-5 text-brand-600" /> أسبوع الدكتور في لمحة</h2>
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         @foreach ($days as $wd => $label)
             @php $h = $doctor->workingHours->firstWhere('weekday', $wd); $on = $h && ! $h->is_off; @endphp
-            <span class="badge {{ $on ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-slate-100 text-slate-400 ring-1 ring-slate-200' }}">
-                {{ $label }} · {{ $on ? \App\Models\Appointment::arTime($h->start_time).' - '.\App\Models\Appointment::arTime($h->end_time) : 'أجازة' }}
-            </span>
+            <div class="rounded-2xl p-3 text-center ring-1 transition {{ $on ? 'bg-emerald-50/70 ring-emerald-200 dark:bg-emerald-950/30 dark:ring-emerald-900' : 'bg-slate-50 ring-slate-200 dark:bg-navy-800 dark:ring-navy-700' }}">
+                <div class="text-xs font-black {{ $on ? 'text-emerald-800 dark:text-emerald-300' : 'text-slate-400' }}">{{ $label }}</div>
+                <div class="mt-1.5 text-[11px] font-bold leading-5 {{ $on ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400' }}">
+                    {{ $on ? \App\Models\Appointment::arTime($h->start_time).' - '.\App\Models\Appointment::arTime($h->end_time) : 'إجازة أسبوعية' }}
+                </div>
+            </div>
         @endforeach
     </div>
     @if (auth('staff')->user()->isAdminLevel())
-        <p class="mt-3 text-xs text-slate-500">تعديل المواعيد الأسبوعية بيتم من <a class="font-bold text-brand-700 underline" href="{{ route('admin.doctors.edit', $doctor) }}">صفحة تعديل الدكتور</a>.</p>
+        <p class="mt-4 text-xs text-slate-500">تحت عدّل الاستراحات والإجازات والأيام الاستثنائية. تعديل المواعيد الأسبوعية نفسها من <a class="font-bold text-brand-700 underline" href="{{ route('admin.doctors.edit', $doctor) }}">صفحة تعديل الدكتور</a>.</p>
     @endif
 </div>
 

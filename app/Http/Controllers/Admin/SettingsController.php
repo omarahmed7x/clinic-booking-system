@@ -33,6 +33,7 @@ class SettingsController extends Controller
             'cancel_hours_before' => 'required|integer|min:0|max:240',
             'reschedule_hours_before' => 'required|integer|min:0|max:240',
             'currency' => 'required|string|max:12',
+            'reminder_template' => 'nullable|string|max:600',
             'closed_weekdays' => 'nullable|array',
             'closed_weekdays.*' => 'integer|between:0,6',
             'holidays' => ['nullable', 'string', 'max:3000', function ($attr, $value, $fail) {

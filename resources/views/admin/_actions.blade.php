@@ -42,6 +42,9 @@
         <a href="{{ \App\Support\WhatsApp::telUrl($a->patient_phone) }}" class="act act-outline" data-tip="اتصال بالمريض" aria-label="اتصال بالمريض">
             <x-icon name="phone" class="h-4.5 w-4.5" />
         </a>
+        <a href="{{ \App\Support\WhatsApp::chatUrl($a, \App\Support\WhatsApp::reminderMessage($a)) }}" target="_blank" rel="noopener noreferrer" class="act act-outline" data-tip="إرسال تذكير بالميعاد (قالب الإعدادات)" aria-label="تذكير واتساب">
+            <x-icon name="bell" class="h-4.5 w-4.5" />
+        </a>
     @endif
     @if ($menu || $isOwner)
         <div class="relative" data-menu>
@@ -54,6 +57,9 @@
                         <x-icon name="{{ $ic }}" class="h-4 w-4" /> {{ $label }}
                     </button>
                 @endforeach
+                <a role="menuitem" class="menu-item" href="{{ route('admin.appointments.slip', $a) }}" target="_blank" rel="noopener noreferrer">
+                    <x-icon name="print" class="h-4 w-4" /> طباعة إيصال الحجز
+                </a>
                 @if ($isOwner)
                     @if ($menu)<div class="my-1 border-t border-slate-100 dark:border-navy-700"></div>@endif
                     <form method="POST" action="{{ route('admin.appointments.destroy', $a) }}" data-confirm="حذف الحجز ده نهائيًا؟ مفيش تراجع." data-confirm-title="حذف حجز">

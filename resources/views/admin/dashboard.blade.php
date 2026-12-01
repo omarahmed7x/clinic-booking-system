@@ -37,10 +37,19 @@
     </div>
 </div>
 
-<form method="GET" class="card mt-5 flex flex-wrap items-center gap-3 !p-4">
+<div class="mt-5 flex flex-wrap items-center gap-2">
+    <span class="text-xs font-bold text-slate-400">فلاتر سريعة:</span>
+    <a href="{{ route('admin.dashboard', ['date' => today()->toDateString()]) }}" class="chip {{ request('date') === today()->toDateString() ? 'chip-on' : '' }}"><x-icon name="calendar" class="h-4 w-4" /> حجوزات النهارده</a>
+    <a href="{{ route('admin.dashboard', ['date' => today()->addDay()->toDateString()]) }}" class="chip {{ request('date') === today()->addDay()->toDateString() ? 'chip-on' : '' }}">بكرة</a>
+    <a href="{{ route('admin.dashboard', ['status' => 'pending']) }}" class="chip {{ request('status') === 'pending' ? 'chip-on' : '' }}"><x-icon name="clock" class="h-4 w-4" /> قيد الانتظار</a>
+    @if (request()->hasAny(['q','doctor','status','date','all']))
+        <a href="{{ route('admin.dashboard') }}" class="chip text-rose-600"><x-icon name="x" class="h-4 w-4" /> مسح الفلاتر</a>
+    @endif
+</div>
+<form method="GET" class="card mt-3 flex flex-wrap items-center gap-3 !p-4" data-filter-form>
     <div class="relative min-w-[15rem] flex-1">
         <span class="pointer-events-none absolute inset-y-0 start-0 grid w-10 place-items-center text-slate-400"><x-icon name="search" class="h-5 w-5" /></span>
-        <input name="q" value="{{ request('q') }}" placeholder="بحث: اسم / موبايل كامل / كود" class="input ps-10">
+        <input name="q" id="dashSearch" value="{{ request('q') }}" placeholder="بحث: اسم / موبايل كامل / كود — أو دوس /" class="input ps-10" data-live-search>
     </div>
     <select name="doctor" class="input !w-auto min-w-[9rem] flex-1 sm:flex-none">
         <option value="">كل الأطباء</option>

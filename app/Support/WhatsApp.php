@@ -35,6 +35,23 @@ class WhatsApp
         return "أهلًا {$a->patient_name}، معاك {$clinic}. بخصوص حجزك رقم {$a->code} يوم {$a->date_label} الساعة {$a->time_label}.";
     }
 
+    /** رسالة تذكير (قالب قابل للتعديل من الإعدادات، مع بدائل {اسم} {دكتور} {يوم} {ساعة} {كود}) */
+    public static function reminderMessage(Appointment $a): string
+    {
+        $template = (string) Setting::get('reminder_template', '');
+        if ($template === '') {
+            return self::defaultMessage($a);
+        }
+
+        return strtr($template, [
+            '{اسم}' => $a->patient_name,
+            '{دكتور}' => $a->doctor->name,
+            '{يوم}' => $a->date_label,
+            '{ساعة}' => $a->time_label,
+            '{كود}' => $a->code,
+        ]);
+    }
+
     /** رابط اتصال tel: بصيغة دولية */
     public static function telUrl(string $phone): string
     {

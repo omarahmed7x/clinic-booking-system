@@ -10,6 +10,14 @@
         <div class="grid gap-4 sm:grid-cols-2">
             <div><label class="label">اسم العيادة</label><input name="clinic_name" class="input" value="{{ old('clinic_name', $s('clinic_name')) }}">@error('clinic_name')<p class="err">{{ $message }}</p>@enderror</div>
             <div><label class="label">العملة</label><input name="currency" class="input" value="{{ old('currency', $s('currency', 'جنيه')) }}" required>@error('currency')<p class="err">{{ $message }}</p>@enderror</div>
+
+    <div>
+        <label class="label" for="reminder_template">قالب رسالة التذكير على واتساب</label>
+        <textarea id="reminder_template" name="reminder_template" rows="2" class="input" placeholder="أهلًا {اسم}، تفكير بميعادك يوم {يوم} الساعة {ساعة} مع {دكتور}. كود الحجز: {كود}">{{ old('reminder_template', \App\Models\Setting::get('reminder_template')) }}</textarea>
+        <p class="mt-1 text-xs text-slate-500">البدائل المتاحة: {اسم} {دكتور} {يوم} {ساعة} {كود} — بيستخدموا تلقائيًا في زرار "تذكير" في الحجوزات. لو فاضي بتستخدم الرسالة الافتراضية.</p>
+        @error('reminder_template')<p class="err">{{ $message }}</p>@enderror
+    </div>
+
         </div>
         <div><label class="label">جملة تعريفية قصيرة</label><input name="clinic_tagline" class="input" value="{{ old('clinic_tagline', $s('clinic_tagline')) }}">@error('clinic_tagline')<p class="err">{{ $message }}</p>@enderror</div>
         <div class="grid gap-4 sm:grid-cols-2">

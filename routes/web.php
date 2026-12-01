@@ -75,6 +75,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // الصورة الشخصية: صاحب العيادة بس اللي يغيّر صورته لنفسه من هنا — الباقي صورهم من صفحة الموظفين
         Route::put('avatar', [Admin\AuthController::class, 'avatarUpdate'])->middleware(['throttle:10,1,t76', 'owner'])->name('avatar.update');
         Route::delete('avatar', [Admin\AuthController::class, 'avatarDelete'])->middleware('owner')->name('avatar.delete');
+        Route::get('appointments/{appointment}/slip', [Admin\DashboardController::class, 'slip'])->name('appointments.slip');
         Route::get('appointments/{appointment}/receipt', [Admin\DashboardController::class, 'receipt'])->name('appointments.receipt');
         Route::put('password', [Admin\AuthController::class, 'passwordUpdate'])->middleware('throttle:6,1,t79')->name('password.update');
 
