@@ -31,3 +31,9 @@
     .err { @apply mt-1 text-sm text-red-600; }
     .badge { @apply inline-block rounded-full px-3 py-1 text-xs font-bold; }
 }
+
+@layer base {
+    :focus-visible { outline: 3px solid var(--color-brand-500); outline-offset: 2px; }
+    /* منع الزووم التلقائي في iPhone على الحقول */
+    input, select, textarea { font-size: 16px; }
+}

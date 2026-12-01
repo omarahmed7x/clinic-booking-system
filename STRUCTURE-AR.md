@@ -2,16 +2,17 @@
 
 ## الفكرة العامة
 الزائر بيفتح الموقع ← يختار دكتور ويوم ← الموقع يعرض المواعيد الفاضية ← يحجز ← يظهر له رقم حجز وزر واتساب.
-الأدمن بيدخل `/admin` ويأكد أو يلغي الحجوزات ويدير الأطباء والخدمات وساعات العمل.
+المريض بيسجّل حساب ويحجز، والأدمن (سكرتير أو صاحب) بيدخل `/admin` ويأكد أو يلغي الحجوزات ويدير الأطباء والخدمات وساعات العمل.
 
 ## الجداول (database/migrations)
 | جدول | بيخزن إيه |
 |---|---|
-| `users` | حسابات الأدمن (عمود `is_admin`) |
+| `users` | كل الحسابات. عمود `role` = `patient` / `secretary` / `owner`، و`is_active` لإيقاف الحساب |
+| `notifications` | إشعارات المرضى (تأكيد/إلغاء الحجز) |
 | `doctors` | الدكاترة: الاسم، التخصص، سعر الكشف، مدة الموعد `slot_minutes`، لون |
 | `services` | الخدمات: اسم، وصف، سعر، أيقونة |
 | `working_hours` | ساعات عمل كل دكتور: صف لكل يوم (0=الأحد … 6=السبت) فيه من/إلى أو إجازة |
-| `appointments` | الحجوزات: دكتور، مريض، تاريخ، وقت، حالة (`pending`/`confirmed`/`cancelled`) |
+| `appointments` | الحجوزات: دكتور، مريض، تاريخ، وقت، حالة (`pending`/`confirmed`/`completed`/`cancelled`) و`user_id` (حساب المريض) |
 
 **منع الحجز المزدوج:** عمود `slot_key` في `appointments` فيه قيمة زي `1|2026-12-07|10:00` وعليه `unique`. لو اتنين حجزوا نفس الميعاد في نفس اللحظة، قاعدة البيانات نفسها بترفض التاني. عند الإلغاء بنخلي `slot_key = null` فالميعاد يرجع متاح.
 
@@ -21,7 +22,10 @@
 - `Http/Controllers/HomeController.php` : الصفحة الرئيسية.
 - `Http/Controllers/BookingController.php` : صفحة الحجز، API المواعيد `/book/slots`، حفظ الحجز، صفحة التأكيد + رابط واتساب.
 - `Http/Controllers/Admin/` : `AuthController` (دخول/خروج)، `DashboardController` (الحجوزات)، `DoctorController`، `ServiceController`.
-- `Http/Middleware/EnsureAdmin.php` : بيحمي صفحات الأدمن (اسمه `admin` في `bootstrap/app.php`).
+- `Http/Controllers/Auth/` : تسجيل ودخول المرضى ونسيت كلمة السر. `Account/AccountController` : حجوزاتي، سجل الكشوفات، الإشعارات، البيانات. `Admin/UserController` : الحسابات (صاحب العيادة بس).
+- `Http/Middleware/` : `EnsureStaff` (سكرتير+صاحب)، `EnsureOwner` (صاحب بس)، `EnsurePatient` (مريض)، `SecurityHeaders`. الأسماء `staff` / `owner` / `patient` في `bootstrap/app.php`.
+- `Notifications/` : إشعار تغيير حالة الحجز + إيميل نسيت كلمة السر بالعربي.
+- `lang/ar/` : ترجمة رسائل التحقق والأخطاء.
 
 ## الصفحات (resources/views)
 - `layouts/app.blade.php` : الهيدر والفوتر للموقع، و`layouts/admin.blade.php` للوحة التحكم.

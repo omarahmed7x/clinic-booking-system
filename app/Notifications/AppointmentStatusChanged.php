@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Models\Appointment;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+
+/** إشعار للمريض لما حالة حجزه تتغير (تأكيد أو إلغاء من العيادة). */
+class AppointmentStatusChanged extends Notification
+{
+    public function __construct(public Appointment $appointment, public string $status) {}
+
+    public function via($notifiable): array
+    {
+        // database الأول: لو الإيميل فشل، الإشعار جوا الموقع يفضل موجود
+        return ['database', 'mail'];
+    }
+
+    private function title(): string
+    {
+        return $this->status === Appointment::CONFIRMED ? 'تم تأكيد حجزك ✅' : 'تم إلغاء حجزك';
+    }
+
+    private function body(): string
+    {
+        $a = $this->appointment;
+        $base = "حجزك رقم {$a->code} مع {$a->doctor->name} يوم {$a->date_label} الساعة {$a->time_label}";
+
+        return $this->status === Appointment::CONFIRMED
+            ? "{$base} اتأكد. ننتظرك في العيادة."
+            : "{$base} اتلغى من العيادة. تقدر تحجز ميعاد تاني من الموقع.";
+    }
+
+    public function toDatabase($notifiable): array
+    {
+        return [
+            'appointment_id' => $this->appointment->id,
+            'status' => $this->status,
+            'title' => $this->title(),
+            'body' => $this->body(),
+        ];
+    }
+
+    public function toMail($notifiable): MailMessage
+    {
+        return (new MailMessage)
+            ->subject($this->title().' - '.config('clinic.name'))
+            ->greeting('أهلًا '.$notifiable->name)
+            ->line($this->body())
+            ->line('العنوان: '.config('clinic.address'))
+            ->action('حجوزاتي', route('account.index'))
+            ->salutation('فريق '.config('clinic.name'));
+    }
+}

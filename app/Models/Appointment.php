@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -9,21 +10,38 @@ use Illuminate\Support\Str;
 class Appointment extends Model
 {
     public const PENDING = 'pending';
+
     public const CONFIRMED = 'confirmed';
+
     public const CANCELLED = 'cancelled';
+
+    public const COMPLETED = 'completed';
 
     public const STATUS_LABELS = [
         self::PENDING => 'قيد الانتظار',
         self::CONFIRMED => 'مؤكد',
         self::CANCELLED => 'ملغي',
+        self::COMPLETED => 'تم الكشف',
     ];
 
     protected $fillable = [
         'code', 'doctor_id', 'service_id', 'patient_name', 'patient_phone', 'notes',
         'date', 'start_time', 'end_time', 'status', 'slot_key',
+        'user_id', 'cancelled_by', 'confirmed_at',
     ];
 
-    protected $casts = ['date' => 'date'];
+    protected $casts = ['date' => 'date', 'confirmed_at' => 'datetime'];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** لسه ميعاده ما فاتش؟ */
+    public function isUpcoming(): bool
+    {
+        return Carbon::parse($this->date->toDateString().' '.$this->start_time)->isFuture();
+    }
 
     public function doctor(): BelongsTo
     {

@@ -2,32 +2,82 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Notifications\ResetPasswordArabic;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'is_admin'])]
+// مهم: عمود role مش في Fillable عمدًا، عشان محدش يقدر يكبّر صلاحياته من فورم التسجيل.
+#[Fillable(['name', 'email', 'password', 'phone'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    public const PATIENT = 'patient';
+
+    public const SECRETARY = 'secretary';
+
+    public const OWNER = 'owner';
+
+    public const ROLE_LABELS = [
+        self::PATIENT => 'مريض',
+        self::SECRETARY => 'سكرتير',
+        self::OWNER => 'صاحب العيادة',
+    ];
+
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'is_admin' => 'boolean',
+            'is_active' => 'boolean',
         ];
+    }
+
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class);
+    }
+
+    public function isOwner(): bool
+    {
+        return $this->role === self::OWNER;
+    }
+
+    public function isStaff(): bool
+    {
+        return in_array($this->role, [self::OWNER, self::SECRETARY], true);
+    }
+
+    public function isPatient(): bool
+    {
+        return $this->role === self::PATIENT;
+    }
+
+    public function getRoleLabelAttribute(): string
+    {
+        return self::ROLE_LABELS[$this->role] ?? $this->role;
+    }
+
+    /** إنشاء حساب بدور محدد (الدور بيتحط بالكود بس، مش من المستخدم) */
+    public static function createWithRole(array $attrs, string $role): self
+    {
+        $user = new self($attrs);
+        $user->role = $role;
+        $user->is_active = true;
+        $user->save();
+
+        return $user;
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetPasswordArabic($token));
     }
 }

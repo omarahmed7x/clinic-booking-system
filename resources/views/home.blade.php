@@ -9,7 +9,7 @@
         <div>
             <span class="badge bg-white/15 text-white">حجز أونلاين في أقل من دقيقة</span>
             <h1 class="mt-5 text-4xl font-extrabold leading-tight md:text-5xl">صحتك تستاهل<br>أحسن رعاية</h1>
-            <p class="mt-5 max-w-md text-lg leading-8 text-brand-100">{{ config('clinic.tagline') }}. اختار دكتورك واليوم والميعاد المناسب، وهنأكد معاك على واتساب.</p>
+            <p class="mt-5 max-w-md text-lg leading-8 text-brand-100">{{ config('clinic.tagline') }}. اختار دكتورك واليوم والميعاد المناسب، وهيوصلك إشعار أول ما العيادة تأكد حجزك.</p>
             <div class="mt-8 flex flex-wrap gap-3">
                 <a href="{{ route('booking.create') }}" class="btn btn-light">احجز ميعادك الآن</a>
                 <a href="#doctors" class="btn border border-white/40 text-white hover:bg-white/10">تعرّف على الأطباء</a>

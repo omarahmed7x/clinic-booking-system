@@ -4,7 +4,7 @@
 @section('content')
 <div class="mx-auto max-w-3xl px-4 py-12">
     <h1 class="text-3xl font-extrabold text-slate-900">احجز ميعادك</h1>
-    <p class="mt-2 text-slate-500">اختار الدكتور واليوم، وبعدين الميعاد المتاح.</p>
+    <p class="mt-2 text-slate-500">اختار الدكتور واليوم، وبعدين الميعاد المتاح. الحجز بيتأكد من العيادة وهيوصلك إشعار.</p>
 
     <form method="POST" action="{{ route('booking.store') }}" id="bookingForm" class="mt-8 space-y-6">
         @csrf
@@ -48,15 +48,16 @@
 
         {{-- 4. بياناتك --}}
         <div class="card space-y-4">
-            <div class="flex items-center gap-2 font-extrabold"><span class="grid h-7 w-7 place-items-center rounded-full bg-brand-600 text-sm text-white">4</span> بياناتك</div>
+            <div class="flex items-center gap-2 font-extrabold"><span class="grid h-7 w-7 place-items-center rounded-full bg-brand-600 text-sm text-white">4</span> بيانات المريض</div>
+            <p class="-mt-2 text-xs text-slate-500">بياناتك متعبية من حسابك. غيّرها لو الحجز لشخص تاني.</p>
             <div>
                 <label class="label" for="patient_name">الاسم بالكامل</label>
-                <input id="patient_name" name="patient_name" class="input" value="{{ old('patient_name') }}" required>
+                <input id="patient_name" name="patient_name" class="input" value="{{ old('patient_name', $user->name) }}" required>
                 @error('patient_name') <p class="err">{{ $message }}</p> @enderror
             </div>
             <div>
                 <label class="label" for="patient_phone">رقم الموبايل</label>
-                <input id="patient_phone" name="patient_phone" dir="ltr" inputmode="tel" placeholder="01012345678" class="input text-end" value="{{ old('patient_phone') }}" required>
+                <input id="patient_phone" name="patient_phone" dir="ltr" inputmode="tel" placeholder="01012345678" class="input text-end" value="{{ old('patient_phone', $user->phone) }}" required>
                 @error('patient_phone') <p class="err">{{ $message }}</p> @enderror
             </div>
             <div>

@@ -25,6 +25,7 @@ class Doctor extends Model
     public function getInitialAttribute(): string
     {
         $name = trim(preg_replace('/^(د\.?|دكتور|دكتورة)\s*/u', '', $this->name));
+
         return mb_substr($name, 0, 1);
     }
 }

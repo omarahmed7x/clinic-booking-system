@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Middleware\EnsureOwner;
+use App\Http\Middleware\EnsurePatient;
+use App\Http\Middleware\EnsureStaff;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,7 +16,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['admin' => \App\Http\Middleware\EnsureAdmin::class]);
+        $middleware->alias([
+            'staff' => EnsureStaff::class,
+            'owner' => EnsureOwner::class,
+            'patient' => EnsurePatient::class,
+        ]);
+        $middleware->appendToGroup('web', SecurityHeaders::class);
+        // لو غير مسجّل دخول: الإدارة لصفحة دخولها والمرضى لصفحة دخولهم
+        $middleware->redirectGuestsTo(fn (Request $r) => $r->is('admin*') ? route('admin.login') : route('login'));
+        $middleware->redirectUsersTo(fn (Request $r) => $r->user()?->isStaff() ? route('admin.dashboard') : route('account.index'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

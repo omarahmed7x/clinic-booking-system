@@ -7,19 +7,31 @@ use App\Models\Doctor;
 use App\Models\Service;
 use App\Models\User;
 use App\Models\WorkingHour;
+use App\Services\SlotService;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
+    private function account(string $email, string $name, string $role, string $phone): User
+    {
+        $user = User::firstOrNew(['email' => $email]);
+        if (! $user->exists) {
+            $user->fill(['name' => $name, 'phone' => $phone, 'password' => 'password123']);
+            $user->role = $role;
+            $user->save();
+        }
+
+        return $user;
+    }
+
     public function run(): void
     {
-        // حساب الأدمن (غيّر الباسورد بعد أول دخول!)
-        User::updateOrCreate(['email' => 'admin@clinic.test'], [
-            'name' => 'مدير العيادة',
-            'password' => 'password123',
-            'is_admin' => true,
-        ]);
+        // حسابات تجريبية. firstOrCreate: لو الحساب موجود (ومتغيّر الباسورد) منلمسوش.
+        // !! غيّر الباسوردات دي أو احذف الحسابات قبل ما تنشر الموقع لعيادة حقيقية !!
+        $this->account('admin@clinic.test', 'مدير العيادة', User::OWNER, '01000000001');
+        $this->account('secretary@clinic.test', 'سكرتير العيادة', User::SECRETARY, '01000000002');
+        $demoPatient = $this->account('patient@clinic.test', 'مريض تجريبي', User::PATIENT, '01012345678');
 
         $doctors = [
             ['د. أحمد سمير', 'استشاري باطنة وقلب', 'استشاري الباطنة والقلب، خبرة أكثر من 15 سنة في تشخيص وعلاج أمراض القلب والضغط والسكر.', 400, 30, '#0d9488', [0, 1, 2, 3, 4], '10:00', '18:00'],
@@ -61,7 +73,7 @@ class DatabaseSeeder extends Seeder
             $names = ['محمد إبراهيم', 'سارة علي', 'يوسف خالد', 'نورهان أحمد', 'عمر حسين', 'ليلى مصطفى', 'مصطفى عادل', 'آية محمود'];
             $statuses = [Appointment::CONFIRMED, Appointment::PENDING, Appointment::PENDING, Appointment::CONFIRMED, Appointment::CANCELLED];
             $i = 0;
-            $slots = app(\App\Services\SlotService::class);
+            $slots = app(SlotService::class);
             foreach (Doctor::all() as $doctor) {
                 for ($day = 0; $day < 6 && $i < 18; $day++) {
                     $date = Carbon::today()->addDays($day)->toDateString();
@@ -74,6 +86,8 @@ class DatabaseSeeder extends Seeder
                     $start = Carbon::createFromFormat('H:i', $time);
                     Appointment::create([
                         'code' => Appointment::makeCode(),
+                        // كل حجز تالت مربوط بالمريض التجريبي، والباقي حجوزات بدون حساب
+                        'user_id' => $i % 3 === 0 ? $demoPatient->id : null,
                         'doctor_id' => $doctor->id,
                         'service_id' => Service::inRandomOrder()->first()->id,
                         'patient_name' => $names[$i % count($names)],

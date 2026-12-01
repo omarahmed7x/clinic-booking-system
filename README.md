@@ -5,6 +5,8 @@ An Arabic (RTL) clinic booking web app built with Laravel, MySQL, Blade and Tail
 
 ![home](docs/screenshots/1-home.png)
 
+> **النسخة 2:** حسابات مرضى وصلاحيات وإشعارات وسجل كشوفات. شوف [README-V2-AR.md](README-V2-AR.md).
+
 ## المميزات | Features
 
 **للمريض (Patient)**

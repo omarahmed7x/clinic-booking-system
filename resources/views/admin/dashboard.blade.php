@@ -39,22 +39,30 @@
                     <td class="px-4 py-3">
                         <div class="font-bold">{{ $a->patient_name }}</div>
                         <a dir="ltr" class="text-xs text-slate-500" href="tel:{{ $a->patient_phone }}">{{ $a->patient_phone }}</a>
+                        @if ($a->user_id)<div class="text-xs text-brand-700">👤 بحساب</div>@else<div class="text-xs text-slate-400">بدون حساب</div>@endif
                         @if ($a->notes)<div class="text-xs text-slate-400">📝 {{ $a->notes }}</div>@endif
                     </td>
                     <td class="px-4 py-3">{{ $a->doctor->name }}<div class="text-xs text-slate-500">{{ $a->service?->name ?? 'كشف عادي' }}</div></td>
                     <td class="px-4 py-3 whitespace-nowrap">{{ $a->date_label }}<div class="font-bold text-brand-700">{{ $a->time_label }}</div></td>
                     <td class="px-4 py-3">
-                        <span class="badge {{ ['pending' => 'bg-amber-100 text-amber-800', 'confirmed' => 'bg-emerald-100 text-emerald-800', 'cancelled' => 'bg-red-100 text-red-700'][$a->status] }}">{{ $a->status_label }}</span>
+                        @include('partials.status-badge', ['status' => $a->status])
                     </td>
                     <td class="px-4 py-3">
                         <div class="flex flex-wrap gap-1.5">
                             @if ($a->status === 'pending')
                                 <form method="POST" action="{{ route('admin.appointments.confirm', $a) }}">@csrf @method('PATCH')<button class="btn btn-primary btn-sm !shadow-none">تأكيد</button></form>
                             @endif
-                            @if ($a->status !== 'cancelled')
+                            @if ($a->status === 'confirmed')
+                                <form method="POST" action="{{ route('admin.appointments.complete', $a) }}">@csrf @method('PATCH')<button class="btn btn-outline btn-sm">تم الكشف</button></form>
+                            @endif
+                            @if (in_array($a->status, ['pending', 'confirmed']))
                                 <form method="POST" action="{{ route('admin.appointments.cancel', $a) }}" onsubmit="return confirm('إلغاء الحجز؟')">@csrf @method('PATCH')<button class="btn btn-danger btn-sm">إلغاء</button></form>
                             @endif
-                            <a target="_blank" class="btn btn-outline btn-sm" href="https://wa.me/20{{ ltrim($a->patient_phone, "0") }}">واتساب</a>
+                            @if (auth()->user()->isOwner() && $a->user_id)<a class="btn btn-outline btn-sm" href="{{ route('admin.users.show', $a->user_id) }}">الحساب</a>@endif
+                            @if (auth()->user()->isOwner())
+                                <form method="POST" action="{{ route('admin.appointments.destroy', $a) }}" onsubmit="return confirm('حذف الحجز نهائيًا؟')">@csrf @method('DELETE')<button class="btn btn-danger btn-sm">حذف</button></form>
+                            @endif
+                            <a target="_blank" rel="noopener" class="btn btn-outline btn-sm" href="https://wa.me/20{{ ltrim($a->patient_phone, "0") }}">واتساب</a>
                         </div>
                     </td>
                 </tr>

@@ -9,7 +9,7 @@
         <p class="mt-2 text-slate-500">
             @if ($appointment->status === 'cancelled') الحجز ده اتلغى.
             @elseif ($appointment->status === 'confirmed') الحجز مؤكد ✅
-            @else هنأكد معاك قريب. ابعت لنا على واتساب عشان نسرّع التأكيد. @endif
+            @else حجزك <b>قيد الانتظار</b>. أول ما العيادة تأكده هيوصلك إشعار على حسابك وعلى الإيميل. @endif
         </p>
 
         <div class="mt-6 rounded-2xl bg-slate-50 p-5 text-start">
@@ -31,9 +31,8 @@
             </dl>
         </div>
 
-        <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="btn mt-6 w-full bg-[#25D366] py-3.5 text-lg text-white shadow-lg shadow-green-500/25 hover:bg-[#1ebe5b]">
-            💬 أكّد حجزك على واتساب
-        </a>
+        <a href="{{ route('account.index') }}" class="btn btn-primary mt-6 w-full py-3.5 text-lg">حجوزاتي</a>
+        <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="btn mt-3 w-full bg-[#25D366] py-2.5 text-white hover:bg-[#1ebe5b]">💬 تواصل مع العيادة على واتساب (اختياري)</a>
         <a href="{{ route('home') }}" class="mt-3 inline-block text-sm font-semibold text-slate-500 hover:text-brand-700">الرجوع للرئيسية</a>
         <p class="mt-5 text-xs text-slate-400">📍 {{ config('clinic.address') }}</p>
     </div>
