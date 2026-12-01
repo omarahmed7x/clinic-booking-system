@@ -62,15 +62,14 @@
         <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="btn btn-success mt-6 w-full">
             <x-icon name="whatsapp" class="h-5 w-5" /> تأكيد الحجز على واتساب
         </a>
-        <a href="{{ route('booking.track') }}" class="btn btn-outline mt-3 w-full"><x-icon name="search" class="h-4.5 w-4.5" /> تتبع حالة حجزك</a>
-        <p class="mt-3 text-center text-xs font-semibold text-slate-400">احتفظ برقم الحجز — تقدر بيه تتابع حالة حجزك في أي وقت من صفحة تتبع الحجز.</p>
+        <p class="mt-3 text-center text-xs font-semibold text-slate-400">احتفظ برقم الحجز — هتحتاجه لو استفسرت عن ميعادك.</p>
     </div>
 
     @if ($isGuest)
         <div class="card mt-5 flex flex-col items-start gap-3 bg-gradient-to-l from-brand-50 to-cyan-50 ring-brand-100 sm:flex-row sm:items-center">
             <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-brand-600 shadow-sm"><x-icon name="user-plus" class="h-5.5 w-5.5" /></span>
             <div class="flex-1 text-sm leading-7 text-brand-900">
-                <b>نصيحة:</b> تقدر تتابع حالة حجزك من صفحة <a href="{{ route('booking.track') }}" class="font-extrabold underline">تتبع الحجز</a> بكود الحجز. ولو عملت حساب مجاني هتشوف كل حجوزاتك في مكان واحد ويوصلك إشعار أول ما العيادة تأكد.
+                <b>نصيحة:</b> لو عملت حساب مجاني هتقدر تتابع حالة حجزك لحظة بلحظة، وتشوف تاريخ كشوفاتك، ويوصلك إشعار أول ما العيادة تأكد.
             </div>
             <a href="{{ route('register') }}" class="btn btn-primary btn-sm shrink-0">إنشاء حساب</a>
         </div>

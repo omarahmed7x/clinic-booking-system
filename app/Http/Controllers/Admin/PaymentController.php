@@ -8,7 +8,6 @@ use App\Models\Payment;
 use App\Support\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 /** تسجيل تحصيل فعلي (كاش / إنستاباي / محفظة). مفيش بوابة إلكترونية حقيقية ولا بيانات كروت. "مؤكد" مش معناها "مدفوع". */
 class PaymentController extends Controller
@@ -19,7 +18,7 @@ class PaymentController extends Controller
 
         $d = $request->validate([
             'amount' => 'required|integer|min:1|max:1000000',
-            'method' => ['nullable', Rule::in(['cash', 'instapay', 'wallet'])],
+            'method' => ['nullable', \Illuminate\Validation\Rule::in(['cash', 'instapay', 'wallet'])],
         ]);
 
         $result = DB::transaction(function () use ($appointment, $d, $request) {

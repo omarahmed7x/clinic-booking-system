@@ -8,7 +8,6 @@ use App\Support\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Password;
 
 /** دخول موظفي العيادة (سكرتير / صاحب عيادة) باسم مستخدم + كلمة سر. */
@@ -78,7 +77,6 @@ class AuthController extends Controller
 
         if ($locked = $throttle->hit(self::THROTTLE_SCOPE, $key)) {
             Audit::log('staff.login_locked', null, null, $label);
-
             return back()->withErrors(['username' => LoginThrottle::lockedMessage($locked)])->onlyInput('username');
         }
 
@@ -119,9 +117,9 @@ class AuthController extends Controller
         $path = $request->file('avatar')->store('avatars', 'local');
         $user->forceFill(['avatar_path' => $path])->save();
         if ($old) {
-            Storage::disk('local')->delete($old);
+            \Illuminate\Support\Facades\Storage::disk('local')->delete($old);
         }
-        Audit::log('staff.avatar', $user);
+        \App\Support\Audit::log('staff.avatar', $user);
 
         return back()->with('ok', 'تم تحديث صورتك الشخصية');
     }
@@ -131,7 +129,7 @@ class AuthController extends Controller
     {
         $user = $request->user();
         if ($user->avatar_path) {
-            Storage::disk('local')->delete($user->avatar_path);
+            \Illuminate\Support\Facades\Storage::disk('local')->delete($user->avatar_path);
             $user->forceFill(['avatar_path' => null])->save();
         }
 

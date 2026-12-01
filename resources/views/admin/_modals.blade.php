@@ -8,22 +8,13 @@
 
 {{-- مودالات تأكيد الإجراءات --}}
 @foreach ([
-    ['confirm', 'confirmed', 'تأكيد الحجز', 'تأكيد', 'check', 'btn-primary', 'confirmed'],
-    ['complete', 'completed', 'تسجيل إنه تم الكشف', 'تم الكشف', 'clipboard-check', 'btn-primary', ''],
-    ['no-show', 'no_show', 'تسجيل إن المريض ما حضرش', 'تسجيل عدم الحضور', 'ban', 'btn-outline', ''],
-    ['reject', 'rejected', 'رفض الحجز', 'رفض', 'x', 'btn-danger', 'rejected'],
-    ['cancel', 'cancelled', 'إلغاء الحجز', 'إلغاء', 'x', 'btn-danger', 'cancelled'],
+    ['confirm', 'confirmed', 'تأكيد الحجز', 'تأكيد', 'check', 'btn-primary', 'المريض هيستلم إشعار بالتأكيد.'],
+    ['complete', 'completed', 'تسجيل إنه تم الكشف', 'تم الكشف', 'clipboard-check', 'btn-primary', 'بيتحسب في إيراد التقارير بعد تسجيل الدفع.'],
+    ['no-show', 'no_show', 'تسجيل إن المريض ما حضرش', 'تسجيل عدم الحضور', 'ban', 'btn-outline', 'الميعاد مش بيفضى تلقائيًا في نفس اليوم.'],
+    ['reject', 'rejected', 'رفض الحجز', 'رفض', 'x', 'btn-danger', 'المريض هيستلم إشعار بالرفض والميعاد بيفضى.'],
+    ['cancel', 'cancelled', 'إلغاء الحجز', 'إلغاء', 'x', 'btn-danger', 'المريض هيستلم إشعار بالإلغاء والميعاد بيفضى.'],
 ] as [$act, $to, $title, $btnLabel, $ic, $btnClass, $hint])
     @if ($a->canTransitionTo($to))
-        @php
-            // صدق الإشعارات: صاحب الحساب بيوصله إشعار في حسابه. الزائر مفيش إشعار تلقائي — واتساب يدوي بزرار جاهز.
-            $hint = match (true) {
-                $act === 'complete' => 'بيتحسب في إيراد التقارير بعد تسجيل الدفع.',
-                $act === 'no-show' => 'الميعاد مش بيفضى تلقائيًا في نفس اليوم.',
-                $a->user_id => 'المريض هيستلم إشعار في حسابه'.($act === 'confirm' ? ' بالتأكيد.' : ($act === 'reject' ? ' بالرفض، والميعاد بيفضى.' : ' بالإلغاء، والميعاد بيفضى.')),
-                default => 'المريض حجز كزائر من غير حساب، فمش هيوصله إشعار تلقائي — بعد الإجراء ابعتله رسالة جاهزة على واتساب من زرار الواتساب (الإرسال بيدك، مش تلقائي).',
-            };
-        @endphp
         <div id="m-{{ $act }}-{{ $a->id }}" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="{{ $title }}">
             <div class="modal-card">
                 <div class="flex items-center gap-3">

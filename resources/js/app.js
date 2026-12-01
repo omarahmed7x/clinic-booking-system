@@ -79,6 +79,8 @@ document.addEventListener('click', (e) => {
     };
     btn.addEventListener('click', () => {
         const root = document.documentElement;
+        root.classList.add('theme-anim');
+        setTimeout(() => root.classList.remove('theme-anim'), 400);
         const dark = root.classList.toggle('dark');
         try { localStorage.setItem('clinic-theme', dark ? 'dark' : 'light'); } catch (e) {}
         sync();

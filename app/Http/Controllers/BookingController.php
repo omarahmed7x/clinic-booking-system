@@ -6,14 +6,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\Service;
-use App\Models\Setting;
-use App\Models\Specialty;
-use App\Models\User;
-use App\Models\WorkingHour;
-use App\Notifications\NewAppointmentForStaff;
-use App\Services\Payments\PaymentMethods;
 use App\Services\SlotService;
-use App\Support\Audit;
 use App\Support\PhoneHash;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -21,10 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
@@ -37,14 +27,14 @@ class BookingController extends Controller
         return view('booking', [
             'user' => Auth::guard('web')->user(),
             'doctors' => Doctor::with('account:id,avatar_path')->where('is_active', true)->where('accepting_bookings', true)->ordered()->get(),
-            'specialties' => Specialty::activeCached(),
+            'specialties' => \App\Models\Specialty::activeCached(),
             'services' => Service::where('is_active', true)->get(),
             'selectedDoctor' => $request->integer('doctor'),
             'selectedService' => $request->integer('service'),
             'maxDate' => Carbon::today()->addDays(SlotService::MAX_DAYS_AHEAD)->toDateString(),
-            'holidays' => Setting::holidays(),
-            'closedWeekdays' => Setting::closedWeekdays(),
-            'dayStates' => app(SlotService::class)->dayStates(null),
+            'holidays' => \App\Models\Setting::holidays(),
+            'closedWeekdays' => \App\Models\Setting::closedWeekdays(),
+            'dayStates' => app(\App\Services\SlotService::class)->dayStates(null),
         ]);
     }
 
@@ -59,9 +49,9 @@ class BookingController extends Controller
 
         return response()->json([
             'days' => collect($slots->dayStates($doctor))->map(fn ($d) => $d + [
-                'day_name' => WorkingHour::DAYS[$d['day']],
-                'num' => Carbon::parse($d['date'])->day,
-                'month' => Carbon::parse($d['date'])->locale('ar')->isoFormat('MMM'),
+                'day_name' => \App\Models\WorkingHour::DAYS[$d['day']],
+                'num' => \Carbon\Carbon::parse($d['date'])->day,
+                'month' => \Carbon\Carbon::parse($d['date'])->locale('ar')->isoFormat('MMM'),
             ])->values(),
         ]);
     }
@@ -93,7 +83,7 @@ class BookingController extends Controller
             'patient_phone' => ['required', 'regex:'.RegisterController::PHONE_REGEX],
             'notes' => 'nullable|string|max:500',
             // v7: طرق الدفع معطّلة — الحجز دايمًا كاش عند الزيارة، وأي قيمة جاية من الفورم بتتجاهل
-            'payment_method' => ['nullable', 'string', Rule::in(['cash'])],
+            'payment_method' => ['nullable', 'string', \Illuminate\Validation\Rule::in(['cash'])],
             'payment_reference' => 'nullable|string|max:0',
         ], [
             'patient_phone.regex' => 'اكتب رقم موبايل مصري صحيح (مثال: 01012345678)',
@@ -159,11 +149,11 @@ class BookingController extends Controller
 
         // إشعار داخلي للموظفين بالحجز الجديد (قاعدة بيانات بس). فشله ما يوقفش الحجز.
         try {
-            $recipients = User::whereIn('role', [User::OWNER, User::ADMIN, User::SECRETARY])->get();
+            $recipients = \App\Models\User::whereIn('role', [\App\Models\User::OWNER, \App\Models\User::ADMIN, \App\Models\User::SECRETARY])->get();
             if ($doctor->user_id) {
-                $recipients->push(User::find($doctor->user_id));
+                $recipients->push(\App\Models\User::find($doctor->user_id));
             }
-            Notification::send($recipients->filter()->unique('id'), new NewAppointmentForStaff($appointment->load('doctor')));
+            \Illuminate\Support\Facades\Notification::send($recipients->filter()->unique('id'), new \App\Notifications\NewAppointmentForStaff($appointment->load('doctor')));
         } catch (\Throwable $e) {
             Log::warning('Staff new-appointment notification failed: '.$e->getMessage());
         }
@@ -222,7 +212,7 @@ class BookingController extends Controller
         $isOwner = Auth::guard('web')->check() && $appointment->user_id === Auth::guard('web')->id();
         abort_unless($isOwner || $request->hasValidSignature(), 403);
 
-        $gateway = PaymentMethods::find((string) $appointment->payment_method);
+        $gateway = \App\Services\Payments\PaymentMethods::find((string) $appointment->payment_method);
         abort_unless($gateway && $gateway->acceptsProof(), 422);
 
         $data = $request->validate([
@@ -238,7 +228,7 @@ class BookingController extends Controller
 
         if ($request->hasFile('receipt')) {
             if ($appointment->payment_receipt_path) {
-                Storage::disk('local')->delete($appointment->payment_receipt_path);
+                \Illuminate\Support\Facades\Storage::disk('local')->delete($appointment->payment_receipt_path);
             }
             $appointment->payment_receipt_path = $request->file('receipt')->store('receipts', 'local');
         }
@@ -246,7 +236,7 @@ class BookingController extends Controller
             $appointment->payment_reference = $data['payment_reference'];
         }
         $appointment->save();
-        Audit::log('appointment.proof', $appointment);
+        \App\Support\Audit::log('appointment.proof', $appointment);
 
         return back()->with('ok', 'وصلنا إثبات التحويل — العيادة هتراجعه وتأكد حجزك.');
     }

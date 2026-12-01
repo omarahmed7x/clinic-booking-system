@@ -1,8 +1,8 @@
 <?php
 
 use App\Http\Middleware\EnsureOwner;
-use App\Http\Middleware\EnsurePatient;
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\EnsurePatient;
 use App\Http\Middleware\EnsureStaff;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;

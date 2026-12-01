@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Service;
-use App\Support\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -23,7 +22,7 @@ class ServiceController extends Controller
     public function store(Request $request)
     {
         $service = Service::create($this->validated($request));
-        Audit::log('service.created', $service);
+        \App\Support\Audit::log('service.created', $service);
 
         return redirect()->route('admin.services.index')->with('ok', 'تمت إضافة الخدمة');
     }
@@ -36,14 +35,14 @@ class ServiceController extends Controller
     public function update(Request $request, Service $service)
     {
         $service->update($this->validated($request));
-        Audit::log('service.updated', $service);
+        \App\Support\Audit::log('service.updated', $service);
 
         return redirect()->route('admin.services.index')->with('ok', 'تم حفظ التعديلات');
     }
 
     public function destroy(Service $service)
     {
-        Audit::log('service.deleted', $service);
+        \App\Support\Audit::log('service.deleted', $service);
         $service->delete();
 
         return back()->with('ok', 'تم حذف الخدمة');

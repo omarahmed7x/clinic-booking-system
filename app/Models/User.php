@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\Storage;
 
 // مهم: عمود role مش في Fillable عمدًا، عشان محدش يقدر يكبّر صلاحياته من أي فورم.
 #[Fillable(['name', 'email', 'username', 'password', 'phone', 'avatar_path'])]
@@ -61,7 +60,7 @@ class User extends Authenticatable
     public function getAvatarUrlAttribute(): ?string
     {
         // يتقدم من روت الميديا (من غير symlink) + نسخة بتتغير مع آخر تعديل عشان الكاش
-        return ($this->avatar_path && Storage::disk('local')->exists($this->avatar_path))
+        return ($this->avatar_path && \Illuminate\Support\Facades\Storage::disk('local')->exists($this->avatar_path))
             ? route('media.avatar', $this).'?v='.optional($this->updated_at)->timestamp
             : null;
     }

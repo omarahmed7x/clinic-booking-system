@@ -70,16 +70,6 @@ class Audit
             'staff.2fa_reset' => 'تصفير التحقق بخطوتين',
             'staff.2fa_failed' => 'كود تحقق غلط',
             'staff.2fa_recovery_used' => 'دخول بكود استرداد',
-            'backup.created' => 'إنشاء نسخة احتياطية',
-            'backup.downloaded' => 'تحميل نسخة احتياطية',
-            'backup.restored' => 'استعادة نسخة احتياطية',
-            'backup.deleted' => 'حذف نسخة احتياطية',
-            'waitlist.add' => 'إضافة لقائمة الانتظار',
-            'waitlist.booked' => 'حجز مريض من قائمة الانتظار',
-            'waitlist.cancelled' => 'إزالة من قائمة الانتظار',
-            'waitlist.deleted' => 'مسح من قائمة الانتظار',
-            'booking.reception_create' => 'حجز من الاستقبال',
-            'appointment.staff_notes' => 'تعديل ملاحظة داخلية',
         ];
     }
 }

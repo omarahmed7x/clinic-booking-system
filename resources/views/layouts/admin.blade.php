@@ -63,9 +63,6 @@
                 </a>
             @endif
             @if ($me->isOwner())
-                <a href="{{ route('admin.backups.index') }}" class="side-link {{ request()->routeIs('admin.backups.*') ? 'side-link-active' : '' }}">
-                    <x-icon name="database" class="h-5 w-5" /> النسخ الاحتياطي
-                </a>
                 <a href="{{ route('admin.activity') }}" class="side-link {{ request()->routeIs('admin.activity') ? 'side-link-active' : '' }}">
                     <x-icon name="clipboard-check" class="h-5 w-5" /> سجل النشاط
                 </a>

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use App\Services\LoginThrottle;
 use App\Support\Audit;
 use App\Support\Totp;
@@ -92,7 +91,7 @@ class TwoFactorController extends Controller
             return back()->withErrors(['code' => LoginThrottle::lockedMessage($locked)]);
         }
 
-        $user = User::find($pending['id']);
+        $user = \App\Models\User::find($pending['id']);
         $ok = false;
         if ($user && $user->is_active && $user->isStaff() && $user->hasTwoFactor()) {
             $step = Totp::verify($user->two_factor_secret, $d['code']);

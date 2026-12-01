@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Support\Audit;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /** تقارير (صاحب العيادة/المدير). الإيراد = الكاش المسجّل فعلًا في المدفوعات، مش الحجوزات المؤكدة. */
 class ReportController extends Controller
@@ -42,16 +43,6 @@ class ReportController extends Controller
             ->groupBy('doctors.id', 'doctors.name')->orderByDesc('total')->get();
         $bySpecialty = $base()->join('doctors', 'doctors.id', '=', 'appointments.doctor_id')
             ->selectRaw('doctors.specialty as name, count(*) as total')->groupBy('doctors.specialty')->orderByDesc('total')->get();
-        $byService = $base()->leftJoin('services', 'services.id', '=', 'appointments.service_id')
-            ->selectRaw("COALESCE(services.name, 'كشف عادي') as name, count(*) as total")->groupBy('services.name')->orderByDesc('total')->get();
-
-        // مرضى جداد ولا راجعين: المريض (ببصمة موبايله) جديد لو مفيش له أي حجز قبل بداية الفترة
-        $inRange = $base()->whereNotNull('patient_phone_hmac')->distinct()->pluck('patient_phone_hmac');
-        $hadBefore = Appointment::whereNotNull('patient_phone_hmac')->whereDate('date', '<', $from)
-            ->when($doctor, fn ($q) => $q->where('doctor_id', $doctor))
-            ->distinct()->pluck('patient_phone_hmac')->flip();
-        $returningPatients = $inRange->filter(fn ($h) => $hadBefore->has($h))->count();
-        $newPatients = $inRange->count() - $returningPatients;
 
         $pay = Payment::query()->whereDate('created_at', '>=', $from)->whereDate('created_at', '<=', $to)
             ->when($doctor, fn ($q) => $q->whereIn('appointment_id', Appointment::where('doctor_id', $doctor)->select('id')));
@@ -61,7 +52,6 @@ class ReportController extends Controller
             'total' => $base()->count(), 'byStatus' => $byStatus, 'byDoctor' => $byDoctor, 'bySpecialty' => $bySpecialty,
             'revenue' => (int) (clone $pay)->sum('amount'), 'paymentsCount' => (clone $pay)->count(),
             'due' => (int) $base()->whereNotIn('status', Appointment::FREES_SLOT)->sum('amount_due'),
-            'byService' => $byService, 'newPatients' => $newPatients, 'returningPatients' => $returningPatients,
         ]);
     }
 

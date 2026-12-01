@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Cache;
 
 class Specialty extends Model
 {
@@ -24,7 +23,7 @@ class Specialty extends Model
      */
     public static function activeCached()
     {
-        $rows = Cache::rememberForever(
+        $rows = \Illuminate\Support\Facades\Cache::rememberForever(
             'specialties.active.v2',
             fn () => self::where('is_active', true)->orderBy('name')->get(['id', 'name'])->toArray()
         );
@@ -34,7 +33,7 @@ class Specialty extends Model
 
     protected static function booted(): void
     {
-        $flush = fn () => Cache::forget('specialties.active.v2');
+        $flush = fn () => \Illuminate\Support\Facades\Cache::forget('specialties.active.v2');
         static::saved($flush);
         static::deleted($flush);
     }

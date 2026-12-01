@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Doctor;
-use App\Models\Specialty;
 use App\Models\User;
 use App\Models\WorkingHour;
 use App\Support\Audit;
@@ -149,7 +148,7 @@ class DoctorController extends Controller
             'hours.*.end_time' => 'nullable|date_format:H:i',
         ]);
         unset($data['hours']);
-        $data['specialty'] = Specialty::findOrFail($data['specialty_id'])->name; // نسخة نصية للعرض
+        $data['specialty'] = \App\Models\Specialty::findOrFail($data['specialty_id'])->name; // نسخة نصية للعرض
         $data['is_active'] = $request->boolean('is_active');
         $data['is_featured'] = $request->boolean('is_featured');
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);

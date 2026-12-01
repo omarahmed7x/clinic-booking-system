@@ -7,15 +7,12 @@ use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\Setting;
 use App\Models\User;
-use App\Models\WorkingHour;
 use App\Notifications\AppointmentStatusChanged;
 use App\Support\Audit;
 use App\Support\PhoneHash;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 
 class DashboardController extends Controller
 {
@@ -42,7 +39,7 @@ class DashboardController extends Controller
         $days = collect(range(0, 6))->map(function ($i) use ($today, $daily) {
             $d = $today->copy()->addDays($i);
 
-            $day = WorkingHour::DAYS[$d->dayOfWeek];
+            $day = \App\Models\WorkingHour::DAYS[$d->dayOfWeek];
 
             return [
                 'day' => $day,
@@ -170,7 +167,7 @@ class DashboardController extends Controller
 
         return view('admin.appointments.show', [
             'a' => $appointment,
-            'history' => DB::table('appointment_status_logs')->where('appointment_id', $appointment->id)->orderBy('id')->get(),
+            'history' => \Illuminate\Support\Facades\DB::table('appointment_status_logs')->where('appointment_id', $appointment->id)->orderBy('id')->get(),
         ]);
     }
 
@@ -179,9 +176,9 @@ class DashboardController extends Controller
     {
         abort_unless(Appointment::visibleTo($request->user())->whereKey($appointment->id)->exists(), 404);
         abort_unless($appointment->payment_receipt_path, 404);
-        abort_unless(Storage::disk('local')->exists($appointment->payment_receipt_path), 404);
+        abort_unless(\Illuminate\Support\Facades\Storage::disk('local')->exists($appointment->payment_receipt_path), 404);
 
-        return Storage::disk('local')->response($appointment->payment_receipt_path);
+        return \Illuminate\Support\Facades\Storage::disk('local')->response($appointment->payment_receipt_path);
     }
 
     /** الحذف النهائي لصاحب العيادة بس (Route محمي بـ owner middleware) */

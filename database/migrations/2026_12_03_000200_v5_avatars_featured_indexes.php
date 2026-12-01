@@ -1,7 +1,6 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -96,7 +95,7 @@ return new class extends Migration
                 Schema::table($table, function (Blueprint $t) use ($cols) {
                     $t->dropIndex($cols);
                 });
-            } catch (QueryException $e) {
+            } catch (\Illuminate\Database\QueryException $e) {
                 // MySQL بيرفض حذف فهرس بيخدم مفتاح أجنبي (1553) — نسيبه، مفيش ضرر من وجوده
             }
         };

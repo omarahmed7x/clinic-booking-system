@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
-use App\Notifications\AppointmentStatusChanged;
 use App\Support\Audit;
 use Illuminate\Http\Request;
 
@@ -57,7 +56,7 @@ class RescheduleController extends Controller
     {
         if ($a->user) {
             try {
-                $a->user->notify(new AppointmentStatusChanged($a->load('doctor'), 'rescheduled'));
+                $a->user->notify(new \App\Notifications\AppointmentStatusChanged($a->load('doctor'), 'rescheduled'));
             } catch (\Throwable $e) {
                 \Log::warning('reschedule notify failed: '.$e->getMessage());
             }
