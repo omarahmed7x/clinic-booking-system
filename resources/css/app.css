@@ -155,6 +155,10 @@
 .modal-backdrop.hidden { display: none; } /* لازم يغلب grid الافتراضي */
 .modal-card { @apply w-full max-w-md rounded-2xl bg-white p-5 shadow-lift ring-1 ring-slate-200 sm:p-6; }
 
+/* شريط الأيام: سطر حالة صغير تحت اليوم (إجازة الدكتور / العيادة مغلقة / مكتمل) */
+.day-pick-state { display: block; min-height: 0.9rem; font-size: 8.5px; font-weight: 700; line-height: 1.1; color: #b45309; }
+.day-pick[disabled] .day-pick-state { color: #dc2626; }
+
 /* توست */
 #toasts { @apply pointer-events-none fixed bottom-5 left-1/2 z-[90] flex w-full max-w-sm -translate-x-1/2 flex-col items-center gap-2 px-4; }
 .toast { @apply pointer-events-auto flex w-full items-center gap-2.5 rounded-xl bg-navy-900 px-4 py-3 text-sm font-bold text-white shadow-lift ring-1 ring-white/10; animation: toast-in .25s ease-out; }
@@ -182,7 +186,8 @@
 .chart-grid { stroke: #e6ebf4; stroke-width: 1; }
 .chart-axis { stroke: #cbd5e1; stroke-width: 1.5; }
 .chart-tick { fill: #94a3b8; font-size: 10px; font-weight: 600; }
-.chart-label { fill: #64748b; font-size: 11px; font-weight: 700; }
+.chart-label { fill: #64748b; font-size: 10.5px; font-weight: 700; }
+.chart-label-date { fill: #94a3b8; font-size: 9px; font-weight: 600; }
 .chart-value { fill: #334155; font-size: 12px; font-weight: 800; }
 
 /* ================= الوضع الداكن (لوحة التحكم) ================= */
@@ -209,6 +214,7 @@ html.dark header { @apply border-navy-800; background: rgb(13 23 52 / .85); }
 html.dark .chart-grid { stroke: #1c3160; }
 html.dark .chart-axis { stroke: #1c3160; }
 html.dark .chart-tick, html.dark .chart-label { fill: #7c8fb5; }
+html.dark .chart-label-date { fill: #5c6f99; }
 html.dark .chart-value { fill: #e2e8f0; }
 
 /* فئات الألوان الشائعة في الصفحات */
@@ -241,3 +247,38 @@ html.dark .ring-rose-200 { --tw-ring-color: rgb(159 18 57 / .5); }
 html.dark .bg-cyan-50 { background-color: rgb(21 94 117 / .25); }
 html.dark .from-brand-50 { --tw-gradient-from: rgb(30 58 175 / .18) var(--tw-gradient-from-position); --tw-gradient-to: transparent var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
 html.dark .to-cyan-50 { --tw-gradient-to: rgb(21 94 117 / .18) var(--tw-gradient-to-position); }
+
+/* v7: modal scrollable + قائمة المزيد + هيكل التحميل */
+.modal-card { max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; }
+.modal-body { max-height: 62vh; overflow-y: auto; padding-inline-end: .25rem; }
+.act { @apply h-10 w-10; }
+[data-menu] { position: relative; }
+.menu-panel { position: absolute; inset-inline-end: 0; top: calc(100% + .35rem); z-index: 40; min-width: 12.5rem; padding: .35rem; border-radius: 1rem; background: #fff; box-shadow: 0 12px 32px -8px rgb(15 23 42 / .25); border: 1px solid rgb(226 232 240); }
+.menu-panel.hidden { display: none; }
+.menu-item { display: flex; width: 100%; align-items: center; gap: .6rem; padding: .6rem .75rem; border-radius: .7rem; font-size: .8rem; font-weight: 700; text-align: start; cursor: pointer; background: transparent; transition: background .15s; }
+.menu-item:hover { background: rgb(241 245 249); }
+html.dark .menu-panel { background: #121b2e; border-color: #24304a; }
+html.dark .menu-item:hover { background: #1b2740; }
+.skeleton { background: linear-gradient(90deg, rgb(226 232 240 / .6) 25%, rgb(241 245 249) 37%, rgb(226 232 240 / .6) 63%); background-size: 400% 100%; animation: sk 1.3s ease infinite; border-radius: .75rem; }
+html.dark .skeleton { background: linear-gradient(90deg, #1b2740 25%, #24304a 37%, #1b2740 63%); background-size: 400% 100%; }
+@keyframes sk { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+
+/* ===== لمسة بريميوم (الهيرو وخلفيته ما اتغيروش) ===== */
+.section-title { position: relative; display: block; letter-spacing: -.01em; }
+.section-title::after { content: ''; display: block; margin: .65rem auto 0; height: 4px; width: 2.75rem; border-radius: 999px; background: linear-gradient(90deg, var(--color-brand-500), #22d3ee); }
+.why-card { @apply rounded-3xl bg-white/70 p-6 ring-1 ring-slate-200/70 transition duration-300; }
+.why-card:hover { @apply -translate-y-1 bg-white shadow-soft; }
+.trust-cell { transition: background .25s; }
+.trust-cell:hover { background: var(--color-brand-50); }
+.card { transition: box-shadow .3s, transform .3s, border-color .3s; }
+.btn-primary { box-shadow: 0 6px 18px -6px rgb(37 88 235 / .55); }
+.btn-primary:active, .btn:active { transform: translateY(1px) scale(.99); }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--color-brand-500) 55%, transparent); outline-offset: 2px; border-radius: .6rem; }
+.input:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand-500) 18%, transparent); }
+html.dark .why-card { background: rgb(20 35 74 / .55); --tw-ring-color: #24304a; }
+html.dark .why-card:hover { background: #14234a; }
+html.dark .trust-strip { background: #24304a; }
+html.dark .trust-cell { background: #0d1734; }
+html.dark .trust-cell:hover { background: #14234a; }
+html.dark .trust-cell .text-slate-900, html.dark .why-card .text-slate-900 { color: #f1f5f9; }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }

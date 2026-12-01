@@ -53,8 +53,8 @@ class Setting extends Model
     {
         $path = self::get('clinic_logo');
 
-        // مسار نسبي: يشتغل حتى لو APP_URL مش متظبط أو الموقع على ساب دومين
-        return $path ? '/storage/'.ltrim($path, '/') : null;
+        // يتقدم من روت الميديا (من غير symlink) + نسخة بتتغير مع كل رفع عشان الكاش
+        return ($path && \Illuminate\Support\Facades\Storage::disk('local')->exists($path)) ? route('media.logo').'?v='.(int) self::get('clinic_logo_v', 0) : null;
     }
 
     /** @return string[] تواريخ الإجازات الرسمية YYYY-MM-DD */

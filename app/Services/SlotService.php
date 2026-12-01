@@ -87,6 +87,57 @@ class SlotService
         return $slots;
     }
 
+    /**
+     * حالة كل يوم في الأيام الجاية لدكتور معيّن (أو للعيادة عمومًا لو $doctor=null):
+     * open متاح / off إجازة الدكتور / closed العيادة مغلقة (عطلة أو يوم إغلاق أسبوعي) / full اليوم مكتمل.
+     * بيستخدم نفس قواعد available() بالظبط: الجدول الأسبوعي + الإجازات + الأيام الاستثنائية + العطلات.
+     *
+     * @return array<int, array{date:string, day:int, state:string, label:string}>
+     */
+    public function dayStates(?Doctor $doctor, int $days = 14): array
+    {
+        $holidays = Setting::holidays();
+        $closedWeekdays = Setting::closedWeekdays();
+        $today = Carbon::today();
+        $out = [];
+
+        for ($i = 0; $i < $days; $i++) {
+            $day = $today->copy()->addDays($i);
+            $ymd = $day->toDateString();
+            $state = 'open';
+            $label = '';
+
+            if (in_array($ymd, $holidays, true)) {
+                [$state, $label] = ['closed', 'عطلة رسمية'];
+            } elseif (in_array($day->dayOfWeek, $closedWeekdays, true)) {
+                // يوم استثنائي للدكتور بيفتح يوم الإغلاق
+                $hasException = $doctor && DoctorException::where('doctor_id', $doctor->id)->whereDate('date', $ymd)->exists();
+                if (! $hasException) {
+                    [$state, $label] = ['closed', 'العيادة مغلقة'];
+                }
+            }
+
+            if ($state === 'open' && $doctor) {
+                $onLeave = DoctorLeave::where('doctor_id', $doctor->id)->whereDate('date', $ymd)->exists();
+                $exception = DoctorException::where('doctor_id', $doctor->id)->whereDate('date', $ymd)->exists();
+                $hours = $doctor->workingHours()->where('weekday', $day->dayOfWeek)->first();
+                $weeklyOff = ! $hours || $hours->is_off || ! $hours->start_time || ! $hours->end_time;
+
+                if ($onLeave) {
+                    [$state, $label] = ['off', 'إجازة الدكتور'];
+                } elseif ($weeklyOff && ! $exception) {
+                    [$state, $label] = ['off', 'إجازة الدكتور'];
+                } elseif (empty($this->available($doctor, $ymd))) {
+                    [$state, $label] = ['full', 'مكتمل'];
+                }
+            }
+
+            $out[] = ['date' => $ymd, 'day' => $day->dayOfWeek, 'state' => $state, 'label' => $label];
+        }
+
+        return $out;
+    }
+
     public function isAvailable(Doctor $doctor, string $date, string $time): bool
     {
         return in_array(substr($time, 0, 5), $this->available($doctor, $date), true);

@@ -1,10 +1,64 @@
 // ================= v5: تفاعلات اللوحة والحجز =================
 
-// تأكيد قبل الإجراءات الحساسة اللي لسه شغالة بإعادة تحميل (حذف نهائي مثلاً)
-document.addEventListener('submit', (e) => {
-    const msg = e.target.getAttribute && e.target.getAttribute('data-confirm');
-    if (msg && !window.confirm(msg)) e.preventDefault();
-});
+// ---------- مودال تأكيد داخل التطبيق (بدل confirm بتاع المتصفح) ----------
+(function () {
+    let pending = null;
+    const modal = () => document.getElementById('confirmModal');
+    const open = (el, title, msg) => {
+        const m = modal();
+        if (!m) return false;
+        pending = el;
+        m.querySelector('[data-confirm-title-el]').textContent = title || 'تأكيد الإجراء';
+        m.querySelector('[data-confirm-msg-el]').textContent = msg;
+        m.classList.remove('hidden');
+        m.querySelector('[data-confirm-yes]').focus();
+        return true;
+    };
+    const close = () => { modal()?.classList.add('hidden'); pending = null; };
+    document.addEventListener('submit', (e) => {
+        const f = e.target;
+        const msg = f.getAttribute && f.getAttribute('data-confirm');
+        if (!msg || f.dataset.confirmed === '1') return;
+        e.preventDefault();
+        open(f, f.getAttribute('data-confirm-title'), msg);
+    }, true);
+    document.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-confirm], a[data-confirm]');
+        if (b && !b.closest('form[data-confirm]') && b.dataset.confirmed !== '1') {
+            e.preventDefault();
+            e.stopPropagation();
+            open(b, b.getAttribute('data-confirm-title'), b.getAttribute('data-confirm'));
+            return;
+        }
+        if (e.target.closest('[data-confirm-no]') || e.target === modal()) close();
+        if (e.target.closest('[data-confirm-yes]') && pending) {
+            const el = pending;
+            close();
+            el.dataset.confirmed = '1';
+            if (el.tagName === 'FORM') el.requestSubmit ? el.requestSubmit() : el.submit();
+            else el.click();
+        }
+    }, true);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+})();
+
+// ---------- قائمة "المزيد" ----------
+(function () {
+    const closeAll = () => document.querySelectorAll('[data-menu] .menu-panel').forEach((p) => p.classList.add('hidden'));
+    document.addEventListener('click', (e) => {
+        const t = e.target.closest('[data-menu-toggle]');
+        if (t) {
+            const panel = t.parentElement.querySelector('.menu-panel');
+            const wasHidden = panel.classList.contains('hidden');
+            closeAll();
+            panel.classList.toggle('hidden', !wasHidden);
+            t.setAttribute('aria-expanded', wasHidden ? 'true' : 'false');
+            return;
+        }
+        if (!e.target.closest('.menu-panel') || e.target.closest('[data-modal-open]')) closeAll();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(); });
+})();
 
 // زرار طباعة
 document.addEventListener('click', (e) => {
@@ -21,7 +75,6 @@ document.addEventListener('click', (e) => {
         const dark = document.documentElement.classList.contains('dark');
         sun?.classList.toggle('hidden', !dark);
         moon?.classList.toggle('hidden', dark);
-        btn.setAttribute('data-tip', dark ? 'الوضع الفاتح' : 'الوضع الداكن');
         btn.setAttribute('aria-label', dark ? 'تشغيل الوضع الفاتح' : 'تشغيل الوضع الداكن');
     };
     btn.addEventListener('click', () => {
@@ -269,3 +322,8 @@ document.querySelectorAll('[data-holidays]').forEach((wrap) => {
         try { sessionStorage.setItem('clinic-scroll', String(window.scrollY)); } catch (err) {}
     });
 })();
+
+// رسائل الفلاش (نجاح/معلومة) بتظهر كتوست داخل التطبيق
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-flash-toast]').forEach((el, i) => setTimeout(() => toast(el.getAttribute('data-flash-toast')), 150 * i));
+});

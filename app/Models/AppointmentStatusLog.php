@@ -1,0 +1,28 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** سجل تغيير حالة الحجز (مين عمل إيه وإمتى) — بيظهر في مودال التفاصيل */
+class AppointmentStatusLog extends Model
+{
+    protected $table = 'appointment_status_logs';
+
+    public $timestamps = false;
+
+    protected $fillable = ['appointment_id', 'from_status', 'to_status', 'actor_type', 'actor_id', 'note', 'created_at'];
+
+    protected $casts = ['created_at' => 'datetime'];
+
+    public function appointment(): BelongsTo
+    {
+        return $this->belongsTo(Appointment::class);
+    }
+
+    public function actor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'actor_id');
+    }
+}

@@ -51,7 +51,7 @@ class SecurityHeaders
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }
         // صفحات الحسابات والإدارة والحجز ما تتخزنش في الكاش
-        if (Auth::guard('web')->check() || Auth::guard('staff')->check() || $request->is('admin*', 'account*', 'login', 'register', 'booking/*', 'book*')) {
+        if (! $request->is('media/*') && (Auth::guard('web')->check() || Auth::guard('staff')->check() || $request->is('admin*', 'account*', 'login', 'register', 'booking/*', 'book*'))) {
             $response->headers->set('Cache-Control', 'no-store, private');
         }
 

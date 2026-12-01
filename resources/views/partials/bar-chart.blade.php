@@ -1,6 +1,6 @@
 @php
     // رسم بياني SVG احترافي لعدد الحجوزات في 7 أيام (بدون مكتبات خارجية)
-    $W = 560; $H = 190; $padX = 18; $padTop = 26; $padBottom = 30;
+    $W = 560; $H = 196; $padX = 18; $padTop = 26; $padBottom = 36;
     $plotH = $H - $padTop - $padBottom;
     $max = max(1, $days->max('count'));
     $n = $days->count();
@@ -26,11 +26,11 @@
             $x = $W - $padX - ($i + 1) * $bw - $i * $gap;
             $y = $padTop + $plotH - $h;
         @endphp
-        <rect x="{{ $x }}" y="{{ $y }}" width="{{ $bw }}" height="{{ $h }}" rx="7" fill="url(#barGrad)" opacity="{{ $d['count'] ? '1' : '0.25' }}">
-            <title>{{ $d['label'] }}: {{ $d['count'] }}</title>
+        <rect x="{{ $x }}" y="{{ $y }}" width="{{ $bw }}" height="{{ $h }}" rx="7" fill="url(#barGrad)" opacity="{{ $d['count'] ? '1' : '0.25' }}" style="cursor:pointer">
+            <title>{{ $d['label'] }} — {{ $d['count'] }} {{ $d['count'] === 1 ? 'حجز' : 'حجوزات' }}</title>
         </rect>
         <text x="{{ $x + $bw / 2 }}" y="{{ $y - 7 }}" text-anchor="middle" class="chart-value">{{ $d['count'] }}</text>
-        <text x="{{ $x + $bw / 2 }}" y="{{ $H - 9 }}" text-anchor="middle" class="chart-label">{{ $d['label'] }}</text>
+        <text x="{{ $x + $bw / 2 }}" y="{{ $H - 20 }}" text-anchor="middle" class="chart-label"><tspan x="{{ $x + $bw / 2 }}">{{ $d['day'] }}</tspan><tspan x="{{ $x + $bw / 2 }}" dy="11" class="chart-label-date">{{ $d['date'] }}</tspan></text>
     @endforeach
 </svg>
 </div>

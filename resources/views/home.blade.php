@@ -62,11 +62,29 @@
     </div>
 </section>
 
+
+{{-- ===== شريط الثقة (بيانات حقيقية من العيادة فقط) ===== --}}
+<section class="relative z-10 mx-auto -mt-10 max-w-6xl px-4">
+    <div class="trust-strip grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-slate-200/70 shadow-soft ring-1 ring-slate-200/70 lg:grid-cols-4">
+        @foreach ([
+            ['stethoscope', $totalDoctors.'+', 'أطباء متخصصين'],
+            ['sparkles', $services->count().'', 'خدمة طبية'],
+            ['clock', '٧ أيام', 'حجز أونلاين على مدار اليوم'],
+            ['whatsapp', 'واتساب', 'تأكيد سريع من العيادة'],
+        ] as [$ic, $num, $label])
+            <div class="trust-cell flex items-center gap-3.5 bg-white px-5 py-5">
+                <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600 ring-1 ring-brand-100"><x-icon :name="$ic" class="h-6 w-6" /></span>
+                <div><div class="text-xl font-black leading-none text-slate-900">{{ $num }}</div><div class="mt-1.5 text-xs font-semibold text-slate-500">{{ $label }}</div></div>
+            </div>
+        @endforeach
+    </div>
+</section>
+
 {{-- ===== خدماتنا ===== --}}
 <section id="services" class="mx-auto max-w-7xl scroll-mt-24 px-4 py-16 sm:py-20">
     <div class="mb-10 text-center">
         <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">خدماتنا</span>
-        <h2 class="mt-3 text-3xl font-black text-slate-900">كل اللي تحتاجه في مكان واحد</h2>
+        <h2 class="section-title mt-3 text-3xl font-black text-slate-900">كل اللي تحتاجه في مكان واحد</h2>
         <p class="mt-2 text-slate-500">خدمات طبية متكاملة بأحدث الأجهزة وأعلى معايير التعقيم</p>
     </div>
     <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -89,12 +107,37 @@
     </div>
 </section>
 
+
+{{-- ===== ليه تختارنا ===== --}}
+<section class="border-y border-slate-200/70 bg-gradient-to-b from-white to-slate-50 py-16 sm:py-20">
+    <div class="mx-auto max-w-7xl px-4">
+        <div class="mb-10 text-center">
+            <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">ليه تختارنا</span>
+            <h2 class="section-title mt-3 text-3xl font-black text-slate-900">رعاية بمعايير بتطمّن</h2>
+        </div>
+        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            @foreach ([
+                ['shield', 'خصوصية بياناتك', 'بياناتك محمية ومش بتظهر لأي جهة خارج العيادة.'],
+                ['clock', 'من غير انتظار', 'بتحجز ميعادك المحدد فتيجي في وقتك.'],
+                ['stethoscope', 'أطباء متخصصين', 'كل دكتور في تخصصه، وتقدر تشوف جدوله قبل ما تحجز.'],
+                ['bell', 'تذكير وتأكيد', 'العيادة بتأكد حجزك وتفكّرك بميعادك.'],
+            ] as [$ic, $t, $d])
+                <div class="why-card">
+                    <span class="grid h-12 w-12 place-items-center rounded-2xl bg-white text-brand-600 shadow-sm ring-1 ring-slate-200"><x-icon :name="$ic" class="h-6 w-6" /></span>
+                    <h3 class="mt-4 font-extrabold text-slate-900">{{ $t }}</h3>
+                    <p class="mt-1.5 text-sm leading-7 text-slate-500">{{ $d }}</p>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+
 {{-- ===== أطباؤنا ===== --}}
-<section id="doctors" class="scroll-mt-24 border-y border-slate-200/70 bg-white py-16 sm:py-20">
+<section id="doctors" class="scroll-mt-24 bg-white py-16 sm:py-20">
     <div class="mx-auto max-w-7xl px-4">
         <div class="mb-10 text-center">
             <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">أطباؤنا</span>
-            <h2 class="mt-3 text-3xl font-black text-slate-900">نخبة من الأطباء المتخصصين</h2>
+            <h2 class="section-title mt-3 text-3xl font-black text-slate-900">نخبة من الأطباء المتخصصين</h2>
             <p class="mt-2 text-slate-500">اختار الدكتور المناسب واحجز ميعادك معاه مباشرة</p>
         </div>
         <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -131,7 +174,7 @@
 <section class="mx-auto max-w-7xl px-4 py-16 sm:py-20">
     <div class="mb-10 text-center">
         <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">إزاي تحجز؟</span>
-        <h2 class="mt-3 text-3xl font-black text-slate-900">٣ خطوات وميعادك محجوز</h2>
+        <h2 class="section-title mt-3 text-3xl font-black text-slate-900">٣ خطوات وميعادك محجوز</h2>
     </div>
     <div class="grid gap-5 sm:grid-cols-3">
         @foreach ([

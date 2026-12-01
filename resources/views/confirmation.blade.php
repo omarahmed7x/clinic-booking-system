@@ -45,37 +45,19 @@
             </div>
         </dl>
 
-        @php $gateway = \App\Services\Payments\PaymentMethods::find((string) $appointment->payment_method); @endphp
-        @if ($gateway)
-            <div class="mt-5 rounded-xl border border-slate-200 p-4 text-start">
-                <div class="flex items-center gap-2 text-sm font-extrabold text-slate-900"><x-icon name="wallet" class="h-4.5 w-4.5 text-emerald-600" /> طريقة الدفع: {{ $gateway->label() }}</div>
-                @if ($gateway->instructions())
-                    <p class="mt-1.5 whitespace-pre-line text-sm leading-7 text-slate-600">{{ $gateway->instructions() }}</p>
-                @endif
-                @if ($appointment->payment_reference)
-                    <p class="mt-1 text-xs text-slate-500">رقم المرجع المسجل: <b dir="ltr">{{ $appointment->payment_reference }}</b></p>
-                @endif
-                @if ($appointment->payment_receipt_path)
-                    <p class="mt-1 flex items-center gap-1.5 text-xs font-bold text-emerald-700"><x-icon name="check-circle" class="h-4 w-4" /> إيصال التحويل اتبعت للعيادة.</p>
-                @elseif ($gateway->acceptsProof() && ! in_array($appointment->status, ['cancelled', 'rejected'], true))
-                    @php
-                        $proofAction = $isGuest
-                            ? \Illuminate\Support\Facades\URL::temporarySignedRoute('booking.proof', now()->addHours(48), ['code' => $appointment->code])
-                            : route('booking.proof', $appointment->code);
-                    @endphp
-                    <form method="POST" action="{{ $proofAction }}" enctype="multipart/form-data" class="mt-3 space-y-2">
-                        @csrf
-                        <input name="payment_reference" dir="ltr" class="input !py-2 text-sm" placeholder="رقم مرجع التحويل (اختياري)" value="{{ old('payment_reference') }}">
-                        <div class="flex items-center gap-2">
-                            <input type="file" name="receipt" accept="image/png,image/jpeg,image/webp,application/pdf" class="flex-1 text-xs">
-                            <button class="btn btn-outline btn-sm shrink-0"><x-icon name="send" class="h-4 w-4" /> إرسال الإثبات</button>
-                        </div>
-                        @error('payment_reference')<p class="err">{{ $message }}</p>@enderror
-                        @error('receipt')<p class="err">{{ $message }}</p>@enderror
-                    </form>
-                @endif
-            </div>
-        @endif
+        <p class="mt-5 flex items-center gap-2 rounded-xl border border-slate-200 p-4 text-start text-sm font-bold text-slate-600"><x-icon name="wallet" class="h-4.5 w-4.5 text-emerald-600" /> الدفع كاش في العيادة عند الزيارة.</p>
+
+        @php
+            $calStart = $appointment->startsAt();
+            $calUrl = 'https://calendar.google.com/calendar/render?'.http_build_query([
+                'action' => 'TEMPLATE',
+                'text' => 'ميعاد كشف - '.config('clinic.name'),
+                'dates' => $calStart->format('Ymd\THis').'/'.$calStart->copy()->addMinutes(30)->format('Ymd\THis'),
+                'ctz' => config('app.timezone'),
+                'details' => 'كود الحجز: '.$appointment->code.' — الدكتور: '.$appointment->doctor->name,
+            ]);
+        @endphp
+        <a href="{{ $calUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline mt-3 w-full"><x-icon name="calendar-check" class="h-5 w-5" /> أضف الميعاد لتقويمك</a>
 
         <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="btn btn-success mt-6 w-full">
             <x-icon name="whatsapp" class="h-5 w-5" /> تأكيد الحجز على واتساب

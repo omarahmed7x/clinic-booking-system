@@ -1,4 +1,4 @@
-# نظام حجز مواعيد العيادة (النسخة 5.1) | Clinic Booking v6
+# نظام حجز مواعيد العيادة (النسخة 6) | Clinic Booking v7
 
 Laravel 13 + Blade + Tailwind 4، عربي RTL. حجز بدون حساب أو بحساب، لوحة موظفين على `/admin`.
 

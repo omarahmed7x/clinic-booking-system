@@ -75,10 +75,11 @@ class SettingsController extends Controller
             'logo.dimensions' => 'أبعاد اللوجو مش مناسبة (من 60×60 لـ 2000×2000).',
         ]);
         $old = Setting::get('clinic_logo');
-        $path = $request->file('logo')->store('logo', 'public');
+        $path = $request->file('logo')->store('logo', 'local');
         Setting::put('clinic_logo', $path);
+        Setting::put('clinic_logo_v', (string) time());
         if ($old) {
-            \Illuminate\Support\Facades\Storage::disk('public')->delete($old);
+            \Illuminate\Support\Facades\Storage::disk('local')->delete($old);
         }
         Audit::log('settings.updated');
 
@@ -89,7 +90,7 @@ class SettingsController extends Controller
     {
         $old = Setting::get('clinic_logo');
         if ($old) {
-            \Illuminate\Support\Facades\Storage::disk('public')->delete($old);
+            \Illuminate\Support\Facades\Storage::disk('local')->delete($old);
             Setting::put('clinic_logo', null);
         }
         Audit::log('settings.updated');

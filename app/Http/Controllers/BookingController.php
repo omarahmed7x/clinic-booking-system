@@ -33,11 +33,28 @@ class BookingController extends Controller
             'maxDate' => Carbon::today()->addDays(SlotService::MAX_DAYS_AHEAD)->toDateString(),
             'holidays' => \App\Models\Setting::holidays(),
             'closedWeekdays' => \App\Models\Setting::closedWeekdays(),
-            'paymentMethods' => \App\Services\Payments\PaymentMethods::enabled(),
+            'dayStates' => app(\App\Services\SlotService::class)->dayStates(null),
         ]);
     }
 
     /** JSON: المواعيد المتاحة لدكتور في يوم معين (بيستدعيها الجافاسكريبت) */
+    /** حالات الأيام الـ 14 الجاية (بتتغير حسب الدكتور المختار) — item */
+    public function days(Request $request, SlotService $slots)
+    {
+        $doctor = null;
+        if ($request->filled('doctor_id')) {
+            $doctor = Doctor::where('is_active', true)->find($request->integer('doctor_id'));
+        }
+
+        return response()->json([
+            'days' => collect($slots->dayStates($doctor))->map(fn ($d) => $d + [
+                'day_name' => \App\Models\WorkingHour::DAYS[$d['day']],
+                'num' => \Carbon\Carbon::parse($d['date'])->day,
+                'month' => \Carbon\Carbon::parse($d['date'])->locale('ar')->isoFormat('MMM'),
+            ])->values(),
+        ]);
+    }
+
     public function slots(Request $request, SlotService $slots)
     {
         $data = $request->validate([
@@ -64,8 +81,9 @@ class BookingController extends Controller
             'patient_name' => 'required|string|min:3|max:100',
             'patient_phone' => ['required', 'regex:'.RegisterController::PHONE_REGEX],
             'notes' => 'nullable|string|max:500',
-            'payment_method' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(\App\Services\Payments\PaymentMethods::enabled()))],
-            'payment_reference' => 'nullable|string|max:100',
+            // v7: طرق الدفع معطّلة — الحجز دايمًا كاش عند الزيارة، وأي قيمة جاية من الفورم بتتجاهل
+            'payment_method' => ['nullable', 'string', \Illuminate\Validation\Rule::in(['cash'])],
+            'payment_reference' => 'nullable|string|max:0',
         ], [
             'patient_phone.regex' => 'اكتب رقم موبايل مصري صحيح (مثال: 01012345678)',
             'time.required' => 'اختار ميعاد من المواعيد المتاحة',
@@ -107,8 +125,8 @@ class BookingController extends Controller
                     'patient_phone' => $phone,
                     'notes' => $data['notes'] ?? null,
                     'amount_due' => (int) $doctor->fee,
-                    'payment_method' => $data['payment_method'] ?? 'cash',
-                    'payment_reference' => $data['payment_reference'] ?? null,
+                    'payment_method' => 'cash',
+                    'payment_reference' => null,
                     'date' => $data['date'],
                     'start_time' => $start->format('H:i:s'),
                     'end_time' => $start->copy()->addMinutes($doctor->slot_minutes)->format('H:i:s'),

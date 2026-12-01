@@ -153,6 +153,44 @@ class StaffController extends Controller
     }
 
     /** إيقاف / تفعيل حساب موظف */
+    /** رفع/تغيير صورة موظف — صاحب العيادة بس (راوت owner)، والملف بيتراجع بصرامة */
+    public function avatarUpdate(Request $request, User $staff)
+    {
+        abort_unless($this->staffQuery()->whereKey($staff->id)->exists(), 404);
+        $request->validate([
+            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=100,min_height=100,max_width=4000,max_height=4000'],
+        ], [
+            'avatar.required' => 'اختار صورة الأول.',
+            'avatar.image' => 'الملف لازم يكون صورة.',
+            'avatar.mimes' => 'الصيغ المسموحة: JPG أو PNG أو WebP.',
+            'avatar.max' => 'حجم الصورة لازم يكون أقل من 2 ميجا.',
+            'avatar.dimensions' => 'أبعاد الصورة مش مناسبة (من 100×100 لـ 4000×4000).',
+        ]);
+
+        $old = $staff->avatar_path;
+        $path = $request->file('avatar')->store('avatars', 'local');
+        $staff->forceFill(['avatar_path' => $path])->save();
+        if ($old) {
+            \Illuminate\Support\Facades\Storage::disk('local')->delete($old);
+        }
+        Audit::log('staff.avatar', $staff);
+
+        return back()->with('ok', 'تم تحديث صورة '.$staff->name);
+    }
+
+    /** حذف صورة موظف — صاحب العيادة بس */
+    public function avatarDelete(Request $request, User $staff)
+    {
+        abort_unless($this->staffQuery()->whereKey($staff->id)->exists(), 404);
+        if ($staff->avatar_path) {
+            \Illuminate\Support\Facades\Storage::disk('local')->delete($staff->avatar_path);
+            $staff->forceFill(['avatar_path' => null])->save();
+            Audit::log('staff.avatar', $staff);
+        }
+
+        return back()->with('ok', 'تم حذف الصورة');
+    }
+
     public function toggle(Request $request, User $staff)
     {
         abort_unless($staff->isStaff(), 404);

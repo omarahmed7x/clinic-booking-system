@@ -17,7 +17,7 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
-        $query = $this->filtered($request)->with(['doctor', 'service', 'payments']);
+        $query = $this->filtered($request)->with(['doctor', 'service', 'payments', 'statusLogs.actor']);
 
         return view('admin.dashboard', [
             'appointments' => $query->paginate(15)->withQueryString(),
@@ -38,7 +38,14 @@ class DashboardController extends Controller
         $days = collect(range(0, 6))->map(function ($i) use ($today, $daily) {
             $d = $today->copy()->addDays($i);
 
-            return ['label' => $d->locale('ar')->isoFormat('dd D/M'), 'count' => (int) ($daily[$d->toDateString()] ?? 0)];
+            $day = \App\Models\WorkingHour::DAYS[$d->dayOfWeek];
+
+            return [
+                'day' => $day,
+                'date' => $d->format('j/n'),
+                'label' => $day.' '.$d->locale('ar')->isoFormat('D MMMM'),
+                'count' => (int) ($daily[$d->toDateString()] ?? 0),
+            ];
         });
 
         return [

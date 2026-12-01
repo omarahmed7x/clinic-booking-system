@@ -6,13 +6,14 @@
     {{-- الصورة الشخصية --}}
     <div class="card space-y-3">
         <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="camera" class="h-5 w-5 text-brand-600" /> صورتك الشخصية</h2>
-        <p class="text-sm text-slate-500">بتظهر في اللوحة. لو انت دكتور بتظهر كمان في كارتك على الموقع.</p>
+        <p class="text-sm text-slate-500">بتظهر في اللوحة، ولو دكتور بتظهر في كارتك على الموقع.</p>
         <div class="flex items-center gap-4">
             @if ($me->avatar_url)
                 <img src="{{ $me->avatar_url }}" alt="" class="h-16 w-16 rounded-2xl object-cover ring-1 ring-slate-200">
             @else
                 <span class="grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-cyan-500 text-xl font-black text-white">{{ mb_substr($me->name, 0, 1) }}</span>
             @endif
+            @if ($me->isOwner())
             <form method="POST" action="{{ route('admin.avatar.update') }}" enctype="multipart/form-data" class="flex flex-col gap-2">
                 @csrf @method('PUT')
                 <input type="file" name="avatar" accept="image/png,image/jpeg,image/webp" class="text-sm" required>
@@ -24,9 +25,10 @@
                 </div>
             </form>
             <form id="avatarDelete" method="POST" action="{{ route('admin.avatar.delete') }}" data-confirm="حذف صورتك الشخصية؟">@csrf @method('DELETE')</form>
+            @else
+            <p class="rounded-xl bg-slate-50 p-3 text-xs leading-6 text-slate-500 dark:bg-navy-800">صورة الحساب بيغيّرها صاحب العيادة بس.</p>
+            @endif
         </div>
-        <p class="text-xs text-slate-400">JPG أو PNG أو WebP، أقل من 2 ميجا، أبعاد من 100×100 لـ 4000×4000.</p>
-        @error('avatar')<p class="err">{{ $message }}</p>@enderror
     </div>
 
     {{-- كلمة السر --}}

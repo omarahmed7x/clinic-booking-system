@@ -160,6 +160,11 @@ class Appointment extends Model
         }
     }
 
+    public function statusLogs()
+    {
+        return $this->hasMany(\App\Models\AppointmentStatusLog::class)->latest('id');
+    }
+
     public function payments()
     {
         return $this->hasMany(Payment::class)->orderBy('id');

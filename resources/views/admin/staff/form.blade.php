@@ -45,4 +45,29 @@
     <div><label class="label" for="password_confirmation">تأكيد كلمة السر</label><input id="password_confirmation" name="password_confirmation" type="password" dir="ltr" autocomplete="new-password" class="input"></div>
     <div class="flex gap-3"><button class="btn btn-primary"><x-icon name="check" class="h-5 w-5" /> حفظ</button><a href="{{ route('admin.staff.index') }}" class="btn btn-outline">رجوع</a></div>
 </form>
+
+@if ($member->exists)
+<div class="card mt-4 max-w-xl space-y-3">
+    <h2 class="flex items-center gap-2 text-base font-extrabold"><x-icon name="camera" class="h-5 w-5 text-brand-600" /> الصورة الشخصية</h2>
+    <p class="text-sm text-slate-500">صاحب العيادة بس هو اللي بيضيف أو بيغيّر صور الموظفين والأطباء.</p>
+    <div class="flex flex-wrap items-center gap-4">
+        @if ($member->avatar_url)
+            <img src="{{ $member->avatar_url }}" alt="" class="h-20 w-20 rounded-2xl object-cover ring-1 ring-slate-200">
+        @else
+            <span class="grid h-20 w-20 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-cyan-500 text-2xl font-black text-white">{{ mb_substr($member->name, 0, 1) }}</span>
+        @endif
+        <form method="POST" action="{{ route('admin.staff.avatar.update', $member) }}" enctype="multipart/form-data" class="flex flex-col gap-2">
+            @csrf @method('PUT')
+            <input type="file" name="avatar" accept="image/png,image/jpeg,image/webp" class="text-sm" required>
+            <div class="flex gap-2">
+                <button class="btn btn-primary btn-sm"><x-icon name="check" class="h-4 w-4" /> رفع الصورة</button>
+                @if ($member->avatar_url)<button form="staffAvatarDelete" class="btn btn-danger btn-sm"><x-icon name="trash" class="h-4 w-4" /> حذف</button>@endif
+            </div>
+        </form>
+        <form id="staffAvatarDelete" method="POST" action="{{ route('admin.staff.avatar.delete', $member) }}" data-confirm="حذف صورة {{ $member->name }}؟" data-confirm-title="حذف الصورة">@csrf @method('DELETE')</form>
+    </div>
+    <p class="text-xs text-slate-400">JPG أو PNG أو WebP، أقل من 2 ميجا.</p>
+    @error('avatar')<p class="err">{{ $message }}</p>@enderror
+</div>
+@endif
 @endsection

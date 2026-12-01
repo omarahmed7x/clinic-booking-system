@@ -113,11 +113,11 @@ class AuthController extends Controller
 
         $user = $request->user();
         $old = $user->avatar_path;
-        // تخزين باسم عشوائي في قرص public (متسربش فيه أي بيانات تانية)
-        $path = $request->file('avatar')->store('avatars', 'public');
+        // قرص خاص (مش public) — الصورة بتتقدم من روت الميديا، فمش محتاجين symlink خالص
+        $path = $request->file('avatar')->store('avatars', 'local');
         $user->forceFill(['avatar_path' => $path])->save();
         if ($old) {
-            \Illuminate\Support\Facades\Storage::disk('public')->delete($old);
+            \Illuminate\Support\Facades\Storage::disk('local')->delete($old);
         }
         \App\Support\Audit::log('staff.avatar', $user);
 
@@ -129,7 +129,7 @@ class AuthController extends Controller
     {
         $user = $request->user();
         if ($user->avatar_path) {
-            \Illuminate\Support\Facades\Storage::disk('public')->delete($user->avatar_path);
+            \Illuminate\Support\Facades\Storage::disk('local')->delete($user->avatar_path);
             $user->forceFill(['avatar_path' => null])->save();
         }
 

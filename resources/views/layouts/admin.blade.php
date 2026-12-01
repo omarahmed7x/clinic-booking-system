@@ -99,7 +99,7 @@
             <button id="sidebarToggle" class="icon-btn lg:hidden" aria-label="القايمة"><x-icon name="menu" class="h-6 w-6" /></button>
             <h1 class="text-lg font-black text-slate-900 dark:text-white">@yield('title', 'لوحة التحكم')</h1>
             <div class="ms-auto flex items-center gap-2">
-                <button id="themeToggle" class="icon-btn" data-tip="الوضع الداكن" aria-label="تبديل الوضع الداكن">
+                <button id="themeToggle" class="icon-btn" aria-label="تبديل الوضع الداكن">
                     <span id="themeIconMoon"><x-icon name="moon" class="h-5 w-5" /></span>
                     <span id="themeIconSun" class="hidden"><x-icon name="sun" class="h-5 w-5" /></span>
                 </button>
@@ -124,5 +124,6 @@
     document.getElementById('sidebarToggle')?.addEventListener('click', toggle);
     ov?.addEventListener('click', toggle);
 </script>
+@include('partials.confirm-modal')
 </body>
 </html>

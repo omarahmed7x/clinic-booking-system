@@ -122,5 +122,6 @@
         document.getElementById('navToggle')?.addEventListener('click', () =>
             document.getElementById('navMenu').classList.toggle('hidden'));
     </script>
+@include('partials.confirm-modal')
 </body>
 </html>

@@ -67,21 +67,17 @@
                 <span class="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-sm text-white shadow-md shadow-brand-600/25">2</span>
                 اختار اليوم
             </div>
-            <div class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2" data-day-strip="#dateInput">
-                @for ($i = 0; $i < 14; $i++)
-                    @php
-                        $d = now()->addDays($i);
-                        $ymd = $d->toDateString();
-                        $closed = in_array($ymd, $holidays, true) || in_array($d->dayOfWeek, $closedWeekdays, true);
-                    @endphp
-                    <button type="button" class="day-pick" data-day="{{ $ymd }}" @disabled($closed)
-                        aria-pressed="{{ old('date') === $ymd ? 'true' : 'false' }}"
-                        @if($closed) data-tip="العيادة مغلقة" @endif>
-                        <span class="day-pick-name">{{ $d->locale('ar')->isoFormat('ddd') }}</span>
-                        <span class="day-pick-num">{{ $d->day }}</span>
-                        <span class="text-[10px] font-semibold opacity-70">{{ $d->locale('ar')->isoFormat('MMM') }}</span>
+            <div class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2" data-day-strip="#dateInput" data-days-url="{{ route('booking.days') }}">
+                @foreach ($dayStates as $ds)
+                    <button type="button" class="day-pick" data-day="{{ $ds['date'] }}" @disabled($ds['state'] !== 'open')
+                        aria-pressed="{{ old('date') === $ds['date'] ? 'true' : 'false' }}"
+                        @if($ds['state'] !== 'open') data-tip="{{ $ds['label'] }}" @endif>
+                        <span class="day-pick-name">{{ \App\Models\WorkingHour::DAYS[$ds['day']] }}</span>
+                        <span class="day-pick-num">{{ \Carbon\Carbon::parse($ds['date'])->day }}</span>
+                        <span class="text-[10px] font-semibold opacity-70">{{ \Carbon\Carbon::parse($ds['date'])->locale('ar')->isoFormat('MMM') }}</span>
+                        <span class="day-pick-state">{{ $ds['state'] === 'open' ? '' : $ds['label'] }}</span>
                     </button>
-                @endfor
+                @endforeach
             </div>
             <div class="mt-2 flex items-center gap-2">
                 <span class="text-xs font-bold text-slate-400">يوم تاني؟</span>
@@ -136,31 +132,9 @@
             </div>
         </div>
 
-        {{-- 5. طريقة الدفع --}}
-        @if (count($paymentMethods) > 1)
-            <div class="card">
-                <div class="mb-4 flex items-center gap-3 font-extrabold text-slate-900">
-                    <span class="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-sm text-white shadow-md shadow-brand-600/25">5</span>
-                    طريقة الدفع
-                </div>
-                <div class="grid gap-2.5 sm:grid-cols-3">
-                    @foreach ($paymentMethods as $g)
-                        <label class="cursor-pointer">
-                            <input type="radio" name="payment_method" value="{{ $g->key() }}" class="peer sr-only" @checked(old('payment_method', 'cash') === $g->key())>
-                            <span class="block rounded-2xl border-2 border-slate-200 p-3 text-center text-sm font-bold text-slate-700 transition peer-checked:border-brand-600 peer-checked:bg-brand-50/60 peer-checked:text-brand-800 hover:border-brand-300">{{ $g->label() }}</span>
-                        </label>
-                    @endforeach
-                </div>
-                <div class="mt-3">
-                    <label class="label">رقم مرجع التحويل (اختياري - لإنستاباي أو المحفظة)</label>
-                    <input name="payment_reference" dir="ltr" class="input" value="{{ old('payment_reference') }}" placeholder="رقم العملية أو آخر 4 أرقام">
-                    @error('payment_reference') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ $message }}</p> @enderror
-                </div>
-                @error('payment_method') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ $message }}</p> @enderror
-            </div>
-        @else
-            <input type="hidden" name="payment_method" value="cash">
-        @endif
+        {{-- الدفع حاليًا كاش عند الزيارة بس — اختيار طرق الدفع متعطّل (v7) والكود موجود للمستقبل --}}
+        <input type="hidden" name="payment_method" value="cash">
+        <p class="flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-sm font-bold text-slate-600 dark:bg-slate-800/60 dark:text-slate-300"><x-icon name="wallet" class="h-4.5 w-4.5 text-emerald-600" /> الدفع كاش في العيادة عند الزيارة.</p>
 
         <button class="btn btn-primary btn-lg w-full" id="submitBtn">
             <x-icon name="check" class="h-5 w-5" /> تأكيد الحجز
@@ -216,7 +190,34 @@
         timeInput.value = btn.dataset.value;
     }
 
-    doctorRadios.forEach(r => r.addEventListener('change', () => loadSlots()));
+    // v7: شريط الأيام بيتبني حسب الدكتور المختار (إجازة الدكتور / العيادة مغلقة / مكتمل)
+    const strip = document.querySelector('[data-day-strip]');
+    const esc = (t) => { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; };
+    async function refreshDays() {
+        if (!strip || !strip.dataset.daysUrl) return;
+        const doctor = selectedDoctor();
+        const res = await fetch(`${strip.dataset.daysUrl}${doctor ? '?doctor_id=' + doctor : ''}`, { headers: { Accept: 'application/json' } });
+        const { days } = await res.json();
+        const current = dateInput.value;
+        let stillOpen = false;
+        strip.innerHTML = '';
+        days.forEach(d => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'day-pick';
+            b.dataset.day = d.date;
+            b.disabled = d.state !== 'open';
+            b.setAttribute('aria-pressed', current === d.date ? 'true' : 'false');
+            if (d.state !== 'open') b.setAttribute('data-tip', d.label);
+            b.innerHTML = `<span class="day-pick-name">${esc(d.day_name)}</span><span class="day-pick-num">${d.num}</span><span class="text-[10px] font-semibold opacity-70">${esc(d.month)}</span><span class="day-pick-state">${d.state === 'open' ? '' : esc(d.label)}</span>`;
+            strip.appendChild(b);
+            if (current === d.date && d.state === 'open') stillOpen = true;
+        });
+        // لو اليوم المختار بقى مش متاح للدكتور ده، امسحه
+        if (current && !stillOpen) { dateInput.value = ''; timeInput.value = ''; box.textContent = 'اختار الدكتور واليوم الأول لعرض المواعيد المتاحة.'; }
+    }
+
+    doctorRadios.forEach(r => r.addEventListener('change', () => { refreshDays(); loadSlots(); }));
     dateInput.addEventListener('change', () => loadSlots());
     document.getElementById('bookingForm').addEventListener('submit', e => {
         if (!timeInput.value) {
@@ -225,7 +226,7 @@
             box.insertAdjacentHTML('beforeend', '<p class="err w-full">اختار ميعاد الأول</p>');
         }
     });
-    loadSlots(true); // لو الصفحة رجعت بأخطاء، نرجّع الاختيارات
+    refreshDays(); loadSlots(true); // لو الصفحة رجعت بأخطاء، نرجّع الاختيارات
 
     // فلتر التخصص: يخبي ويظهر كروت الدكاترة
     const chips = document.querySelectorAll('.spec-chip');

@@ -57,23 +57,8 @@
         </div>
     </div>
 
-    <div class="card space-y-4">
-        <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="wallet" class="h-5 w-5 text-emerald-600" /> طرق الدفع (بيختارها المريض وقت الحجز)</h2>
-        <div class="space-y-3">
-            <label class="flex items-center gap-2 font-semibold"><input type="checkbox" name="pay_cash_enabled" value="1" class="h-5 w-5 accent-brand-600" @checked($s('pay_cash_enabled', '1') === '1')> كاش في العيادة</label>
-            <div class="rounded-xl border border-slate-200 p-3">
-                <label class="flex items-center gap-2 font-semibold"><input type="checkbox" name="pay_instapay_enabled" value="1" class="h-5 w-5 accent-brand-600" @checked($s('pay_instapay_enabled', '0') === '1')> إنستاباي (InstaPay)</label>
-                <div class="mt-2"><label class="label">عنوان إنستاباي اللي المريض يحوّل عليه</label><input name="pay_instapay_address" class="input" dir="ltr" placeholder="clinic@instapay" value="{{ old('pay_instapay_address', $s('pay_instapay_address')) }}">@error('pay_instapay_address')<p class="err">{{ $message }}</p>@enderror</div>
-            </div>
-            <div class="rounded-xl border border-slate-200 p-3">
-                <label class="flex items-center gap-2 font-semibold"><input type="checkbox" name="pay_wallet_enabled" value="1" class="h-5 w-5 accent-brand-600" @checked($s('pay_wallet_enabled', '0') === '1')> محفظة إلكترونية (فودافون كاش وغيرها)</label>
-                <div class="mt-2 grid gap-3 sm:grid-cols-2">
-                    <div><label class="label">اسم المحفظة</label><input name="pay_wallet_name" class="input" placeholder="فودافون كاش" value="{{ old('pay_wallet_name', $s('pay_wallet_name')) }}"></div>
-                    <div><label class="label">رقم المحفظة</label><input name="pay_wallet_number" class="input" dir="ltr" placeholder="010xxxxxxxx" value="{{ old('pay_wallet_number', $s('pay_wallet_number')) }}">@error('pay_wallet_number')<p class="err">{{ $message }}</p>@enderror</div>
-                </div>
-            </div>
-            <div><label class="label">تعليمات إضافية بتظهر للمريض بعد الحجز (اختياري)</label><textarea name="pay_instructions" rows="2" class="input" placeholder="ابعت صورة التحويل على واتساب العيادة">{{ old('pay_instructions', $s('pay_instructions')) }}</textarea></div>
-        </div>
+    {{-- v7: طرق الدفع متعطّلة مؤقتًا بطلب العيادة — الدفع كاش عند الزيارة.
+         الكود والإعدادات محفوظين للمستقبل (بوابات Paymob/Fawry لما تتوصل فعليًا). --}}
     </div>
 
     <div class="flex gap-3">

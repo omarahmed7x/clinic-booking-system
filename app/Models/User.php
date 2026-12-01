@@ -59,7 +59,10 @@ class User extends Authenticatable
     /** رابط الصورة الشخصية (أو null لو مفيش) */
     public function getAvatarUrlAttribute(): ?string
     {
-        return $this->avatar_path ? '/storage/'.ltrim($this->avatar_path, '/') : null;
+        // يتقدم من روت الميديا (من غير symlink) + نسخة بتتغير مع آخر تعديل عشان الكاش
+        return ($this->avatar_path && \Illuminate\Support\Facades\Storage::disk('local')->exists($this->avatar_path))
+            ? route('media.avatar', $this).'?v='.optional($this->updated_at)->timestamp
+            : null;
     }
 
     public function isOwner(): bool
