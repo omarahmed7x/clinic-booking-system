@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Support;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * سجل نشاط الإدارة. بيسجّل "مين عمل إيه" بس، من غير أي بيانات حساسة
+ * (لا كلمات سر، لا موبايلات، لا ملاحظات طبية). فشل التسجيل ما يوقفش العملية.
+ */
+class Audit
+{
+    public static function log(string $action, ?Model $subject = null, ?Model $actor = null, ?string $label = null): void
+    {
+        try {
+            $actor ??= auth('staff')->user();
+            DB::table('activity_logs')->insert([
+                'actor_id' => $actor?->getKey(),
+                'actor_label' => mb_substr($label ?? ($actor->username ?? ''), 0, 60) ?: null,
+                'action' => $action,
+                'subject_type' => $subject ? strtolower(class_basename($subject)) : null,
+                'subject_id' => $subject?->getKey(),
+                'ip' => request()?->ip(),
+                'created_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('audit log failed: '.$e->getMessage());
+        }
+    }
+
+    public static function labels(): array
+    {
+        return [
+            'staff.login' => 'دخول موظف',
+            'staff.login_failed' => 'محاولة دخول فاشلة',
+            'staff.login_locked' => 'قفل مؤقت للدخول',
+            'staff.logout' => 'خروج موظف',
+            'staff.password_changed' => 'تغيير كلمة سر',
+            'staff.created' => 'إضافة موظف',
+            'staff.updated' => 'تعديل موظف',
+            'staff.toggled' => 'إيقاف/تفعيل موظف',
+            'staff.deleted' => 'حذف موظف',
+            'doctor.created' => 'إضافة دكتور',
+            'doctor.updated' => 'تعديل دكتور',
+            'doctor.deleted' => 'حذف دكتور',
+            'service.created' => 'إضافة خدمة',
+            'service.updated' => 'تعديل خدمة',
+            'service.deleted' => 'حذف خدمة',
+            'appointment.confirmed' => 'تأكيد حجز',
+            'appointment.rejected' => 'رفض حجز',
+            'appointment.cancelled' => 'إلغاء حجز',
+            'appointment.completed' => 'تم الكشف',
+            'appointment.no_show' => 'تسجيل عدم حضور',
+            'appointment.deleted' => 'حذف حجز',
+            'appointments.exported' => 'تصدير حجوزات CSV',
+        ];
+    }
+}

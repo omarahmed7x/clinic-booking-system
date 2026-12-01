@@ -1,79 +1,51 @@
-# نظام حجز مواعيد العيادة | Clinic Appointment Booking
+# نظام حجز مواعيد العيادة (النسخة 3) | Clinic Booking v3
 
-موقع حجز مواعيد عيادة بالعربي (RTL) مبني بـ **Laravel + MySQL + Blade + Tailwind CSS**.
-An Arabic (RTL) clinic booking web app built with Laravel, MySQL, Blade and Tailwind CSS.
+Laravel 13 + Blade + Tailwind 4، عربي RTL. حجز بدون حساب أو بحساب، لوحة موظفين على `/admin`.
 
-![home](docs/screenshots/1-home.png)
-
-> **النسخة 2:** حسابات مرضى وصلاحيات وإشعارات وسجل كشوفات. شوف [README-V2-AR.md](README-V2-AR.md).
-
-## المميزات | Features
-
-**للمريض (Patient)**
-- صفحة رئيسية: الأطباء والخدمات وبيانات العيادة
-- صفحة حجز: اختيار الدكتور ← اليوم ← الميعاد المتاح (بيتحسب من ساعات عمل الدكتور)
-- منع الحجز المزدوج (فحص في الكود + unique index في قاعدة البيانات)
-- صفحة تأكيد برقم حجز وزر **واتساب** برسالة جاهزة للعيادة
-- متجاوب مع الموبايل
-
-**للإدارة (Admin)**
-- تسجيل دخول ولوحة تحكم بإحصائيات
-- قائمة الحجوزات + بحث وفلترة (دكتور/حالة/تاريخ) + تأكيد / إلغاء / واتساب للمريض
-- إدارة الأطباء (بيانات، سعر، مدة الموعد، **ساعات العمل لكل يوم**، إجازات)
-- إدارة الخدمات
-- الإلغاء بيرجّع الميعاد متاح تاني
-
-English: patients pick doctor → date → available slot, double-booking is blocked in code and by a DB unique key, and get a confirmation page with a WhatsApp button. Admins confirm/cancel bookings and manage doctors, services and weekly working hours.
-
-## التشغيل | Setup
-
-المتطلبات: PHP 8.3+، Composer، Node 20+، MySQL (أو SQLite للتجربة).
-Requirements: PHP 8.3+, Composer, Node 20+, MySQL (or SQLite for a quick try).
-
-```bash
+## تشغيل على جهازك (Laragon / Windows)
+```
+copy .env.example .env        (أو انسخه يدوي)
 composer install
-cp .env.example .env
 php artisan key:generate
-
-# 1) أنشئ قاعدة بيانات MySQL اسمها clinic ثم عدّل DB_USERNAME / DB_PASSWORD في .env
-#    Create a MySQL database named "clinic" and set DB_USERNAME / DB_PASSWORD in .env
-#    (للتجربة بدون MySQL / SQLite alternative: DB_CONNECTION=sqlite, امسح باقي أسطر DB_, ثم: touch database/database.sqlite)
-
-php artisan migrate --seed      # جداول + بيانات تجريبية / tables + demo data
-
-npm install
-npm run build                   # بناء Tailwind / build CSS  (أو npm run dev أثناء التعديل)
-
-php artisan serve               # http://localhost:8000
+php artisan migrate
+php artisan clinic:owner اسم_المستخدم
+php artisan serve
 ```
+عدّل في `.env` بيانات MySQL (`DB_DATABASE` وغيره) وبيانات العيادة (`CLINIC_*`). للتجربة السريعة: `php artisan db:seed` بيضيف أطباء وخدمات وحجوزات تجريبية وحسابات تجريبية (`owner` و `secretary` بكلمة `password123`). **ده للتجربة بس. متشغّلوش على موقع حقيقي.**
+الـ CSS/JS جاهزين في `public/build` (مش محتاج Node). لو عدّلت التصميم: `npm install` ثم `npm run build`.
 
-**دخول الإدارة / Admin login:** `http://localhost:8000/admin`
-- الإيميل / Email: `admin@clinic.test`
-- الباسورد / Password: `password123`  ⚠️ **غيّره قبل أي نشر حقيقي / change before going live**
+الترقية من النسخة 2: شوف [README-V3-AR.md](README-V3-AR.md).
 
-## تخصيص بيانات العيادة | Customising
+## الأدوار
+| الدور | بيعمل إيه |
+|---|---|
+| صاحب العيادة (owner) | كل حاجة: الحجوزات، الأطباء، الخدمات، الموظفين، سجل النشاط، حذف الحجز. بيتعمل بالأمر `clinic:owner` بس، مفيش تسجيل عام. |
+| سكرتير (secretary) | الحجوزات: عرض، بحث، تأكيد، رفض، إلغاء، تم الكشف، لم يحضر، تصدير CSV. مفيش دخول للأطباء/الخدمات/الموظفين (403). |
+| مريض | بيشوف حجوزاته وإشعاراته وسجله هو بس. لا يدخل لوحة الموظفين. |
+| زائر | يحجز باسم ورقم. الحجز قيد الانتظار لحد التأكيد على الواتساب. |
 
-كل بيانات العيادة (الاسم، التليفون، رقم الواتساب، العنوان، المواعيد) في ملف `.env` (أسطر `CLINIC_*`) ومقروءة من `config/clinic.php`.
-`CLINIC_WHATSAPP` لازم يكون بصيغة دولية بدون `+` ، مثال: `201012345678`.
+حالات الحجز: قيد الانتظار ← مؤكد / مرفوض / ملغي. مؤكد ← تم الكشف / لم يحضر / ملغي. الباقي نهائي. كل تغيير بيتسجّل (مين، إمتى).
 
-لتغيير اللون الأساسي عدّل `--color-brand-*` في `resources/css/app.css` ثم `npm run build`.
+## الأمان: اللي اتعمل بالظبط
+- **كلمات السر**: مشفّرة بـ bcrypt (hash). حد أدنى 8 حروف فيها حروف وأرقام.
+- **قفل مؤقت**: بعد 5 محاولات دخول غلط لنفس (اسم المستخدم + IP) القفل 15 دقيقة وبتظهر رسالة "استنى N دقيقة" (للمريض وللموظف). مفيش قفل دائم.
+- **CSRF** على كل النماذج، **escape** تلقائي لكل المخرجات (XSS)، استعلامات Eloquent بباراميترات (مفيش SQL خام بمدخلات).
+- **الصلاحيات**: حارسين منفصلين (مريض / موظف)، middleware للدور، والمريض بيوصل لحجوزاته هو بس (404 لغيرها).
+- **الجلسات**: `session regenerate` عند الدخول، الكوكي httponly + SameSite=Lax، والجلسة مشفّرة. على HTTPS فعّل `SESSION_SECURE_COOKIE=true`.
+- **الهيدرز**: CSP بـ nonce للسكريبتات (مفيش `unsafe-inline` للسكريبت)، X-Frame-Options، nosniff، Referrer-Policy، HSTS على HTTPS، `no-store` لصفحات الحسابات والإدارة.
+- **التشفير في قاعدة البيانات (AES-256-CBC بمفتاح `APP_KEY`)**: رقم موبايل الحجز، ملاحظات الحجز، رقم موبايل حساب المريض.
+- **اللي مش مشفّر**: اسم المريض، الإيميل، تاريخ ووقت الحجز، الدكتور، حالة الحجز، وبيانات الأطباء (محتاجين للعرض والبحث).
+- **تبعات التشفير**: البحث بالموبايل بالرقم **كامل فقط** (عن طريق بصمة HMAC-SHA256 للرقم)، مفيش بحث جزئي. لو `APP_KEY` ضاع أو اتغيّر البيانات المشفّرة مبتتفكش. اللي عنده قاعدة البيانات بس (من غير `.env`) مايقدرش يقرا الأرقام، لكن التطبيق وأي حد معاه `.env` يقدر.
+- **قاعدة البيانات**: مفاتيح أجنبية، unique index على الميعاد (الحجز المزدوج مستحيل حتى لو الكود اتخطى)، indexes للبحث، وقفل صف (`lockForUpdate`) عند تغيير الحالة.
+- **سجل النشاط** (للمالك): دخول/خروج/محاولات فاشلة/تغيير موظفين وأطباء وحجوزات. بدون كلمات سر ولا موبايلات ولا ملاحظات.
+- **تصدير CSV**: محمي بتسجيل الدخول ومسجّل في السجل، ومحمي من CSV formula injection.
+- **الإشعارات**: جوا الموقع دايمًا. الإيميل بيتبعت **بس** لو `MAIL_MAILER` متظبط على SMTP حقيقي (مع `log` مفيش إيميل بيتبعت). الإشعار مفيهوش بيانات طبية.
 
-## الاختبارات | Tests
+## اللي لسه مش موجود (اطلب لو عايزه)
+مصادقة ثنائية، دور دكتور بحساب خاص، تخصصات كجدول مستقل، إجازات واستراحات للدكتور، إعادة جدولة الحجز، صفحة إعدادات العيادة، تقارير وإيراد وتصدير Excel، تسجيل المدفوعات، رفع صور، نسخ احتياطي مشفّر، سياسة حذف بيانات تلقائية. **مفيش ادعاء إن النظام آمن 100% أو متوافق قانونيًا مع قانون 151 لسنة 2020**، ده محتاج مراجعة قانونية وفنية مستقلة.
 
-```bash
-php artisan test
-```
-9 اختبارات: تحميل الصفحات، حساب المواعيد من ساعات العمل، يوم الإجازة، منع الحجز المزدوج، تحرير الميعاد بعد الإلغاء، التحقق من رقم الموبايل، حماية صفحات الإدارة، زر الواتساب، إدارة الأطباء.
+## الاختبارات
+`php artisan test` (PHPUnit، sqlite في الذاكرة): صلاحيات، قفل الدخول، التشفير، البحث، منع الحجز المزدوج، جدول الانتقالات، XSS، التوقيع على صفحة الشكر، غياب أي أثر للإدارة في الصفحات العامة.
 
-## النشر على استضافة | Deploying
-
-- اضبط `APP_ENV=production` و `APP_DEBUG=false` و `APP_URL`
-- `composer install --no-dev --optimize-autoloader`, `npm run build`, `php artisan migrate --force`
-- وجّه الدومين على مجلد `public/`
-- غيّر باسورد الأدمن (من `php artisan tinker`: `User::first()->update(['password'=>'...'])`)
-
-## الهيكل | Structure
-راجع `STRUCTURE-AR.md` (شرح الملفات بالعربي) / see `STRUCTURE-AR.md`.
-
-## أفكار تطوير | Ideas to extend
-إشعارات واتساب/SMS تلقائية، دفع أونلاين، دعم عدة فروع، تقويم أسبوعي في الأدمن، تصدير Excel، تذكير قبل الميعاد بـ Laravel Scheduler.
+## للنشر على سيرفر
+`APP_ENV=production` و `APP_DEBUG=false`، HTTPS، `SESSION_SECURE_COOKIE=true`، `composer install --no-dev --optimize-autoloader`، `php artisan migrate --force`، `php artisan config:cache route:cache view:cache`، وخلي الـ document root هو فولدر `public`. خد نسخة احتياطية من قاعدة البيانات **و`.env`** (فيه `APP_KEY`).

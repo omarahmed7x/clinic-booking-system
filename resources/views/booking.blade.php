@@ -1,86 +1,120 @@
 @extends('layouts.app')
 @section('title', 'احجز ميعاد - '.config('clinic.name'))
+@section('inline_errors', true)
 
 @section('content')
-<div class="mx-auto max-w-3xl px-4 py-12">
-    <h1 class="text-3xl font-extrabold text-slate-900">احجز ميعادك</h1>
-    <p class="mt-2 text-slate-500">اختار الدكتور واليوم، وبعدين الميعاد المتاح. الحجز بيتأكد من العيادة وهيوصلك إشعار.</p>
+<div class="mx-auto max-w-3xl px-4 py-10 sm:py-14">
+    <div class="text-center">
+        <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100"><x-icon name="calendar-check" class="h-4 w-4" /> حجز أونلاين</span>
+        <h1 class="mt-3 text-3xl font-black text-slate-900">احجز ميعادك</h1>
+        <p class="mt-2 text-slate-500">اختار الدكتور واليوم والميعاد المتاح — الحجز بيفضل قيد الانتظار لحد ما العيادة تأكده.</p>
+    </div>
 
-    <form method="POST" action="{{ route('booking.store') }}" id="bookingForm" class="mt-8 space-y-6">
+    @guest('web')
+        <div class="mt-6 flex items-start gap-3 rounded-2xl bg-gradient-to-l from-brand-50 to-cyan-50 p-4 ring-1 ring-brand-100">
+            <x-icon name="info" class="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
+            <div class="text-sm leading-7 text-brand-900">
+                بتحجز <b>كزائر</b> — كده كده حجزك هيتسجل وهيتأكد من العيادة.
+                الأفضل <a href="{{ route('register') }}" class="font-extrabold text-brand-700 underline decoration-brand-300 underline-offset-4 hover:text-brand-800">تعمل حساب مجاني</a>
+                عشان تتابع حجوزاتك وتاريخك في العيادة ويوصلك إشعار بكل تحديث.
+            </div>
+        </div>
+    @endguest
+
+    <form method="POST" action="{{ route('booking.store') }}" id="bookingForm" class="mt-8 space-y-5">
         @csrf
         <input type="hidden" name="time" id="timeInput" value="{{ old('time') }}">
 
         {{-- 1. الدكتور --}}
         <div class="card">
-            <div class="mb-4 flex items-center gap-2 font-extrabold"><span class="grid h-7 w-7 place-items-center rounded-full bg-brand-600 text-sm text-white">1</span> اختار الدكتور</div>
+            <div class="mb-4 flex items-center gap-3 font-extrabold text-slate-900">
+                <span class="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-sm text-white shadow-md shadow-brand-600/25">1</span>
+                اختار الدكتور
+            </div>
             <div class="grid gap-3 sm:grid-cols-2">
                 @foreach ($doctors as $doctor)
                     <label class="cursor-pointer">
-                        <input type="radio" name="doctor_id" value="{{ $doctor->id }}" class="peer sr-only" data-slot="{{ $doctor->slot_minutes }}"
+                        <input type="radio" name="doctor_id" value="{{ $doctor->id }}" class="peer sr-only"
                             @checked(old('doctor_id', $selectedDoctor) == $doctor->id)>
-                        <div class="flex items-center gap-3 rounded-xl border-2 border-slate-200 p-3 transition peer-checked:border-brand-600 peer-checked:bg-brand-50 hover:border-brand-500">
-                            <div class="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-lg font-extrabold text-white" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</div>
-                            <div>
-                                <div class="font-bold">{{ $doctor->name }}</div>
-                                <div class="text-xs text-slate-500">{{ $doctor->specialty }} · {{ $doctor->fee }} جنيه</div>
-                            </div>
+                        <div class="flex items-center gap-3 rounded-2xl border-2 border-slate-200 p-3.5 transition peer-checked:border-brand-600 peer-checked:bg-brand-50/60 peer-checked:shadow-md peer-checked:shadow-brand-600/10 hover:border-brand-300">
+                            <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-lg font-black text-white" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</span>
+                            <span>
+                                <span class="block font-bold text-slate-900">{{ $doctor->name }}</span>
+                                <span class="mt-0.5 block text-xs font-semibold text-slate-500">{{ $doctor->specialty }} · {{ $doctor->fee }} جنيه</span>
+                            </span>
                         </div>
                     </label>
                 @endforeach
             </div>
-            @error('doctor_id') <p class="err">اختار دكتور</p> @enderror
+            @error('doctor_id') <p class="err"><x-icon name="warning" class="h-4 w-4" /> اختار دكتور</p> @enderror
         </div>
 
         {{-- 2. اليوم --}}
         <div class="card">
-            <div class="mb-4 flex items-center gap-2 font-extrabold"><span class="grid h-7 w-7 place-items-center rounded-full bg-brand-600 text-sm text-white">2</span> اختار اليوم</div>
+            <div class="mb-4 flex items-center gap-3 font-extrabold text-slate-900">
+                <span class="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-sm text-white shadow-md shadow-brand-600/25">2</span>
+                اختار اليوم
+            </div>
             <input type="date" name="date" id="dateInput" class="input max-w-xs" value="{{ old('date') }}"
                 min="{{ now()->toDateString() }}" max="{{ $maxDate }}">
-            @error('date') <p class="err">{{ $message }}</p> @enderror
+            @error('date') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ $message }}</p> @enderror
         </div>
 
         {{-- 3. الميعاد --}}
         <div class="card">
-            <div class="mb-4 flex items-center gap-2 font-extrabold"><span class="grid h-7 w-7 place-items-center rounded-full bg-brand-600 text-sm text-white">3</span> اختار الميعاد</div>
+            <div class="mb-4 flex items-center gap-3 font-extrabold text-slate-900">
+                <span class="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-sm text-white shadow-md shadow-brand-600/25">3</span>
+                اختار الميعاد المتاح
+            </div>
             <div id="slotsBox" class="flex flex-wrap gap-2 text-sm text-slate-500">اختار الدكتور واليوم الأول لعرض المواعيد المتاحة.</div>
-            @error('time') <p class="err">{{ $message }}</p> @enderror
+            @error('time') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ $message }}</p> @enderror
         </div>
 
         {{-- 4. بياناتك --}}
         <div class="card space-y-4">
-            <div class="flex items-center gap-2 font-extrabold"><span class="grid h-7 w-7 place-items-center rounded-full bg-brand-600 text-sm text-white">4</span> بيانات المريض</div>
-            <p class="-mt-2 text-xs text-slate-500">بياناتك متعبية من حسابك. غيّرها لو الحجز لشخص تاني.</p>
+            <div class="flex items-center gap-3 font-extrabold text-slate-900">
+                <span class="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-sm text-white shadow-md shadow-brand-600/25">4</span>
+                بيانات المريض
+            </div>
+            @auth('web')
+                <p class="-mt-2 flex items-center gap-1.5 text-xs font-semibold text-slate-400"><x-icon name="check-circle" class="h-4 w-4 text-emerald-500" /> بياناتك متعبية من حسابك — غيّرها لو الحجز لشخص تاني.</p>
+            @endauth
             <div>
                 <label class="label" for="patient_name">الاسم بالكامل</label>
-                <input id="patient_name" name="patient_name" class="input" value="{{ old('patient_name', $user->name) }}" required>
-                @error('patient_name') <p class="err">{{ $message }}</p> @enderror
+                <input id="patient_name" name="patient_name" class="input" value="{{ old('patient_name', $user?->name) }}" required placeholder="مثال: أحمد محمد علي">
+                @error('patient_name') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ $message }}</p> @enderror
             </div>
             <div>
                 <label class="label" for="patient_phone">رقم الموبايل</label>
-                <input id="patient_phone" name="patient_phone" dir="ltr" inputmode="tel" placeholder="01012345678" class="input text-end" value="{{ old('patient_phone', $user->phone) }}" required>
-                @error('patient_phone') <p class="err">{{ $message }}</p> @enderror
+                <input id="patient_phone" name="patient_phone" dir="ltr" inputmode="tel" placeholder="01012345678" class="input text-end" value="{{ old('patient_phone', $user?->phone) }}" required>
+                @error('patient_phone') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ $message }}</p> @enderror
             </div>
             <div>
                 <label class="label" for="service_id">نوع الخدمة (اختياري)</label>
                 <select id="service_id" name="service_id" class="input">
                     <option value="">كشف عادي</option>
                     @foreach ($services as $s)
-                        <option value="{{ $s->id }}" @selected(old('service_id', $selectedService) == $s->id)>{{ $s->name }}</option>
+                        <option value="{{ $s->id }}" @selected(old('service_id', $selectedService) == $s->id)>{{ $s->name }}{{ $s->price ? ' - '.$s->price.' جنيه' : '' }}</option>
                     @endforeach
                 </select>
             </div>
             <div>
-                <label class="label" for="notes">ملاحظات (اختياري)</label>
-                <textarea id="notes" name="notes" rows="3" class="input">{{ old('notes') }}</textarea>
+                <label class="label" for="notes">ملاحظات للدكتور (اختياري)</label>
+                <textarea id="notes" name="notes" rows="3" class="input" placeholder="أي حاجة تحب الدكتور يعرفها قبل الكشف">{{ old('notes') }}</textarea>
+                @error('notes') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ $message }}</p> @enderror
             </div>
         </div>
 
-        <button class="btn btn-primary w-full py-3.5 text-lg" id="submitBtn">تأكيد الحجز</button>
+        <button class="btn btn-primary btn-lg w-full" id="submitBtn">
+            <x-icon name="check" class="h-5 w-5" /> تأكيد الحجز
+        </button>
+        <p class="flex items-center justify-center gap-1.5 text-center text-xs font-semibold text-slate-400">
+            <x-icon name="shield" class="h-4 w-4" /> بياناتك محمية ومشفّرة ولا تُعرض لأي جهة خارج العيادة
+        </p>
     </form>
 </div>
 
-<script>
-    // جلب المواعيد المتاحة كل ما الدكتور أو اليوم يتغير
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
     const slotsUrl = @json(route('booking.slots'));
     const box = document.getElementById('slotsBox');
     const timeInput = document.getElementById('timeInput');
@@ -103,7 +137,7 @@
         const { slots } = await res.json();
 
         if (!slots.length) {
-            box.innerHTML = '<span class="rounded-xl bg-amber-50 px-4 py-3 text-amber-800">مفيش مواعيد متاحة في اليوم ده، جرّب يوم تاني.</span>';
+            box.innerHTML = '<span class="flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-3 font-semibold text-amber-800 ring-1 ring-amber-200">مفيش مواعيد متاحة في اليوم ده، جرّب يوم تاني.</span>';
             return;
         }
         box.innerHTML = '';
@@ -112,7 +146,7 @@
             b.type = 'button';
             b.textContent = s.label;
             b.dataset.value = s.value;
-            b.className = 'slot rounded-xl border-2 border-slate-200 bg-white px-4 py-2 font-bold text-slate-700 transition hover:border-brand-500';
+            b.className = 'slot rounded-xl border-2 border-slate-200 bg-white px-4 py-2 font-bold text-slate-700 transition hover:border-brand-400 hover:text-brand-700';
             b.onclick = () => pick(b);
             box.appendChild(b);
             if (keepTime && timeInput.value === s.value) pick(b);
@@ -120,8 +154,8 @@
     }
 
     function pick(btn) {
-        document.querySelectorAll('.slot').forEach(x => x.classList.remove('!border-brand-600', '!bg-brand-600', '!text-white'));
-        btn.classList.add('!border-brand-600', '!bg-brand-600', '!text-white');
+        document.querySelectorAll('.slot').forEach(x => x.classList.remove('!border-brand-600', '!bg-brand-600', '!text-white', 'shadow-lg'));
+        btn.classList.add('!border-brand-600', '!bg-brand-600', '!text-white', 'shadow-lg');
         timeInput.value = btn.dataset.value;
     }
 

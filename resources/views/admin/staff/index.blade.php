@@ -1,0 +1,35 @@
+@extends('layouts.admin')
+@section('title', 'الموظفون')
+
+@section('content')
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <form method="GET" class="relative w-full sm:w-72">
+        <span class="pointer-events-none absolute inset-y-0 start-0 grid w-10 place-items-center text-slate-400"><x-icon name="search" class="h-5 w-5" /></span>
+        <input name="q" value="{{ request('q') }}" placeholder="بحث بالاسم أو اسم المستخدم" class="input ps-10">
+    </form>
+    <a href="{{ route('admin.staff.create') }}" class="btn btn-primary btn-sm"><x-icon name="user-plus" class="h-4 w-4" /> إضافة موظف</a>
+</div>
+<div class="card divide-y divide-slate-100 !p-0">
+    @forelse ($members as $m)
+        <div class="flex flex-wrap items-center gap-4 p-4">
+            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-cyan-500 font-black text-white">{{ mb_substr($m->name, 0, 1) }}</span>
+            <div class="min-w-0 flex-1">
+                <div class="font-bold">{{ $m->name }}</div>
+                <div class="text-xs text-slate-500" dir="ltr" style="text-align:start">{{ $m->username ?? 'بدون اسم مستخدم' }}</div>
+            </div>
+            <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">{{ $m->role_label }}</span>
+            <span class="badge {{ $m->is_active ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-slate-100 text-slate-500 ring-1 ring-slate-200' }}">{{ $m->is_active ? 'شغال' : 'موقوف' }}</span>
+            <div class="flex gap-2">
+                <a href="{{ route('admin.staff.edit', $m) }}" class="btn btn-outline btn-sm"><x-icon name="pencil" class="h-4 w-4" /> تعديل</a>
+                @if (! $m->isOwner())
+                    <form method="POST" action="{{ route('admin.staff.toggle', $m) }}">@csrf @method('PATCH')<button class="btn btn-outline btn-sm"><x-icon name="ban" class="h-4 w-4" /> {{ $m->is_active ? 'إيقاف' : 'تفعيل' }}</button></form>
+                    <form method="POST" action="{{ route('admin.staff.destroy', $m) }}" data-confirm="حذف حساب الموظف نهائيًا؟">@csrf @method('DELETE')<button class="icon-btn text-rose-500" title="حذف"><x-icon name="trash" class="h-5 w-5" /></button></form>
+                @endif
+            </div>
+        </div>
+    @empty
+        <div class="p-12 text-center text-slate-400">مفيش موظفين</div>
+    @endforelse
+</div>
+<div class="mt-4">{{ $members->links() }}</div>
+@endsection

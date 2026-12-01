@@ -1,42 +1,41 @@
 @extends('layouts.account')
 @section('title', 'سجل الكشوفات - '.config('clinic.name'))
-@section('account')
-<h1 class="text-2xl font-extrabold">سجل الكشوفات</h1>
-<p class="mt-1 text-sm text-slate-500">كل حجوزاتك مع العيادة: الجاية والسابقة والملغية.</p>
+@section('page_title', 'سجل الكشوفات')
+@section('page_subtitle', 'كل زياراتك وحجوزاتك في مكان واحد')
 
-<div class="mt-5 grid grid-cols-3 gap-3">
-    @foreach ([['إجمالي الحجوزات', $summary['all'], 'text-brand-700'], ['كشوفات تمت', $summary['completed'], 'text-sky-700'], ['ملغية', $summary['cancelled'], 'text-red-600']] as [$l, $n, $c])
-        <div class="card !p-4 text-center"><div class="text-2xl font-extrabold {{ $c }}">{{ $n }}</div><div class="text-xs text-slate-500">{{ $l }}</div></div>
-    @endforeach
-</div>
+@section('page')
+    <div class="mb-5 flex flex-wrap gap-1.5">
+        @foreach ([
+            ['all', 'الكل ('.$summary['all'].')'],
+            ['upcoming', 'الجاية'],
+            ['completed', 'اتكشفت ('.$summary['completed'].')'],
+            ['cancelled', 'ملغية ('.$summary['cancelled'].')'],
+        ] as [$f, $label])
+            <a href="{{ route('account.history', ['filter' => $f]) }}" class="pill-tab {{ $filter === $f ? 'pill-tab-active' : 'bg-white ring-1 ring-slate-200' }}">{{ $label }}</a>
+        @endforeach
+    </div>
 
-<div class="mt-5 flex gap-1 overflow-x-auto" role="tablist">
-    @foreach (['all' => 'الكل', 'upcoming' => 'جاية', 'completed' => 'تمت', 'cancelled' => 'ملغية'] as $k => $l)
-        <a href="{{ route('account.history', ['filter' => $k]) }}" class="whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-bold ring-1 {{ $filter === $k ? 'bg-brand-600 text-white ring-brand-600' : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-100' }}">{{ $l }}</a>
-    @endforeach
-</div>
-
-<div class="mt-5 space-y-3">
     @forelse ($items as $a)
-        <div class="card !p-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-3">
-                    <div class="grid h-10 w-10 shrink-0 place-items-center rounded-lg font-extrabold text-white" style="background: {{ $a->doctor->color }}">{{ $a->doctor->initial }}</div>
-                    <div>
-                        <div class="font-extrabold">{{ $a->doctor->name }}</div>
-                        <div class="text-xs text-slate-500">{{ $a->doctor->specialty }} · {{ $a->service?->name ?? 'كشف عادي' }}</div>
+        <div class="card mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-center gap-4">
+                <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-base font-black text-white" style="background: {{ $a->doctor->color }}">{{ $a->doctor->initial }}</span>
+                <div>
+                    <div class="font-extrabold text-slate-900">{{ $a->doctor->name }} <span class="text-xs font-semibold text-slate-400">· {{ $a->service?->name ?? 'كشف' }}</span></div>
+                    <div class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-500">
+                        <span>{{ $a->date_label }} · {{ $a->time_label }}</span>
+                        <span class="font-mono text-slate-400" dir="ltr">#{{ $a->code }}</span>
+                        @if ($a->cancelled_by === 'patient' && $a->status === 'cancelled') <span class="text-slate-400">(إلغيته بنفسك)</span> @endif
                     </div>
                 </div>
-                @include('partials.status-badge', ['status' => $a->status])
             </div>
-            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-sm">
-                <span><b>{{ $a->date_label }}</b> · <span class="font-bold text-brand-700">{{ $a->time_label }}</span></span>
-                <span class="text-xs text-slate-400">رقم <span dir="ltr" class="font-mono">{{ $a->code }}</span></span>
-            </div>
+            @include('partials.status-badge', ['status' => $a->status, 'label' => $a->status_label])
         </div>
     @empty
-        <div class="card text-center text-slate-500">مفيش حجوزات في القسم ده.</div>
+        <div class="card py-12 text-center">
+            <span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-slate-100 text-slate-400"><x-icon name="history" class="h-8 w-8" /></span>
+            <p class="mt-4 font-bold text-slate-500">مفيش حجوزات في القسم ده</p>
+        </div>
     @endforelse
-</div>
-<div class="mt-4">{{ $items->links() }}</div>
+
+    <div class="mt-5">{{ $items->links() }}</div>
 @endsection

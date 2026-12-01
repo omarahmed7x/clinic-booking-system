@@ -3,37 +3,117 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+/* خط Cairo (مستضاف محليًا، عربي + لاتيني) */
+@font-face {
+    font-family: 'Cairo';
+    font-style: normal;
+    font-weight: 200 1000;
+    font-display: swap;
+    src: url(/fonts/cairo-0.woff2) format('woff2');
+    unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+    font-family: 'Cairo';
+    font-style: normal;
+    font-weight: 200 1000;
+    font-display: swap;
+    src: url(/fonts/cairo-2.woff2) format('woff2');
+    unicode-range: U+0100-02BA, U+1E00-1EFF, U+2020, U+20A0-20C4, U+2113;
+}
+@font-face {
+    font-family: 'Cairo';
+    font-style: normal;
+    font-weight: 200 1000;
+    font-display: swap;
+    src: url(/fonts/cairo-1.woff2) format('woff2');
+    unicode-range: U+0000-00FF, U+2000-206F, U+20A0-20CF;
+}
+
 @theme {
-    --font-sans: 'Cairo', 'Tajawal', ui-sans-serif, system-ui, sans-serif;
-    --color-brand-50: #f0fdfa;
-    --color-brand-100: #ccfbf1;
-    --color-brand-500: #14b8a6;
-    --color-brand-600: #0d9488;
-    --color-brand-700: #0f766e;
-    --color-brand-900: #134e4a;
+    --font-sans: 'Cairo', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+
+    /* الهوية: أزرق طبي احترافي */
+    --color-brand-50: #eef5ff;
+    --color-brand-100: #dceafe;
+    --color-brand-200: #c0d7fe;
+    --color-brand-300: #94bcfd;
+    --color-brand-400: #6197fa;
+    --color-brand-500: #3b76f6;
+    --color-brand-600: #2558eb;
+    --color-brand-700: #1d45d8;
+    --color-brand-800: #1e3aaf;
+    --color-brand-900: #1e358a;
+    --color-brand-950: #16255c;
+
+    /* كحلي غامق للأقسام الداكنة */
+    --color-navy-700: #1c3160;
+    --color-navy-800: #14234a;
+    --color-navy-900: #0d1734;
+    --color-navy-950: #081026;
+
+    --shadow-soft: 0 10px 40px -12px rgb(13 23 52 / 0.14);
+    --shadow-lift: 0 18px 50px -16px rgb(29 69 216 / 0.28);
 }
 
 @layer base {
     html { scroll-behavior: smooth; }
-    body { @apply bg-slate-50 text-slate-800 antialiased; }
+    body { @apply bg-slate-50 font-sans text-slate-800 antialiased; }
+    ::selection { background: var(--color-brand-200); }
 }
 
 @layer components {
-    .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 font-bold transition cursor-pointer; }
-    .btn-primary { @apply bg-brand-600 text-white shadow-lg shadow-brand-600/25 hover:bg-brand-700; }
-    .btn-light { @apply bg-white text-brand-700 hover:bg-brand-50; }
-    .btn-outline { @apply border border-slate-300 bg-white text-slate-700 hover:bg-slate-100; }
-    .btn-danger { @apply bg-red-50 text-red-700 hover:bg-red-100; }
-    .btn-sm { @apply px-3 py-1.5 text-sm rounded-lg; }
-    .card { @apply rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200; }
-    .input { @apply w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100; }
+    .btn { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition duration-200 disabled:cursor-not-allowed disabled:opacity-60; }
+    .btn-primary { @apply bg-gradient-to-l from-brand-600 to-brand-700 text-white shadow-lg shadow-brand-600/25 hover:from-brand-700 hover:to-brand-800 hover:shadow-brand-700/30 active:scale-[0.99]; }
+    .btn-light { @apply bg-white text-brand-700 shadow-sm hover:bg-brand-50; }
+    .btn-outline { @apply border border-slate-300 bg-white text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700; }
+    .btn-ghost { @apply text-slate-600 hover:bg-slate-100 hover:text-slate-900; }
+    .btn-danger { @apply bg-rose-50 text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100; }
+    .btn-success { @apply bg-emerald-600 text-white shadow-lg shadow-emerald-600/25 hover:bg-emerald-700; }
+    .btn-sm { @apply rounded-lg px-3 py-1.5 text-xs; }
+    .btn-lg { @apply rounded-2xl px-7 py-3.5 text-base; }
+
+    .card { @apply rounded-2xl bg-white p-6 shadow-soft ring-1 ring-slate-200/70; }
+    .card-hover { @apply transition duration-300 hover:-translate-y-1 hover:shadow-lift; }
+
+    .input { @apply w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100; }
     .label { @apply mb-1.5 block text-sm font-bold text-slate-700; }
-    .err { @apply mt-1 text-sm text-red-600; }
-    .badge { @apply inline-block rounded-full px-3 py-1 text-xs font-bold; }
+    .err { @apply mt-1.5 flex items-center gap-1 text-sm font-semibold text-rose-600; }
+
+    .badge { @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold; }
+
+    .icon-btn { @apply inline-grid h-9 w-9 cursor-pointer place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800; }
+
+    .stat-card { @apply flex items-center gap-4 rounded-2xl bg-white p-5 shadow-soft ring-1 ring-slate-200/70; }
+    .stat-icon { @apply grid h-12 w-12 shrink-0 place-items-center rounded-2xl; }
+
+    .table-base { @apply w-full text-right text-sm; }
+    .table-base thead th { @apply border-b border-slate-200 bg-slate-50/70 px-4 py-3 font-bold text-slate-500 first:rounded-r-xl last:rounded-l-xl; }
+    .table-base tbody td { @apply border-b border-slate-100 px-4 py-3.5 align-middle; }
+    .table-base tbody tr:last-child td { @apply border-0; }
+
+    .side-link { @apply flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-300 transition hover:bg-white/10 hover:text-white; }
+    .side-link-active { @apply bg-gradient-to-l from-brand-600 to-brand-500 text-white shadow-lg shadow-brand-900/40 hover:bg-none hover:text-white; }
+
+    .pill-tab { @apply rounded-full px-4 py-2 text-sm font-bold text-slate-500 transition hover:bg-slate-100; }
+    .pill-tab-active { @apply bg-brand-600 text-white shadow-md shadow-brand-600/25 hover:bg-brand-600; }
 }
 
 @layer base {
-    :focus-visible { outline: 3px solid var(--color-brand-500); outline-offset: 2px; }
+    :focus-visible { outline: 3px solid var(--color-brand-400); outline-offset: 2px; }
     /* منع الزووم التلقائي في iPhone على الحقول */
     input, select, textarea { font-size: 16px; }
+}
+
+@utility bg-hero-grid {
+    background-image:
+        radial-gradient(circle at 85% 15%, rgb(59 118 246 / 0.35), transparent 45%),
+        radial-gradient(circle at 10% 90%, rgb(34 211 238 / 0.18), transparent 40%),
+        linear-gradient(160deg, var(--color-navy-950), var(--color-navy-800) 55%, var(--color-brand-900));
+}
+
+@utility text-gradient {
+    background: linear-gradient(120deg, var(--color-brand-600), #0ea5e9);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
 }

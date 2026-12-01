@@ -31,7 +31,7 @@ class SlotService
 
         $booked = Appointment::where('doctor_id', $doctor->id)
             ->whereDate('date', $day->toDateString())
-            ->where('status', '!=', Appointment::CANCELLED)
+            ->whereNotIn('status', Appointment::FREES_SLOT)
             ->pluck('start_time')
             ->map(fn ($t) => substr($t, 0, 5))
             ->all();

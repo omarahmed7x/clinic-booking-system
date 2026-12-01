@@ -4,21 +4,22 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
-/** المريض لازم يكون مسجّل دخول وحسابه مفعّل. الإدارة ليها لوحتها. */
+/** المريض لازم يكون مسجّل دخول وحسابه مفعّل. موظفي العيادة ليهم لوحتهم. */
 class EnsurePatient
 {
     public function handle(Request $request, Closure $next)
     {
-        $user = $request->user();
+        $user = Auth::guard('web')->user();
         if (! $user) {
             return redirect()->guest(route('login'))->with('info', 'سجّل دخولك الأول عشان تكمل.');
         }
-        if (! $user->isPatient()) {
+        if ($user->isStaff()) {
             return redirect()->route('admin.dashboard');
         }
         if (! $user->is_active) {
-            auth()->logout();
+            Auth::guard('web')->logout();
 
             return redirect()->route('login')->withErrors(['email' => 'الحساب ده موقوف. كلّم العيادة.']);
         }

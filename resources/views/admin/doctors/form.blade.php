@@ -2,9 +2,9 @@
 @section('title', $doctor->exists ? 'تعديل دكتور' : 'دكتور جديد')
 
 @section('content')
-<h1 class="text-2xl font-extrabold">{{ $doctor->exists ? 'تعديل: '.$doctor->name : 'إضافة دكتور' }}</h1>
 
-<form method="POST" action="{{ $doctor->exists ? route('admin.doctors.update', $doctor) : route('admin.doctors.store') }}" class="mt-6 max-w-3xl space-y-6">
+
+<form method="POST" action="{{ $doctor->exists ? route('admin.doctors.update', $doctor) : route('admin.doctors.store') }}" class="max-w-3xl space-y-6">
     @csrf
     @if ($doctor->exists) @method('PUT') @endif
 
@@ -36,7 +36,7 @@
     </div>
 
     <div class="flex gap-3">
-        <button class="btn btn-primary">حفظ</button>
+        <button class="btn btn-primary"><x-icon name="check" class="h-5 w-5" /> حفظ</button>
         <a href="{{ route('admin.doctors.index') }}" class="btn btn-outline">رجوع</a>
     </div>
 </form>

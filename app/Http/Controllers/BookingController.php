@@ -7,20 +7,24 @@ use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\Service;
 use App\Services\SlotService;
+use App\Support\PhoneHash;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
 {
     private const MAX_PENDING = 3;
 
+    /** صفحة الحجز: متاحة للكل (زائر أو مريض مسجّل) */
     public function create(Request $request)
     {
         return view('booking', [
-            'user' => $request->user(),
+            'user' => Auth::guard('web')->user(),
             'doctors' => Doctor::where('is_active', true)->get(),
             'services' => Service::where('is_active', true)->get(),
             'selectedDoctor' => $request->integer('doctor'),
@@ -54,7 +58,7 @@ class BookingController extends Controller
             'date' => 'required|date_format:Y-m-d',
             'time' => 'required|date_format:H:i',
             'patient_name' => 'required|string|min:3|max:100',
-            'patient_phone' => ['required', 'regex:/^(\+?20|0)?1[0125][0-9]{8}$/'],
+            'patient_phone' => ['required', 'regex:'.RegisterController::PHONE_REGEX],
             'notes' => 'nullable|string|max:500',
         ], [
             'patient_phone.regex' => 'اكتب رقم موبايل مصري صحيح (مثال: 01012345678)',
@@ -63,18 +67,22 @@ class BookingController extends Controller
         ]);
 
         $doctor = Doctor::where('is_active', true)->findOrFail($data['doctor_id']);
-        $user = $request->user();
+        $user = Auth::guard('web')->user();
+        $phone = RegisterController::normalizePhone($data['patient_phone']);
 
-        // حماية من الحجز الوهمي: حد أقصى 3 حجوزات قيد الانتظار للمريض الواحد
-        $pending = $user->appointments()->where('status', Appointment::PENDING)
-            ->whereDate('date', '>=', Carbon::today())->count();
-        if ($pending >= self::MAX_PENDING) {
+        // حماية من الحجز الوهمي: حد أقصى 3 حجوزات قيد الانتظار
+        // (للمريض بحسابه، وللزائر برقم موبايله)
+        $pendingQuery = Appointment::where('status', Appointment::PENDING)->whereDate('date', '>=', Carbon::today());
+        $user
+            ? $pendingQuery->where('user_id', $user->id)
+            : $pendingQuery->where('patient_phone_hmac', PhoneHash::hash($phone));
+        if ($pendingQuery->count() >= self::MAX_PENDING) {
             throw ValidationException::withMessages([
-                'time' => 'عندك '.self::MAX_PENDING.' حجوزات لسه قيد الانتظار. استنى العيادة تأكدهم أو الغي واحد.',
+                'time' => 'عندك '.self::MAX_PENDING.' حجوزات لسه قيد الانتظار. استنى العيادة تأكدهم أو تواصل معاهم.',
             ]);
         }
 
-        $appointment = DB::transaction(function () use ($data, $doctor, $slots, $user) {
+        $appointment = DB::transaction(function () use ($data, $doctor, $slots, $user, $phone) {
             if (! $slots->isAvailable($doctor, $data['date'], $data['time'])) {
                 throw ValidationException::withMessages([
                     'time' => 'الميعاد ده اتحجز أو مش متاح، اختار ميعاد تاني.',
@@ -86,11 +94,11 @@ class BookingController extends Controller
             try {
                 return Appointment::create([
                     'code' => Appointment::makeCode(),
-                    'user_id' => $user->id,
+                    'user_id' => $user?->id, // زائر = بدون حساب
                     'doctor_id' => $doctor->id,
                     'service_id' => $data['service_id'] ?? null,
                     'patient_name' => $data['patient_name'],
-                    'patient_phone' => RegisterController::normalizePhone($data['patient_phone']),
+                    'patient_phone' => $phone,
                     'notes' => $data['notes'] ?? null,
                     'date' => $data['date'],
                     'start_time' => $start->format('H:i:s'),
@@ -106,23 +114,52 @@ class BookingController extends Controller
             }
         });
 
-        return redirect()->route('booking.show', $appointment->code);
+        DB::table('appointment_status_logs')->insert([
+            'appointment_id' => $appointment->id, 'from_status' => null, 'to_status' => Appointment::PENDING,
+            'actor_type' => $user ? 'patient' : 'guest', 'actor_id' => $user?->id, 'created_at' => now(),
+        ]);
+
+        // مريض مسجّل يشوف حجزه من حسابه، والزائر ياخد صفحة تأكيد برابط موقّع (صلاحيته 48 ساعة)
+        if ($user) {
+            return redirect()->route('booking.show', $appointment->code);
+        }
+
+        return redirect()->to(URL::temporarySignedRoute('booking.thanks', now()->addHours(48), ['code' => $appointment->code]));
     }
 
+    /** صفحة حجز المريض المسجّل: يشوف حجوزاته هو بس */
     public function show(Request $request, string $code)
     {
-        // المريض يشوف حجزه هو بس
         $appointment = Appointment::with(['doctor', 'service'])
-            ->where('user_id', $request->user()->id)
+            ->where('user_id', Auth::guard('web')->id())
             ->where('code', strtoupper($code))->firstOrFail();
-
-        $text = "السلام عليكم، أنا {$appointment->patient_name}. حجزت ميعاد رقم {$appointment->code} "
-            ."مع {$appointment->doctor->name} يوم {$appointment->date_label} الساعة {$appointment->time_label}. "
-            .'عايز أسأل عن الحجز.';
 
         return view('confirmation', [
             'appointment' => $appointment,
-            'whatsappUrl' => 'https://wa.me/'.config('clinic.whatsapp').'?text='.rawurlencode($text),
+            'whatsappUrl' => $this->whatsappUrl($appointment),
+            'isGuest' => false,
         ]);
+    }
+
+    /** صفحة تأكيد الزائر: برابط موقّع (middleware signed) عشان محدش يخمّن أكواد الحجوزات */
+    public function thanks(string $code)
+    {
+        $appointment = Appointment::with(['doctor', 'service'])
+            ->where('code', strtoupper($code))->firstOrFail();
+
+        return view('confirmation', [
+            'appointment' => $appointment,
+            'whatsappUrl' => $this->whatsappUrl($appointment),
+            'isGuest' => true,
+        ]);
+    }
+
+    private function whatsappUrl(Appointment $appointment): string
+    {
+        $text = "السلام عليكم، أنا {$appointment->patient_name}. حجزت ميعاد رقم {$appointment->code} "
+            ."مع {$appointment->doctor->name} يوم {$appointment->date_label} الساعة {$appointment->time_label}. "
+            .'عايز أأكد الحجز.';
+
+        return 'https://wa.me/'.config('clinic.whatsapp').'?text='.rawurlencode($text);
     }
 }

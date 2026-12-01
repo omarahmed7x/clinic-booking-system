@@ -22,6 +22,7 @@ class DoctorController extends Controller
     public function store(Request $request)
     {
         $doctor = Doctor::create($this->validated($request));
+        \App\Support\Audit::log('doctor.created', $doctor);
         $this->saveHours($doctor, $request);
 
         return redirect()->route('admin.doctors.index')->with('ok', 'تمت إضافة الدكتور');
@@ -44,6 +45,7 @@ class DoctorController extends Controller
     public function update(Request $request, Doctor $doctor)
     {
         $doctor->update($this->validated($request));
+        \App\Support\Audit::log('doctor.updated', $doctor);
         $this->saveHours($doctor, $request);
 
         return redirect()->route('admin.doctors.index')->with('ok', 'تم حفظ التعديلات');
@@ -51,6 +53,7 @@ class DoctorController extends Controller
 
     public function destroy(Doctor $doctor)
     {
+        \App\Support\Audit::log('doctor.deleted', $doctor);
         $doctor->delete();
 
         return back()->with('ok', 'تم حذف الدكتور');

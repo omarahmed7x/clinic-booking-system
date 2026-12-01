@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-// مهم: عمود role مش في Fillable عمدًا، عشان محدش يقدر يكبّر صلاحياته من فورم التسجيل.
-#[Fillable(['name', 'email', 'password', 'phone'])]
+// مهم: عمود role مش في Fillable عمدًا، عشان محدش يقدر يكبّر صلاحياته من أي فورم.
+#[Fillable(['name', 'email', 'username', 'password', 'phone'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -37,6 +37,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            // موبايل المستخدم متشفّر في قاعدة البيانات
+            'phone' => 'encrypted',
         ];
     }
 

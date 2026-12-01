@@ -1,79 +1,151 @@
 @extends('layouts.app')
+@section('title', config('clinic.name').' - احجز ميعادك أونلاين')
 
 @section('content')
-{{-- Hero --}}
-<section class="relative overflow-hidden bg-gradient-to-bl from-brand-600 via-brand-700 to-brand-900 text-white">
-    <div class="absolute -top-24 -start-24 h-72 w-72 rounded-full bg-white/10 blur-2xl"></div>
-    <div class="absolute -bottom-24 -end-24 h-80 w-80 rounded-full bg-brand-500/30 blur-3xl"></div>
-    <div class="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-20 md:grid-cols-2 md:py-28">
+
+{{-- ===== Hero ===== --}}
+<section class="bg-hero-grid relative overflow-hidden text-white">
+    <div class="pointer-events-none absolute inset-0 opacity-[0.07]" style="background-image: linear-gradient(rgb(255 255 255 / .6) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .6) 1px, transparent 1px); background-size: 44px 44px;"></div>
+    <div class="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:py-20 lg:grid-cols-2 lg:py-24">
         <div>
-            <span class="badge bg-white/15 text-white">حجز أونلاين في أقل من دقيقة</span>
-            <h1 class="mt-5 text-4xl font-extrabold leading-tight md:text-5xl">صحتك تستاهل<br>أحسن رعاية</h1>
-            <p class="mt-5 max-w-md text-lg leading-8 text-brand-100">{{ config('clinic.tagline') }}. اختار دكتورك واليوم والميعاد المناسب، وهيوصلك إشعار أول ما العيادة تأكد حجزك.</p>
-            <div class="mt-8 flex flex-wrap gap-3">
-                <a href="{{ route('booking.create') }}" class="btn btn-light">احجز ميعادك الآن</a>
-                <a href="#doctors" class="btn border border-white/40 text-white hover:bg-white/10">تعرّف على الأطباء</a>
+            <span class="badge bg-white/10 text-brand-100 ring-1 ring-white/20">
+                <x-icon name="shield" class="h-4 w-4" /> حجز أونلاين آمن وسريع
+            </span>
+            <h1 class="mt-5 text-4xl font-black leading-[1.25] sm:text-5xl">
+                صحتك تستاهل<br><span class="bg-gradient-to-l from-cyan-300 to-brand-300 bg-clip-text text-transparent">أفضل رعاية طبية</span>
+            </h1>
+            <p class="mt-5 max-w-lg text-base leading-8 text-slate-300">
+                احجز ميعادك مع نخبة من الأطباء المتخصصين في أقل من دقيقة، بدون مكالمات ولا انتظار. العيادة بتأكد حجزك وبتوصلك التفاصيل أول بأول.
+            </p>
+            <div class="mt-8 flex flex-wrap items-center gap-3">
+                <a href="{{ route('booking.create') }}" class="btn btn-light btn-lg">
+                    <x-icon name="calendar-check" class="h-5 w-5" /> احجز ميعادك دلوقتي
+                </a>
+                <a href="#services" class="btn btn-lg border border-white/25 text-white hover:bg-white/10">استكشف خدماتنا</a>
+            </div>
+            <div class="mt-10 flex flex-wrap gap-x-8 gap-y-4 text-sm font-semibold text-slate-300">
+                <span class="flex items-center gap-2"><x-icon name="check-circle" class="h-5 w-5 text-emerald-400" /> بدون تسجيل — احجز كزائر</span>
+                <span class="flex items-center gap-2"><x-icon name="whatsapp" class="h-5 w-5 text-emerald-400" /> تأكيد عبر واتساب</span>
+                <span class="flex items-center gap-2"><x-icon name="bell" class="h-5 w-5 text-emerald-400" /> إشعارات بحالة حجزك</span>
             </div>
         </div>
-        <div class="grid grid-cols-2 gap-4">
-            @foreach ([['+15', 'سنة خبرة'], [$doctors->count().'', 'أطباء متخصصين'], ['+10,000', 'مريض بيثق فينا'], ['4.9★', 'تقييم المرضى']] as [$n, $l])
-                <div class="rounded-2xl bg-white/10 p-6 text-center ring-1 ring-white/20 backdrop-blur">
-                    <div class="text-3xl font-extrabold">{{ $n }}</div>
-                    <div class="mt-1 text-sm text-brand-100">{{ $l }}</div>
+
+        <div class="relative mx-auto w-full max-w-md">
+            <div class="rounded-3xl bg-white/10 p-6 ring-1 ring-white/15 backdrop-blur-md sm:p-8">
+                <div class="flex items-center gap-3">
+                    <span class="grid h-12 w-12 place-items-center rounded-2xl bg-white text-brand-700"><x-icon name="stethoscope" class="h-6 w-6" /></span>
+                    <div>
+                        <div class="font-extrabold">{{ config('clinic.name') }}</div>
+                        <div class="text-xs text-slate-300">{{ config('clinic.hours_text') }}</div>
+                    </div>
+                </div>
+                <div class="mt-6 space-y-3">
+                    <div class="flex items-center gap-3 rounded-2xl bg-white/95 p-3.5 text-slate-800">
+                        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600"><x-icon name="calendar" class="h-5 w-5" /></span>
+                        <div class="text-sm"><b>1.</b> اختار الدكتور والميعاد المناسب</div>
+                    </div>
+                    <div class="flex items-center gap-3 rounded-2xl bg-white/95 p-3.5 text-slate-800">
+                        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600"><x-icon name="user" class="h-5 w-5" /></span>
+                        <div class="text-sm"><b>2.</b> اكتب اسمك ورقم موبايلك</div>
+                    </div>
+                    <div class="flex items-center gap-3 rounded-2xl bg-white/95 p-3.5 text-slate-800">
+                        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600"><x-icon name="check-circle" class="h-5 w-5" /></span>
+                        <div class="text-sm"><b>3.</b> استنى تأكيد العيادة وتعالى في ميعادك</div>
+                    </div>
+                </div>
+                <div class="mt-6 flex items-center justify-between rounded-2xl bg-navy-950/60 px-4 py-3 text-xs ring-1 ring-white/10">
+                    <span class="flex items-center gap-1.5"><x-icon name="clock" class="h-4 w-4 text-cyan-300" /> الحجز ياخد أقل من دقيقة</span>
+                    <span class="font-extrabold text-cyan-300">{{ $doctors->count() }}+ أطباء</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{{-- ===== خدماتنا ===== --}}
+<section id="services" class="mx-auto max-w-7xl scroll-mt-24 px-4 py-16 sm:py-20">
+    <div class="mb-10 text-center">
+        <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">خدماتنا</span>
+        <h2 class="mt-3 text-3xl font-black text-slate-900">كل اللي تحتاجه في مكان واحد</h2>
+        <p class="mt-2 text-slate-500">خدمات طبية متكاملة بأحدث الأجهزة وأعلى معايير التعقيم</p>
+    </div>
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        @foreach ($services as $service)
+            <div class="card card-hover">
+                <div class="flex items-start justify-between">
+                    <span class="grid h-13 w-13 place-items-center rounded-2xl bg-gradient-to-br from-brand-50 to-cyan-50 text-brand-600 ring-1 ring-brand-100" style="height:3.25rem;width:3.25rem">
+                        <x-icon :name="$service->icon" class="h-6.5 w-6.5" />
+                    </span>
+                    @if ($service->price > 0)
+                        <span class="badge bg-slate-100 text-slate-600">{{ $service->price }} جنيه</span>
+                    @else
+                        <span class="badge bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100">حسب الكشف</span>
+                    @endif
+                </div>
+                <h3 class="mt-4 text-lg font-extrabold text-slate-900">{{ $service->name }}</h3>
+                <p class="mt-1.5 text-sm leading-7 text-slate-500">{{ $service->description }}</p>
+            </div>
+        @endforeach
+    </div>
+</section>
+
+{{-- ===== أطباؤنا ===== --}}
+<section id="doctors" class="scroll-mt-24 border-y border-slate-200/70 bg-white py-16 sm:py-20">
+    <div class="mx-auto max-w-7xl px-4">
+        <div class="mb-10 text-center">
+            <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">أطباؤنا</span>
+            <h2 class="mt-3 text-3xl font-black text-slate-900">نخبة من الأطباء المتخصصين</h2>
+            <p class="mt-2 text-slate-500">اختار الدكتور المناسب واحجز ميعادك معاه مباشرة</p>
+        </div>
+        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            @foreach ($doctors as $doctor)
+                <div class="card card-hover flex flex-col">
+                    <div class="flex items-center gap-4">
+                        <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-xl font-black text-white shadow-lg" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</span>
+                        <div>
+                            <h3 class="font-extrabold text-slate-900">{{ $doctor->name }}</h3>
+                            <p class="text-xs font-semibold text-brand-600">{{ $doctor->specialty }}</p>
+                        </div>
+                    </div>
+                    <p class="mt-4 flex-1 text-sm leading-7 text-slate-500">{{ $doctor->bio }}</p>
+                    <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
+                        <span class="text-sm font-extrabold text-slate-700">{{ $doctor->fee }} جنيه <span class="text-xs font-semibold text-slate-400">/ كشف</span></span>
+                        <a href="{{ route('booking.create', ['doctor' => $doctor->id]) }}" class="btn btn-primary btn-sm">احجز معاه</a>
+                    </div>
                 </div>
             @endforeach
         </div>
     </div>
 </section>
 
-{{-- Doctors --}}
-<section id="doctors" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-20">
-    <h2 class="text-3xl font-extrabold text-slate-900">أطباؤنا</h2>
-    <p class="mt-2 text-slate-500">نخبة من الأطباء الاستشاريين والأخصائيين</p>
-    <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        @foreach ($doctors as $doctor)
-            <div class="card flex flex-col transition hover:-translate-y-1 hover:shadow-lg">
-                <div class="flex items-center gap-4">
-                    <div class="grid h-16 w-16 shrink-0 place-items-center rounded-2xl text-2xl font-extrabold text-white" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</div>
-                    <div>
-                        <h3 class="text-lg font-extrabold">{{ $doctor->name }}</h3>
-                        <div class="text-sm font-semibold text-brand-700">{{ $doctor->specialty }}</div>
-                    </div>
-                </div>
-                <p class="mt-4 flex-1 text-sm leading-7 text-slate-600">{{ $doctor->bio }}</p>
-                <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-                    <div class="text-sm text-slate-500">سعر الكشف <b class="text-slate-900">{{ $doctor->fee }} جنيه</b></div>
-                    <a href="{{ route('booking.create', ['doctor' => $doctor->id]) }}" class="btn btn-primary btn-sm">احجز</a>
-                </div>
+{{-- ===== إزاي تحجز ===== --}}
+<section class="mx-auto max-w-7xl px-4 py-16 sm:py-20">
+    <div class="mb-10 text-center">
+        <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">إزاي تحجز؟</span>
+        <h2 class="mt-3 text-3xl font-black text-slate-900">٣ خطوات وميعادك محجوز</h2>
+    </div>
+    <div class="grid gap-5 sm:grid-cols-3">
+        @foreach ([
+            ['calendar', 'اختار الدكتور والميعاد', 'شوف المواعيد المتاحة لكل دكتور واختار اللي يناسبك.'],
+            ['user', 'اكتب بياناتك', 'اسمك ورقم موبايلك بس. تقدر تحجز كزائر أو بحساب مجاني.'],
+            ['whatsapp', 'استلم التأكيد', 'العيادة بتراجع حجزك وبتأكده، وتقدر تكمل معاهم واتساب.'],
+        ] as $i => [$icon, $title, $desc])
+            <div class="card relative overflow-hidden">
+                <span class="absolute -top-3 left-4 text-7xl font-black text-slate-100">{{ $i + 1 }}</span>
+                <span class="relative grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/25"><x-icon :name="$icon" class="h-6 w-6" /></span>
+                <h3 class="relative mt-4 font-extrabold text-slate-900">{{ $title }}</h3>
+                <p class="relative mt-1.5 text-sm leading-7 text-slate-500">{{ $desc }}</p>
             </div>
         @endforeach
     </div>
-</section>
 
-{{-- Services --}}
-<section id="services" class="mx-auto max-w-6xl scroll-mt-20 px-4 pt-20">
-    <h2 class="text-3xl font-extrabold text-slate-900">خدماتنا</h2>
-    <p class="mt-2 text-slate-500">كل اللي محتاجه في مكان واحد</p>
-    <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        @foreach ($services as $service)
-            <div class="card">
-                <div class="grid h-12 w-12 place-items-center rounded-xl bg-brand-50 text-2xl">{{ $service->icon }}</div>
-                <h3 class="mt-4 text-lg font-extrabold">{{ $service->name }}</h3>
-                <p class="mt-2 text-sm leading-7 text-slate-600">{{ $service->description }}</p>
-                <div class="mt-3 text-sm font-bold text-brand-700">{{ $service->price > 0 ? $service->price.' جنيه' : 'حسب الدكتور' }}</div>
-            </div>
-        @endforeach
-    </div>
-</section>
-
-{{-- CTA --}}
-<section class="mx-auto mt-20 max-w-6xl px-4">
-    <div class="flex flex-col items-center justify-between gap-6 rounded-3xl bg-brand-600 p-10 text-center text-white md:flex-row md:text-start">
+    <div class="bg-hero-grid mt-14 flex flex-col items-center justify-between gap-6 rounded-3xl px-8 py-10 text-white sm:flex-row">
         <div>
-            <h2 class="text-2xl font-extrabold">جاهز تحجز كشفك؟</h2>
-            <p class="mt-1 text-brand-100">اختار الدكتور والميعاد وخلّص في دقيقة.</p>
+            <h3 class="text-2xl font-black">جاهز تحجز ميعادك؟</h3>
+            <p class="mt-1 text-sm text-slate-300">المواعيد المتاحة بتتحدث لحظيًا — احجز قبل ما اليوم يتملى.</p>
         </div>
-        <a href="{{ route('booking.create') }}" class="btn btn-light">احجز دلوقتي</a>
+        <a href="{{ route('booking.create') }}" class="btn btn-light btn-lg shrink-0">احجز دلوقتي</a>
     </div>
 </section>
+
 @endsection

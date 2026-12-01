@@ -13,13 +13,20 @@ class AppointmentStatusChanged extends Notification
 
     public function via($notifiable): array
     {
-        // database الأول: لو الإيميل فشل، الإشعار جوا الموقع يفضل موجود
-        return ['database', 'mail'];
+        // الإشعار جوا الموقع دايمًا. الإيميل بس لو السيرفر متظبط على إرسال حقيقي
+        // (لو MAIL_MAILER=log أو array مفيش إيميل بيتبعت فعلًا، فمبنبعتش).
+        $realMail = ! in_array(config('mail.default'), ['log', 'array', null, ''], true) && filled($notifiable->email);
+
+        return $realMail ? ['database', 'mail'] : ['database'];
     }
 
     private function title(): string
     {
-        return $this->status === Appointment::CONFIRMED ? 'تم تأكيد حجزك ✅' : 'تم إلغاء حجزك';
+        return match ($this->status) {
+            Appointment::CONFIRMED => 'تم تأكيد حجزك',
+            Appointment::REJECTED => 'تعذّر قبول حجزك',
+            default => 'تم إلغاء حجزك',
+        };
     }
 
     private function body(): string
@@ -29,7 +36,9 @@ class AppointmentStatusChanged extends Notification
 
         return $this->status === Appointment::CONFIRMED
             ? "{$base} اتأكد. ننتظرك في العيادة."
-            : "{$base} اتلغى من العيادة. تقدر تحجز ميعاد تاني من الموقع.";
+            : ($this->status === Appointment::REJECTED
+                ? "{$base} مقدرناش نقبله. تقدر تحجز ميعاد تاني من الموقع."
+                : "{$base} اتلغى من العيادة. تقدر تحجز ميعاد تاني من الموقع.");
     }
 
     public function toDatabase($notifiable): array

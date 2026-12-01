@@ -2,39 +2,90 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex,nofollow">
     <title>@yield('title', 'لوحة التحكم') - {{ config('clinic.name') }}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen font-sans">
-    <div class="md:flex">
-        <aside class="bg-brand-900 text-brand-100 md:min-h-screen md:w-64 md:shrink-0">
-            <div class="flex items-center justify-between gap-2 p-5 pb-3">
-                <div class="text-xl font-extrabold text-white">✚ {{ config('clinic.name') }}</div>
-                <span class="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-bold text-white">{{ auth()->user()->role_label }}</span>
+<body class="overflow-x-hidden bg-slate-100">
+@php $me = auth('staff')->user(); @endphp
+
+<div class="flex min-h-screen">
+    {{-- السايدبار --}}
+    <aside id="sidebar" class="fixed inset-y-0 right-0 z-50 flex w-64 translate-x-full flex-col bg-gradient-to-b from-navy-900 to-navy-950 text-white transition-transform duration-300 lg:static lg:translate-x-0">
+        <div class="flex h-16 items-center gap-2.5 border-b border-white/10 px-5">
+            <span class="grid h-9 w-9 place-items-center rounded-xl bg-white/10 ring-1 ring-white/15"><x-icon name="building" class="h-5 w-5 text-cyan-300" /></span>
+            <div class="leading-tight">
+                <div class="text-sm font-extrabold">{{ config('clinic.name') }}</div>
+                <div class="text-[10px] font-semibold text-slate-400">لوحة إدارة العيادة</div>
             </div>
-            <nav class="flex gap-1 overflow-x-auto px-3 pb-3 md:block md:space-y-1">
-                @php($items = [['admin.dashboard', 'الحجوزات', '📅']])
-                @if (auth()->user()->isOwner())
-                    @php($items = array_merge($items, [['admin.doctors.index', 'الأطباء', '👨‍⚕️'], ['admin.services.index', 'الخدمات', '🩺'], ['admin.users.index', 'الحسابات', '👥']]))
-                @endif
-                @foreach ($items as [$r, $label, $i])
-                    <a href="{{ route($r) }}" class="flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-2.5 font-semibold transition hover:bg-white/10 {{ request()->routeIs(str_replace('.index', '.*', $r)) ? 'bg-white/15 text-white' : '' }}">{{ $i }} {{ $label }}</a>
-                @endforeach
-                <a href="{{ route('admin.password') }}" class="flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-2.5 font-semibold hover:bg-white/10 {{ request()->routeIs('admin.password') ? 'bg-white/15 text-white' : '' }}">🔑 كلمة السر</a>
-                <a href="{{ route('home') }}" target="_blank" class="flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-2.5 font-semibold hover:bg-white/10">🌐 الموقع</a>
-                <form method="POST" action="{{ route('admin.logout') }}">@csrf
-                    <button class="flex w-full cursor-pointer items-center gap-3 whitespace-nowrap rounded-xl px-4 py-2.5 font-semibold hover:bg-white/10">🚪 خروج</button>
+        </div>
+
+        <nav class="flex-1 space-y-1 overflow-y-auto p-3">
+            <a href="{{ route('admin.dashboard') }}" class="side-link {{ request()->routeIs('admin.dashboard') ? 'side-link-active' : '' }}">
+                <x-icon name="grid" class="h-5 w-5" /> الحجوزات
+            </a>
+            @if ($me->isOwner())
+                <a href="{{ route('admin.doctors.index') }}" class="side-link {{ request()->routeIs('admin.doctors.*') ? 'side-link-active' : '' }}">
+                    <x-icon name="stethoscope" class="h-5 w-5" /> الأطباء
+                </a>
+                <a href="{{ route('admin.services.index') }}" class="side-link {{ request()->routeIs('admin.services.*') ? 'side-link-active' : '' }}">
+                    <x-icon name="sparkles" class="h-5 w-5" /> الخدمات
+                </a>
+                <a href="{{ route('admin.staff.index') }}" class="side-link {{ request()->routeIs('admin.staff.*') ? 'side-link-active' : '' }}">
+                    <x-icon name="users" class="h-5 w-5" /> الموظفون
+                </a>
+                <a href="{{ route('admin.activity') }}" class="side-link {{ request()->routeIs('admin.activity') ? 'side-link-active' : '' }}">
+                    <x-icon name="clipboard-check" class="h-5 w-5" /> سجل النشاط
+                </a>
+            @endif
+            <a href="{{ route('admin.password') }}" class="side-link {{ request()->routeIs('admin.password') ? 'side-link-active' : '' }}">
+                <x-icon name="key" class="h-5 w-5" /> تغيير كلمة السر
+            </a>
+        </nav>
+
+        <div class="border-t border-white/10 p-4">
+            <div class="flex items-center gap-3">
+                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-cyan-500 text-sm font-black">{{ mb_substr($me->name, 0, 1) }}</span>
+                <div class="min-w-0 flex-1 leading-tight">
+                    <div class="truncate text-sm font-extrabold">{{ $me->name }}</div>
+                    <div class="text-[11px] font-semibold text-slate-400">{{ $me->role_label }}</div>
+                </div>
+                <form method="POST" action="{{ route('admin.logout') }}">
+                    @csrf
+                    <button class="grid h-9 w-9 place-items-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-white" title="تسجيل الخروج">
+                        <x-icon name="logout" class="h-5 w-5" />
+                    </button>
                 </form>
-            </nav>
-        </aside>
-        <main class="min-w-0 flex-1 p-4 md:p-8">
+            </div>
+        </div>
+    </aside>
+    <div id="sidebarOverlay" class="fixed inset-0 z-40 hidden bg-navy-950/60 backdrop-blur-sm lg:hidden"></div>
+
+    {{-- المحتوى --}}
+    <div class="flex min-w-0 flex-1 flex-col">
+        <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/85 px-4 backdrop-blur-lg sm:px-6">
+            <button id="sidebarToggle" class="icon-btn lg:hidden"><x-icon name="menu" class="h-6 w-6" /></button>
+            <h1 class="text-lg font-black text-slate-900">@yield('title', 'لوحة التحكم')</h1>
+            <div class="ms-auto flex items-center gap-2">
+                <a href="{{ route('home') }}" target="_blank" class="btn btn-ghost btn-sm hidden sm:inline-flex"><x-icon name="home" class="h-4 w-4" /> الموقع</a>
+                <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">{{ $me->role_label }}</span>
+            </div>
+        </header>
+
+        <main class="flex-1 p-4 sm:p-6">
             @include('partials.flash')
             @yield('content')
         </main>
     </div>
+</div>
+
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
+    const sb = document.getElementById('sidebar');
+    const ov = document.getElementById('sidebarOverlay');
+    const toggle = () => { sb.classList.toggle('translate-x-full'); ov.classList.toggle('hidden'); };
+    document.getElementById('sidebarToggle')?.addEventListener('click', toggle);
+    ov?.addEventListener('click', toggle);
+</script>
 </body>
 </html>

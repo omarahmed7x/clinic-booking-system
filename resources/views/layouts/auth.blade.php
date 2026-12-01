@@ -2,27 +2,48 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title') - {{ config('clinic.name') }}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@yield('title', 'تسجيل الدخول') - {{ config('clinic.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="grid min-h-screen place-items-center bg-gradient-to-bl from-brand-600 to-brand-900 p-4 font-sans">
-    <div class="w-full max-w-md">
-        <a href="{{ route('home') }}" class="mb-5 flex items-center justify-center gap-2 text-xl font-extrabold text-white">
-            <span class="grid h-10 w-10 place-items-center rounded-xl bg-white/15">✚</span> {{ config('clinic.name') }}
-        </a>
-        <div class="card space-y-5 p-6 sm:p-8">
-            <div class="text-center">
-                <h1 class="text-xl font-extrabold">@yield('heading')</h1>
-                @hasSection('sub')<p class="mt-1 text-sm text-slate-500">@yield('sub')</p>@endif
+<body class="min-h-screen bg-slate-50">
+    <div class="grid min-h-screen lg:grid-cols-2">
+        {{-- فورم --}}
+        <div class="flex items-center justify-center px-4 py-12">
+            <div class="w-full max-w-md">
+                <a href="{{ route('home') }}" class="mb-8 flex items-center gap-2.5">
+                    <span class="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/30">
+                        <x-icon name="building" class="h-5.5 w-5.5" />
+                    </span>
+                    <span class="text-lg font-extrabold text-slate-900">{{ config('clinic.name') }}</span>
+                </a>
+                @include('partials.flash')
+                @yield('form')
             </div>
-            @include('partials.flash')
-            @yield('content')
         </div>
-        @yield('below')
+
+        {{-- بانل جانبي --}}
+        <div class="bg-hero-grid relative hidden items-center justify-center overflow-hidden p-12 text-white lg:flex">
+            <div class="pointer-events-none absolute inset-0 opacity-[0.07]" style="background-image: linear-gradient(rgb(255 255 255 / .6) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .6) 1px, transparent 1px); background-size: 44px 44px;"></div>
+            <div class="relative max-w-md">
+                <span class="grid h-14 w-14 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/20"><x-icon name="heart" class="h-7 w-7 text-cyan-300" /></span>
+                <h2 class="mt-6 text-3xl font-black leading-snug">رعايتك الصحية تبدأ بخطوة</h2>
+                <p class="mt-3 leading-8 text-slate-300">حسابك المجاني يخليك تحجز وتتابع وتستلم إشعارات بكل جديد عن مواعيدك.</p>
+                <ul class="mt-8 space-y-4 text-sm font-semibold">
+                    @foreach ([
+                        ['calendar-check', 'احجز وتابع حالة حجوزاتك لحظة بلحظة'],
+                        ['history', 'سجل كامل بكشوفاتك وزياراتك'],
+                        ['bell', 'إشعار فوري لما العيادة تأكد أو تعتذر'],
+                        ['shield', 'بياناتك مشفّرة ومحمية بالكامل'],
+                    ] as [$icon, $text])
+                        <li class="flex items-center gap-3">
+                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 ring-1 ring-white/15"><x-icon :name="$icon" class="h-4.5 w-4.5 text-cyan-300" /></span>
+                            {{ $text }}
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        </div>
     </div>
 </body>
 </html>

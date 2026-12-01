@@ -38,7 +38,7 @@ class RegisterController extends Controller
             'password' => $data['password'],
         ], User::PATIENT);
 
-        Auth::login($user);
+        Auth::guard('web')->login($user);
         $request->session()->regenerate();
 
         return redirect()->intended(route('account.index'))->with('ok', 'أهلًا بيك! تم إنشاء حسابك.');

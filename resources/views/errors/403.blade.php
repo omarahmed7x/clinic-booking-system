@@ -1,7 +1,5 @@
-@extends('layouts.auth')
-@section('title', 'ممنوع')
-@section('heading', '403 - ممنوع')
-@section('content')
-<p class="text-center text-slate-600">مفيش عندك صلاحية تفتح الصفحة دي.</p>
-<a href="{{ url('/') }}" class="btn btn-primary w-full">الرجوع للرئيسية</a>
-@endsection
+@extends('layouts.error')
+@section('code', '403')
+@section('icon', 'lock')
+@section('title', 'مش مسموحلك')
+@section('message', 'مفيش عندك صلاحية تفتح الصفحة دي.')

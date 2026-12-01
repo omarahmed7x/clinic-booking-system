@@ -63,7 +63,7 @@ class AccountController extends Controller
             return back()->with('info', 'الحجز ده مينفعش يتلغى.');
         }
 
-        $appointment->update(['status' => Appointment::CANCELLED, 'slot_key' => null, 'cancelled_by' => 'patient']);
+        $appointment->transitionTo(Appointment::CANCELLED, 'patient', $request->user()->id, 'patient');
 
         return back()->with('ok', 'تم إلغاء الحجز.');
     }
