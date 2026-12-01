@@ -24,7 +24,9 @@ class RegisterController extends Controller
             'email' => 'required|email:rfc|max:150|unique:users,email',
             'phone' => ['required', 'regex:'.self::PHONE_REGEX],
             'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+            'privacy' => ['accepted'],
         ], [
+            'privacy.accepted' => 'لازم توافق على سياسة الخصوصية والشروط قبل إنشاء الحساب.',
             'email.unique' => 'الإيميل ده مسجّل قبل كده. جرّب تسجّل دخول.',
             'phone.regex' => 'اكتب رقم موبايل مصري صحيح (مثال: 01012345678)',
             'password.confirmed' => 'كلمتين السر مش متطابقين',
@@ -38,6 +40,7 @@ class RegisterController extends Controller
             'password' => $data['password'],
         ], User::PATIENT);
 
+        $user->forceFill(['privacy_consented_at' => now()])->save();
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
 

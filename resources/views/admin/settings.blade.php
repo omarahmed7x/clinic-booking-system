@@ -69,6 +69,61 @@
     {{-- v7: طرق الدفع متعطّلة مؤقتًا بطلب العيادة — الدفع كاش عند الزيارة.
          الكود والإعدادات محفوظين للمستقبل (بوابات Paymob/Fawry لما تتوصل فعليًا). --}}
 
+    <div class="card max-w-3xl">
+        <h2 class="mb-3 flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="shield" class="h-5 w-5 text-brand-600" /> الخصوصية والصلاحيات</h2>
+        <label class="flex cursor-pointer items-center gap-3">
+            <input type="checkbox" name="owner_can_view_prescriptions" value="1" class="peer sr-only" @checked($s('owner_can_view_prescriptions', '0') === '1')>
+            <span class="switch-track"></span>
+            <span class="text-sm font-bold">صاحب العيادة يقدر يشوف محتوى الروشتات (عرض فقط)</span>
+        </label>
+        <p class="mt-1.5 text-xs text-slate-500">الافتراضي مقفول: الروشتة بيانات صحية حساسة، ميكتبها ويشوفها الدكتور المعالج بس (والمريض نفسه).</p>
+    </div>
+
+    <div class="card max-w-3xl space-y-4">
+        <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="bell" class="h-5 w-5 text-brand-600" /> الرسائل والتذكيرات (OTP)</h2>
+        <label class="flex cursor-pointer items-center gap-3">
+            <input type="checkbox" name="booking_otp_enabled" value="1" class="peer sr-only" @checked($s('booking_otp_enabled', '0') === '1')>
+            <span class="switch-track"></span>
+            <span class="text-sm font-bold">تأكيد موبايل الزائر بكود (OTP) قبل إتمام الحجز</span>
+        </label>
+        <p class="text-xs text-amber-700 dark:text-amber-400"><b>تنبيه مهم:</b> مفيش مزوّد رسائل حقيقي متوصل دلوقتي — الدرايفر الحالي ({{ \App\Contracts\MessageProvider::class ? app(\App\Contracts\MessageProvider::class)->driver() : 'log' }}) بيسجّل الرسائل في ملف اللوج بس ومابعتش SMS ولا واتساب. فعّل OTP بس بعد ما يتبرمج مزوّد حقيقي (MESSAGE_PROVIDER في .env).</p>
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+                <label class="label">التذكير التلقائي قبل الميعاد بـ (ساعة)</label>
+                <input type="number" min="1" max="168" name="reminder_hours_before" class="input" value="{{ old('reminder_hours_before', $s('reminder_hours_before', 24)) }}" required>
+                <p class="mt-1 text-xs text-slate-500">بيشتغل بالـ scheduler (شوف README قسم التذكيرات) وبنفس قالب التذكير فوق، وبرضه عن طريق مزوّد الرسائل الحالي.</p>
+                @error('reminder_hours_before')<p class="err">{{ $message }}</p>@enderror
+            </div>
+        </div>
+    </div>
+
+    <div class="card max-w-3xl space-y-4">
+        <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="database" class="h-5 w-5 text-brand-600" /> النسخ الاحتياطي التلقائي</h2>
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+                <label class="label">الاحتفاظ بالنسخ لمدة (يوم)</label>
+                <input type="number" min="1" max="365" name="backup_retention_days" class="input" value="{{ old('backup_retention_days', $s('backup_retention_days', 14)) }}" required>
+                <p class="mt-1 text-xs text-slate-500">النسخة اليومية (3:00 ص) بتمسح الأقدم من المدة دي مع الاحتفاظ بآخر 3 نسخ على الأقل.</p>
+                @error('backup_retention_days')<p class="err">{{ $message }}</p>@enderror
+            </div>
+        </div>
+        <label class="flex cursor-pointer items-center gap-3">
+            <input type="checkbox" name="backup_include_uploads" value="1" class="peer sr-only" @checked($s('backup_include_uploads', '0') === '1')>
+            <span class="switch-track"></span>
+            <span class="text-sm font-bold">النسخة المجدولة تضمّن الملفات المرفوعة (zip)</span>
+        </label>
+    </div>
+
+    <div class="card max-w-3xl space-y-3">
+        <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="shield" class="h-5 w-5 text-brand-600" /> سياسة الخصوصية والشروط</h2>
+        <div>
+            <label class="label" for="privacy_policy">نص الصفحة (يظهر في /privacy وعلى الزائر/المريض الموافقة عليه)</label>
+            <textarea id="privacy_policy" name="privacy_policy" rows="6" class="input" placeholder="اكتب سياسة الخصوصية هنا...">{{ old('privacy_policy', $s('privacy_policy')) }}</textarea>
+            <p class="mt-1 text-xs text-slate-500">لو فاضي بيتعرض نص افتراضي عام. الموافقة إجبارية في نموذج الحجز وإنشاء الحساب، ووقت الموافقة بيتخزن.</p>
+            @error('privacy_policy')<p class="err">{{ $message }}</p>@enderror
+        </div>
+    </div>
+
     <div class="flex gap-3">
         <button class="btn btn-primary"><x-icon name="check" class="h-5 w-5" /> حفظ الإعدادات</button>
     </div>

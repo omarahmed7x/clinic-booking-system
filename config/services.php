@@ -34,5 +34,9 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+    // مزوّد الرسائل للـ OTP والتذكيرات: log (الافتراضي — تسجيل بس) لحد ما يتضاف مزوّد حقيقي
+    'messages' => [
+        'driver' => env('MESSAGE_PROVIDER', 'log'),
+    ],
 
 ];

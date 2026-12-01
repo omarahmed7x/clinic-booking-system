@@ -36,9 +36,11 @@
             <a href="{{ route('admin.calendar') }}" class="side-link {{ request()->routeIs('admin.calendar') ? 'side-link-active' : '' }}">
                 <x-icon name="calendar-days" class="h-5 w-5" /> التقويم
             </a>
+            @unless ($me->isDoctor())
             <a href="{{ route('admin.bookings.create') }}" class="side-link {{ request()->routeIs('admin.bookings.*') ? 'side-link-active' : '' }}">
                 <x-icon name="plus" class="h-5 w-5" /> حجز جديد
             </a>
+            @endunless
             <a href="{{ route('admin.waitlist.index') }}" class="side-link {{ request()->routeIs('admin.waitlist.*') ? 'side-link-active' : '' }}">
                 <x-icon name="clock" class="h-5 w-5" /> قائمة الانتظار
             </a>
@@ -63,6 +65,9 @@
                 </a>
             @endif
             @if ($me->isOwner())
+                <a href="{{ route('admin.backups.index') }}" class="side-link {{ request()->routeIs('admin.backups.*') ? 'side-link-active' : '' }}">
+                    <x-icon name="database" class="h-5 w-5" /> النسخ الاحتياطي
+                </a>
                 <a href="{{ route('admin.activity') }}" class="side-link {{ request()->routeIs('admin.activity') ? 'side-link-active' : '' }}">
                     <x-icon name="clipboard-check" class="h-5 w-5" /> سجل النشاط
                 </a>

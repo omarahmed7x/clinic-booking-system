@@ -17,6 +17,7 @@
 
     @forelse ($items as $a)
         <div class="card mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            @php $rx = \App\Models\Prescription::publishedFor($a->id); @endphp
             <div class="flex items-center gap-4">
                 <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-base font-black text-white" style="background: {{ $a->doctor->color }}">{{ $a->doctor->initial }}</span>
                 <div>
@@ -28,7 +29,12 @@
                     </div>
                 </div>
             </div>
-            @include('partials.status-badge', ['status' => $a->status, 'label' => $a->status_label])
+            <div class="flex items-center gap-2">
+                @if ($rx)
+                    <a href="{{ route('account.prescription', $a) }}" class="btn btn-outline btn-sm"><x-icon name="pill" class="h-4 w-4" /> الروشتة</a>
+                @endif
+                @include('partials.status-badge', ['status' => $a->status, 'label' => $a->status_label])
+            </div>
         </div>
     @empty
         <div class="card py-12 text-center">

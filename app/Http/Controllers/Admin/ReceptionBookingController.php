@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\Service;
+use App\Models\WaitlistEntry;
 use App\Services\SlotService;
 use App\Support\Audit;
 use Carbon\Carbon;
@@ -18,10 +19,22 @@ use Illuminate\Validation\ValidationException;
 /** حجز من الاستقبال: الموظف بيحجز للمريض، الحجز بيتأكد على طول */
 class ReceptionBookingController extends Controller
 {
-    public function create()
+    public function create(Request $request)
     {
+        $user = $request->user();
+        // تعبئة مسبقة من قائمة الانتظار (الدكتور يشوف عناصره بس)
+        $waitlist = null;
+        if ($request->filled('waitlist')) {
+            $waitlist = WaitlistEntry::visibleTo($user)->where('status', 'waiting')
+                ->whereKey($request->integer('waitlist'))->first();
+        }
+
         return view('admin.reception-booking', [
-            'doctors' => Doctor::where('is_active', true)->where('accepting_bookings', true)->ordered()->get(['id', 'name', 'fee']),
+            'waitlist' => $waitlist,
+            // الدكتور بيحجز لنفسه بس — الاستقبال والإدارة لأي دكتور
+            'doctors' => Doctor::where('is_active', true)->where('accepting_bookings', true)
+                ->when($user->isDoctor(), fn ($q) => $q->where('user_id', $user->id))
+                ->ordered()->get(['id', 'name', 'fee']),
             'services' => Service::where('is_active', true)->get(['id', 'name']),
         ]);
     }
@@ -36,16 +49,19 @@ class ReceptionBookingController extends Controller
             'patient_name' => 'required|string|min:3|max:100',
             'patient_phone' => ['required', 'regex:'.RegisterController::PHONE_REGEX],
             'staff_notes' => 'nullable|string|max:500',
+            'waitlist_id' => 'nullable|integer|exists:waitlist_entries,id',
         ], [
             'patient_phone.regex' => 'اكتب رقم موبايل مصري صحيح (مثال: 01012345678)',
             'time.required' => 'اختار ميعاد من المواعيد المتاحة',
         ]);
 
         $doctor = Doctor::where('is_active', true)->where('accepting_bookings', true)->findOrFail($data['doctor_id']);
+        // الدكتور ميحجزش لغيره — أي doctor_id تاني بيترفض
+        abort_if($request->user()->isDoctor() && $doctor->user_id !== $request->user()->id, 403);
         $phone = RegisterController::normalizePhone($data['patient_phone']);
         $staff = $request->user();
 
-        $appointment = DB::transaction(function () use ($data, $doctor, $slots, $phone, $staff) {
+        $appointment = DB::transaction(function () use ($data, $doctor, $slots, $phone) {
             if (! $slots->isAvailable($doctor, $data['date'], $data['time'])) {
                 throw ValidationException::withMessages(['time' => 'الميعاد ده اتحجز أو مش متاح، اختار ميعاد تاني.']);
             }
@@ -73,6 +89,13 @@ class ReceptionBookingController extends Controller
                 throw ValidationException::withMessages(['time' => 'حد تاني حجز الميعاد ده من لحظات، اختار ميعاد تاني.']);
             }
         });
+
+        // لو الحجز جاي من قائمة الانتظار: علّم العنصر إنه اتحجز فعلًا واربطه بالحجز الناتج
+        if (! empty($data['waitlist_id'])) {
+            WaitlistEntry::where('id', $data['waitlist_id'])
+                ->where('status', 'waiting')->where('doctor_id', $doctor->id)
+                ->update(['status' => 'booked', 'appointment_id' => $appointment->id]);
+        }
 
         DB::table('appointment_status_logs')->insert([
             'appointment_id' => $appointment->id, 'from_status' => null, 'to_status' => Appointment::CONFIRMED,

@@ -11,9 +11,12 @@ use App\Models\WorkingHour;
 use App\Services\SlotService;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
+    private string $seedPassword = 'password123';
+
     private function account(array $attrs, string $role): User
     {
         $query = isset($attrs['username'])
@@ -21,7 +24,7 @@ class DatabaseSeeder extends Seeder
             : User::where('email', $attrs['email']);
         $user = $query->first();
         if (! $user) {
-            $user = new User($attrs + ['password' => 'password123']);
+            $user = new User($attrs + ['password' => $this->seedPassword]);
             $user->role = $role;
             $user->is_active = true;
             $user->save();
@@ -32,6 +35,25 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
+        // أمان: في production ممنوع السيدر إلا بـ --force صريح، وكلمة السر بتتولّد
+        // عشوائي وتتطبع في الكونسول مرة واحدة بدل الثابتة المعروفة.
+        if (app()->environment('production')) {
+            $forced = false;
+            try {
+                $forced = (bool) $this->command?->option('force'); // db:seed ومigrate:fresh الاتنين عندهم --force
+            } catch (\Throwable) {
+                $forced = false;
+            }
+            if (! $forced) {
+                $this->command?->error('db:seed مرفوض في production. لو متأكد تمامًا شغّله بـ: php artisan db:seed --force');
+
+                return;
+            }
+            $this->seedPassword = Str::random(12);
+            $this->command?->warn('تحذير: بيانات تجريبية في production! كلمة السر المؤقتة للحسابات: '.$this->seedPassword);
+            $this->command?->warn('سجّلها دلوقتي (مش هتتعرض تاني) وغيّرها فورًا بعد أول دخول.');
+        }
+
         // حسابات تجريبية. لو الحساب موجود منلمسوش.
         // !! غيّر الباسوردات دي أو احذف الحسابات قبل ما تنشر الموقع لعيادة حقيقية !!
         $this->account(['username' => 'owner', 'name' => 'صاحب العيادة'], User::OWNER);

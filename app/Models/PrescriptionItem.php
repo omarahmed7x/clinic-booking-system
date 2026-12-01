@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** دواء واحد في الروشتة. كل الحقول النصية مشفرة. */
+class PrescriptionItem extends Model
+{
+    protected $fillable = ['prescription_id', 'drug_name', 'dose', 'frequency', 'duration', 'instructions', 'sort_order'];
+
+    protected $casts = [
+        'drug_name' => 'encrypted',
+        'dose' => 'encrypted',
+        'frequency' => 'encrypted',
+        'duration' => 'encrypted',
+        'instructions' => 'encrypted',
+    ];
+
+    public function prescription(): BelongsTo
+    {
+        return $this->belongsTo(Prescription::class);
+    }
+}

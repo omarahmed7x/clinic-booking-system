@@ -5,9 +5,10 @@ namespace App\Http\Controllers\Account;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
+use App\Models\Prescription;
 use App\Models\Setting;
+use App\Support\Audit;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
@@ -54,6 +55,17 @@ class AccountController extends Controller
                 'cancelled' => (clone $mine)->where('status', Appointment::CANCELLED)->count(),
             ],
         ]);
+    }
+
+    /** روشتة منشورة لحجز المريض نفسه (من حسابه) */
+    public function prescription(Request $request, Appointment $appointment)
+    {
+        abort_unless($appointment->user_id === $request->user()->id, 404);
+        $p = Prescription::publishedFor($appointment->id)?->load('items');
+        abort_unless($p, 404);
+        Audit::log('prescription.viewed', $appointment, null, $appointment->code.' (patient account)');
+
+        return view('account.prescription', ['a' => $appointment->load(['doctor', 'service']), 'p' => $p]);
     }
 
     public function cancel(Request $request, Appointment $appointment)

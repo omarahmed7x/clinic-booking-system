@@ -6,7 +6,15 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\Service;
+use App\Models\Setting;
+use App\Models\Specialty;
+use App\Models\User;
+use App\Models\WorkingHour;
+use App\Notifications\NewAppointmentForStaff;
+use App\Services\Payments\PaymentMethods;
 use App\Services\SlotService;
+use App\Support\Audit;
+use App\Support\Otp;
 use App\Support\PhoneHash;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -14,7 +22,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
@@ -27,14 +38,14 @@ class BookingController extends Controller
         return view('booking', [
             'user' => Auth::guard('web')->user(),
             'doctors' => Doctor::with('account:id,avatar_path')->where('is_active', true)->where('accepting_bookings', true)->ordered()->get(),
-            'specialties' => \App\Models\Specialty::activeCached(),
+            'specialties' => Specialty::activeCached(),
             'services' => Service::where('is_active', true)->get(),
             'selectedDoctor' => $request->integer('doctor'),
             'selectedService' => $request->integer('service'),
             'maxDate' => Carbon::today()->addDays(SlotService::MAX_DAYS_AHEAD)->toDateString(),
-            'holidays' => \App\Models\Setting::holidays(),
-            'closedWeekdays' => \App\Models\Setting::closedWeekdays(),
-            'dayStates' => app(\App\Services\SlotService::class)->dayStates(null),
+            'holidays' => Setting::holidays(),
+            'closedWeekdays' => Setting::closedWeekdays(),
+            'dayStates' => app(SlotService::class)->dayStates(null),
         ]);
     }
 
@@ -49,9 +60,9 @@ class BookingController extends Controller
 
         return response()->json([
             'days' => collect($slots->dayStates($doctor))->map(fn ($d) => $d + [
-                'day_name' => \App\Models\WorkingHour::DAYS[$d['day']],
-                'num' => \Carbon\Carbon::parse($d['date'])->day,
-                'month' => \Carbon\Carbon::parse($d['date'])->locale('ar')->isoFormat('MMM'),
+                'day_name' => WorkingHour::DAYS[$d['day']],
+                'num' => Carbon::parse($d['date'])->day,
+                'month' => Carbon::parse($d['date'])->locale('ar')->isoFormat('MMM'),
             ])->values(),
         ]);
     }
@@ -83,9 +94,11 @@ class BookingController extends Controller
             'patient_phone' => ['required', 'regex:'.RegisterController::PHONE_REGEX],
             'notes' => 'nullable|string|max:500',
             // v7: طرق الدفع معطّلة — الحجز دايمًا كاش عند الزيارة، وأي قيمة جاية من الفورم بتتجاهل
-            'payment_method' => ['nullable', 'string', \Illuminate\Validation\Rule::in(['cash'])],
+            'payment_method' => ['nullable', 'string', Rule::in(['cash'])],
             'payment_reference' => 'nullable|string|max:0',
+            'privacy' => ['accepted'],
         ], [
+            'privacy.accepted' => 'لازم توافق على سياسة الخصوصية والشروط قبل الحجز.',
             'patient_phone.regex' => 'اكتب رقم موبايل مصري صحيح (مثال: 01012345678)',
             'time.required' => 'اختار ميعاد من المواعيد المتاحة',
             'date.required' => 'اختار يوم الحجز',
@@ -94,6 +107,37 @@ class BookingController extends Controller
         $doctor = Doctor::where('is_active', true)->where('accepting_bookings', true)->findOrFail($data['doctor_id']);
         $user = Auth::guard('web')->user();
         $phone = RegisterController::normalizePhone($data['patient_phone']);
+
+        // OTP للزائر لما الميزة متفعّلة: الحجز بيتعمل بعد ما الموبايل يتأكد بكود
+        if (! $user && Otp::enabled()) {
+            if (! Otp::sendAllowed($phone, (string) $request->ip())) {
+                throw ValidationException::withMessages([
+                    'patient_phone' => 'طلبات تأكيد كتير من الرقم ده أو من الشبكة دي. جرّب بعد شوية.',
+                ]);
+            }
+            $request->session()->put('booking_otp_token', Otp::issue([
+                'doctor_id' => $doctor->id,
+                'service_id' => $data['service_id'] ?? null,
+                'date' => $data['date'],
+                'time' => $data['time'],
+                'patient_name' => $data['patient_name'],
+                'patient_phone' => $phone,
+                'notes' => $data['notes'] ?? null,
+            ], $phone, (string) $request->ip()));
+
+            return redirect()->route('booking.otp.form')
+                ->with('ok', 'احتجنا نتأكد من موبايلك: اكتب الكود اللي وصلك عشان يتم الحجز.');
+        }
+
+        $appointment = $this->createAppointment($data, $doctor, $slots, $user, $phone, (bool) $user);
+
+        return $this->afterBookingCreated($appointment, $user);
+    }
+
+    /** إنشاء الحجز نفسه (من الفورم مباشرة أو بعد نجاح الـ OTP): فحص السعة + المكان + الإشعارات */
+    private function createAppointment(array $data, ?Doctor $doctor, SlotService $slots, ?User $user, string $phone, bool $skipOtp): Appointment
+    {
+        $doctor ??= Doctor::where('is_active', true)->where('accepting_bookings', true)->findOrFail($data['doctor_id']);
 
         // حماية من الحجز الوهمي: حد أقصى 3 حجوزات قيد الانتظار
         // (للمريض بحسابه، وللزائر برقم موبايله)
@@ -107,7 +151,7 @@ class BookingController extends Controller
             ]);
         }
 
-        $appointment = DB::transaction(function () use ($data, $doctor, $slots, $user, $phone) {
+        $appointment = DB::transaction(function () use ($data, $doctor, $slots, $user, $phone, $skipOtp) {
             if (! $slots->isAvailable($doctor, $data['date'], $data['time'])) {
                 throw ValidationException::withMessages([
                     'time' => 'الميعاد ده اتحجز أو مش متاح، اختار ميعاد تاني.',
@@ -132,6 +176,9 @@ class BookingController extends Controller
                     'start_time' => $start->format('H:i:s'),
                     'end_time' => $start->copy()->addMinutes($doctor->slot_minutes)->format('H:i:s'),
                     'status' => Appointment::PENDING,
+                    'privacy_consented_at' => now(),
+                    // الزائر اللي عدّى الـ OTP موبايله متأكد؛ المسجّل متأكد بحسابه
+                    'otp_verified_at' => ($skipOtp || ! Otp::enabled()) ? null : now(),
                     // الـ unique index هنا هو خط الدفاع الأخير ضد الحجز المزدوج
                     'slot_key' => Appointment::slotKey($doctor->id, $data['date'], $data['time']),
                 ]);
@@ -147,13 +194,19 @@ class BookingController extends Controller
             'actor_type' => $user ? 'patient' : 'guest', 'actor_id' => $user?->id, 'created_at' => now(),
         ]);
 
+        return $appointment;
+    }
+
+    /** ما بعد إنشاء الحجز: إشعار الموظفين + التحويل لصفحة التأكيد */
+    private function afterBookingCreated(Appointment $appointment, ?User $user)
+    {
         // إشعار داخلي للموظفين بالحجز الجديد (قاعدة بيانات بس). فشله ما يوقفش الحجز.
         try {
-            $recipients = \App\Models\User::whereIn('role', [\App\Models\User::OWNER, \App\Models\User::ADMIN, \App\Models\User::SECRETARY])->get();
-            if ($doctor->user_id) {
-                $recipients->push(\App\Models\User::find($doctor->user_id));
+            $recipients = User::whereIn('role', [User::OWNER, User::ADMIN, User::SECRETARY])->get();
+            if ($appointment->doctor?->user_id) {
+                $recipients->push(User::find($appointment->doctor->user_id));
             }
-            \Illuminate\Support\Facades\Notification::send($recipients->filter()->unique('id'), new \App\Notifications\NewAppointmentForStaff($appointment->load('doctor')));
+            Notification::send($recipients->filter()->unique('id'), new NewAppointmentForStaff($appointment->load('doctor')));
         } catch (\Throwable $e) {
             Log::warning('Staff new-appointment notification failed: '.$e->getMessage());
         }
@@ -164,6 +217,52 @@ class BookingController extends Controller
         }
 
         return redirect()->to(URL::temporarySignedRoute('booking.thanks', now()->addHours(48), ['code' => $appointment->code]));
+    }
+
+    /** صفحة إدخال كود الـ OTP (الزائر بس ولما الميزة شغالة) */
+    public function otpForm(Request $request)
+    {
+        abort_unless(Otp::enabled() && $request->session()->has('booking_otp_token'), 404);
+
+        return view('booking-otp');
+    }
+
+    /** التحقق من الكود وإتمام الحجز */
+    public function otpVerify(Request $request, SlotService $slots)
+    {
+        abort_unless(Otp::enabled(), 404);
+        $data = $request->validate(['code' => 'required|digits:6'], ['code.required' => 'اكتب الكود اللي وصلك.', 'code.digits' => 'الكود 6 أرقام.']);
+        $token = (string) $request->session()->get('booking_otp_token', '');
+        abort_unless($token !== '', 404);
+
+        if (! Otp::verify($token, $data['code'])) {
+            return back()->withErrors(['code' => 'الكود غلط أو منتهي الصلاحية. عندك محاولات محدودة وبعدها لازم تطلب كود جديد.']);
+        }
+        $payload = Otp::pullPayload($token);
+        abort_unless(is_array($payload), 404);
+        $request->session()->forget('booking_otp_token');
+        Audit::log('otp.verified', null, null, '***'.substr((string) ($payload['patient_phone'] ?? ''), -4));
+
+        $appointment = $this->createAppointment($payload, null, $slots, null, $payload['patient_phone'], false);
+
+        return $this->afterBookingCreated($appointment, null);
+    }
+
+    /** إعادة إرسال كود جديد (بنفس حدود الإرسال) */
+    public function otpResend(Request $request)
+    {
+        abort_unless(Otp::enabled(), 404);
+        $token = (string) $request->session()->get('booking_otp_token', '');
+        $entry = $token !== '' ? Otp::entry($token) : null;
+        abort_unless($entry, 404);
+
+        if (! Otp::sendAllowed($entry['phone'], (string) $request->ip())) {
+            return back()->withErrors(['code' => 'طلبات كتير في وقت قصير. استنى شوية وجرب تاني.']);
+        }
+        $payload = decrypt($entry['payload']);
+        $request->session()->put('booking_otp_token', Otp::issue($payload, $entry['phone'], (string) $request->ip()));
+
+        return back()->with('ok', 'اتبعت كود جديد.');
     }
 
     /** صفحة حجز المريض المسجّل: يشوف حجوزاته هو بس */
@@ -212,7 +311,7 @@ class BookingController extends Controller
         $isOwner = Auth::guard('web')->check() && $appointment->user_id === Auth::guard('web')->id();
         abort_unless($isOwner || $request->hasValidSignature(), 403);
 
-        $gateway = \App\Services\Payments\PaymentMethods::find((string) $appointment->payment_method);
+        $gateway = PaymentMethods::find((string) $appointment->payment_method);
         abort_unless($gateway && $gateway->acceptsProof(), 422);
 
         $data = $request->validate([
@@ -228,7 +327,7 @@ class BookingController extends Controller
 
         if ($request->hasFile('receipt')) {
             if ($appointment->payment_receipt_path) {
-                \Illuminate\Support\Facades\Storage::disk('local')->delete($appointment->payment_receipt_path);
+                Storage::disk('local')->delete($appointment->payment_receipt_path);
             }
             $appointment->payment_receipt_path = $request->file('receipt')->store('receipts', 'local');
         }
@@ -236,7 +335,7 @@ class BookingController extends Controller
             $appointment->payment_reference = $data['payment_reference'];
         }
         $appointment->save();
-        \App\Support\Audit::log('appointment.proof', $appointment);
+        Audit::log('appointment.proof', $appointment);
 
         return back()->with('ok', 'وصلنا إثبات التحويل — العيادة هتراجعه وتأكد حجزك.');
     }

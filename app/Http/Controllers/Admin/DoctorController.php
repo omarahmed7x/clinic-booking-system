@@ -3,14 +3,18 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Appointment;
 use App\Models\Doctor;
+use App\Models\Specialty;
 use App\Models\User;
 use App\Models\WorkingHour;
 use App\Support\Audit;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 /**
  * إدارة الأطباء: إضافة دكتور = ملف + حساب دخول في فورم واحدة (v5).
@@ -90,6 +94,7 @@ class DoctorController extends Controller
     public function update(Request $request, Doctor $doctor)
     {
         $data = $this->validated($request);
+        $this->guardSlotOverlap($doctor, (int) $data['slot_minutes']);
 
         DB::transaction(function () use ($doctor, $data, $request) {
             $doctor->update($data);
@@ -133,6 +138,39 @@ class DoctorController extends Controller
         return back()->with('ok', 'تم حذف الدكتور وحساب دخوله');
     }
 
+    /**
+     * تغيير مدة الميعاد مع وجود حجوزات جاية: كل حجز هيشغل من بدايته + المدة الجديدة،
+     * فلو ده هيعمل تداخل بالوقت بين حجزين موجودين نمنع التغيير ونقول الأكواد.
+     */
+    private function guardSlotOverlap(Doctor $doctor, int $newSlot): void
+    {
+        if ($newSlot === (int) $doctor->slot_minutes) {
+            return;
+        }
+        $byDay = Appointment::where('doctor_id', $doctor->id)
+            ->whereIn('status', [Appointment::PENDING, Appointment::CONFIRMED])
+            ->whereDate('date', '>=', Carbon::today())
+            ->orderBy('date')->orderBy('start_time')
+            ->get(['code', 'date', 'start_time'])
+            ->groupBy(fn ($a) => $a->date->toDateString());
+        $conflicts = [];
+        foreach ($byDay as $day) {
+            $prevEnd = null;
+            foreach ($day as $a) {
+                $start = Carbon::createFromFormat('H:i', substr((string) $a->start_time, 0, 5));
+                if ($prevEnd && $start->lt($prevEnd)) {
+                    $conflicts[] = $a->code;
+                }
+                $prevEnd = $start->copy()->addMinutes($newSlot);
+            }
+        }
+        if ($conflicts) {
+            throw ValidationException::withMessages([
+                'slot_minutes' => "مدة {$newSlot} دقيقة هتعمل تداخل في حجوزات موجودة (".implode('، ', array_slice($conflicts, 0, 3)).(count($conflicts) > 3 ? ' وغيرها' : '').'). عدّل الحجوزات دي الأول أو سيب المدة زي ما هي.',
+            ]);
+        }
+    }
+
     private function validated(Request $request): array
     {
         $data = $request->validate([
@@ -148,7 +186,7 @@ class DoctorController extends Controller
             'hours.*.end_time' => 'nullable|date_format:H:i',
         ]);
         unset($data['hours']);
-        $data['specialty'] = \App\Models\Specialty::findOrFail($data['specialty_id'])->name; // نسخة نصية للعرض
+        $data['specialty'] = Specialty::findOrFail($data['specialty_id'])->name; // نسخة نصية للعرض
         $data['is_active'] = $request->boolean('is_active');
         $data['is_featured'] = $request->boolean('is_featured');
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);

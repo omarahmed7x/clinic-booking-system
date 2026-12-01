@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Support\Audit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class SettingsController extends Controller
 {
@@ -23,6 +24,7 @@ class SettingsController extends Controller
             'clinic_whatsapp' => ['nullable', 'regex:/^[0-9]{8,15}$/'],
             'clinic_address' => 'nullable|string|max:200',
             'clinic_hours_text' => 'nullable|string|max:120',
+            'owner_can_view_prescriptions' => 'nullable|boolean',
             'pay_cash_enabled' => 'nullable|boolean',
             'pay_instapay_enabled' => 'nullable|boolean',
             'pay_instapay_address' => 'nullable|string|max:120',
@@ -34,6 +36,11 @@ class SettingsController extends Controller
             'reschedule_hours_before' => 'required|integer|min:0|max:240',
             'currency' => 'required|string|max:12',
             'reminder_template' => 'nullable|string|max:600',
+            'reminder_hours_before' => 'required|integer|min:1|max:168',
+            'booking_otp_enabled' => 'nullable|boolean',
+            'backup_retention_days' => 'required|integer|min:1|max:365',
+            'backup_include_uploads' => 'nullable|boolean',
+            'privacy_policy' => 'nullable|string|max:5000',
             'closed_weekdays' => 'nullable|array',
             'closed_weekdays.*' => 'integer|between:0,6',
             'holidays' => ['nullable', 'string', 'max:3000', function ($attr, $value, $fail) {
@@ -51,7 +58,7 @@ class SettingsController extends Controller
         ]);
         $d['holidays'] = implode("\n", array_filter(preg_split('/[\s,]+/', (string) ($d['holidays'] ?? ''))));
         $d['closed_weekdays'] = implode(' ', array_map('intval', $d['closed_weekdays'] ?? []));
-        foreach (['pay_cash_enabled', 'pay_instapay_enabled', 'pay_wallet_enabled'] as $flag) {
+        foreach (['owner_can_view_prescriptions', 'pay_cash_enabled', 'pay_instapay_enabled', 'pay_wallet_enabled', 'booking_otp_enabled', 'backup_include_uploads'] as $flag) {
             $d[$flag] = $request->boolean($flag) ? '1' : '0';
         }
         foreach ($d as $k => $v) {
@@ -80,7 +87,7 @@ class SettingsController extends Controller
         Setting::put('clinic_logo', $path);
         Setting::put('clinic_logo_v', (string) time());
         if ($old) {
-            \Illuminate\Support\Facades\Storage::disk('local')->delete($old);
+            Storage::disk('local')->delete($old);
         }
         Audit::log('settings.updated');
 
@@ -91,7 +98,7 @@ class SettingsController extends Controller
     {
         $old = Setting::get('clinic_logo');
         if ($old) {
-            \Illuminate\Support\Facades\Storage::disk('local')->delete($old);
+            Storage::disk('local')->delete($old);
             Setting::put('clinic_logo', null);
         }
         Audit::log('settings.updated');

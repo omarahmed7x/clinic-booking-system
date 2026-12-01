@@ -7,12 +7,16 @@ use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\Setting;
 use App\Models\User;
+use App\Models\WorkingHour;
 use App\Notifications\AppointmentStatusChanged;
+use App\Services\ReminderService;
 use App\Support\Audit;
 use App\Support\PhoneHash;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class DashboardController extends Controller
 {
@@ -39,7 +43,7 @@ class DashboardController extends Controller
         $days = collect(range(0, 6))->map(function ($i) use ($today, $daily) {
             $d = $today->copy()->addDays($i);
 
-            $day = \App\Models\WorkingHour::DAYS[$d->dayOfWeek];
+            $day = WorkingHour::DAYS[$d->dayOfWeek];
 
             return [
                 'day' => $day,
@@ -124,6 +128,19 @@ class DashboardController extends Controller
 
         $sent = in_array($to, [Appointment::CONFIRMED, Appointment::REJECTED, Appointment::CANCELLED], true)
             ? $this->notifyPatient($appointment, $to) : null;
+
+        // تأكيد حجز داخل نافذة التذكير؟ ابعت التذكير فورًا بدل ما يستنى الجدولة
+        if ($to === Appointment::CONFIRMED) {
+            try {
+                $appointment->refresh();
+                if (ReminderService::inWindow($appointment)) {
+                    ReminderService::send($appointment);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('reminder on confirm failed: '.$e->getMessage());
+            }
+        }
+
         $extra = $sent === false && $to === Appointment::CONFIRMED ? ' (حجز زائر بدون حساب، أكّد معاه واتساب.)' : '';
 
         // طلب Ajax: رجّع الصف الجديد (الحالة + الأزرار) من غير إعادة تحميل الصفحة
@@ -167,7 +184,7 @@ class DashboardController extends Controller
 
         return view('admin.appointments.show', [
             'a' => $appointment,
-            'history' => \Illuminate\Support\Facades\DB::table('appointment_status_logs')->where('appointment_id', $appointment->id)->orderBy('id')->get(),
+            'history' => DB::table('appointment_status_logs')->where('appointment_id', $appointment->id)->orderBy('id')->get(),
         ]);
     }
 
@@ -176,9 +193,9 @@ class DashboardController extends Controller
     {
         abort_unless(Appointment::visibleTo($request->user())->whereKey($appointment->id)->exists(), 404);
         abort_unless($appointment->payment_receipt_path, 404);
-        abort_unless(\Illuminate\Support\Facades\Storage::disk('local')->exists($appointment->payment_receipt_path), 404);
+        abort_unless(Storage::disk('local')->exists($appointment->payment_receipt_path), 404);
 
-        return \Illuminate\Support\Facades\Storage::disk('local')->response($appointment->payment_receipt_path);
+        return Storage::disk('local')->response($appointment->payment_receipt_path);
     }
 
     /** الحذف النهائي لصاحب العيادة بس (Route محمي بـ owner middleware) */

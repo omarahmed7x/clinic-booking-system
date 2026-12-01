@@ -7,6 +7,10 @@
         <h2 class="mb-3 flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white"><x-icon name="plus" class="h-5 w-5 text-brand-600" /> إضافة مريض للانتظار</h2>
         <form method="POST" action="{{ route('admin.waitlist.store') }}" class="space-y-3">
             @csrf
+            @if ($ownDoctor)
+                <input type="hidden" name="doctor_id" value="{{ $ownDoctor->id }}">
+                <p class="rounded-xl bg-slate-50 px-3 py-2 text-sm font-bold text-slate-600 dark:bg-navy-800 dark:text-slate-300">الدكتور: {{ $ownDoctor->name }}</p>
+            @else
             <div>
                 <label class="label" for="doctor_id">الدكتور</label>
                 <select id="doctor_id" name="doctor_id" class="input" required>
@@ -15,6 +19,7 @@
                 </select>
                 @error('doctor_id')<p class="err">{{ $message }}</p>@enderror
             </div>
+            @endif
             <div><label class="label" for="patient_name">اسم المريض</label><input id="patient_name" name="patient_name" value="{{ old('patient_name') }}" class="input" required>@error('patient_name')<p class="err">{{ $message }}</p>@enderror</div>
             <div><label class="label" for="patient_phone">الموبايل</label><input id="patient_phone" name="patient_phone" value="{{ old('patient_phone') }}" dir="ltr" class="input text-right" placeholder="01012345678" required>@error('patient_phone')<p class="err">{{ $message }}</p>@enderror</div>
             <div><label class="label" for="preferred_date">يوم مفضل (اختياري)</label><input type="date" id="preferred_date" name="preferred_date" value="{{ old('preferred_date') }}" min="{{ today()->toDateString() }}" class="input">@error('preferred_date')<p class="err">{{ $message }}</p>@enderror</div>
@@ -25,7 +30,9 @@
     <div class="card lg:col-span-2">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white"><x-icon name="clock" class="h-5 w-5 text-amber-600" /> المنتظرين ({{ $entries->total() }})</h2>
+            @if (! $ownDoctor)
             <form method="GET" data-auto-submit><select name="doctor" class="input !w-auto"><option value="">كل الأطباء</option>@foreach ($doctors as $d)<option value="{{ $d->id }}" @selected(request('doctor') == $d->id)>{{ $d->name }}</option>@endforeach</select></form>
+            @endif
         </div>
         <ul class="space-y-2.5">
             @forelse ($entries as $e)
@@ -36,8 +43,9 @@
                         <div class="text-xs text-slate-500">{{ $e->doctor->name }}@if ($e->preferred_date) · يفضل {{ $e->preferred_date->format('Y/m/d') }} @endif @if ($e->note) · {{ $e->note }} @endif</div>
                     </div>
                     <div class="flex gap-1.5">
-                        <form method="POST" action="{{ route('admin.waitlist.update', $e) }}">@csrf @method('PATCH')<input type="hidden" name="status" value="booked"><button class="btn btn-primary btn-sm">اتحجز</button></form>
+                        @unless ($ownDoctor)<a href="{{ route('admin.bookings.create', ['waitlist' => $e->id]) }}" class="btn btn-primary btn-sm">حجز ميعاد</a>@endunless
                         <form method="POST" action="{{ route('admin.waitlist.update', $e) }}" data-confirm="شيل المريض من قائمة الانتظار؟">@csrf @method('PATCH')<input type="hidden" name="status" value="cancelled"><button class="btn btn-danger btn-sm">إزالة</button></form>
+                        <form method="POST" action="{{ route('admin.waitlist.destroy', $e) }}" data-confirm="مسح نهائي من قائمة الانتظار؟">@csrf @method('DELETE')<button class="btn btn-ghost btn-sm" title="مسح نهائي"><x-icon name="trash" class="h-4 w-4" /></button></form>
                     </div>
                 </li>
             @empty

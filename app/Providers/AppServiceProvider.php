@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Contracts\MessageProvider;
+use App\Models\Setting;
+use App\Services\Messaging\LogMessageProvider;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -11,7 +15,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // مزوّد الرسائل: الافتراضي والوحيد حاليًا log (تسجيل بس، مفيش إرسال حقيقي).
+        // مزوّد SMS/واتساب حقيقي يتضاف هنا ويتفعّل بـ MESSAGE_PROVIDER في .env
+        $this->app->bind(MessageProvider::class, fn () => new LogMessageProvider);
     }
 
     /**
@@ -21,9 +27,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // إعدادات العيادة من صفحة الإعدادات بتغلب قيم .env (لو الجدول موجود)
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('settings')) {
+            if (Schema::hasTable('settings')) {
                 foreach (['name', 'phone', 'whatsapp', 'address', 'hours_text', 'tagline'] as $k) {
-                    if (filled($v = \App\Models\Setting::all_()['clinic_'.$k] ?? null)) {
+                    if (filled($v = Setting::all_()['clinic_'.$k] ?? null)) {
                         config(['clinic.'.$k => $v]);
                     }
                 }

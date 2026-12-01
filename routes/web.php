@@ -5,15 +5,30 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MediaController;
+use App\Http\Controllers\TrackController;
+use App\Models\Setting;
 use Illuminate\Support\Facades\Route;
 
 // ---------- الموقع العام ----------
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/book/slots', [BookingController::class, 'slots'])->middleware('throttle:60,1,t12')->name('booking.slots');
 
+// تتبع الحجز للزائر (بالكود أو بالموبايل) — محدود المحاولات ضد التخمين
+Route::get('/privacy', function () {
+    return view('privacy', ['policy' => Setting::get('privacy_policy', '')]);
+})->name('privacy');
+Route::get('/track', [TrackController::class, 'form'])->name('booking.track');
+Route::post('/track', [TrackController::class, 'lookup'])->middleware('throttle:6,1,t128')->name('booking.track.lookup');
+Route::get('/track/medications', [TrackController::class, 'medicationsForm'])->name('booking.track.meds');
+Route::post('/track/medications', [TrackController::class, 'medicationsLookup'])->middleware('throttle:6,1,t130')->name('booking.track.meds.lookup');
+
 // الحجز متاح للكل: زائر (بدون حساب) أو مريض مسجّل
 Route::get('/book', [BookingController::class, 'create'])->name('booking.create');
 Route::post('/book', [BookingController::class, 'store'])->middleware('throttle:10,1,t16')->name('booking.store');
+Route::get('/book/otp', [BookingController::class, 'otpForm'])->name('booking.otp.form');
+Route::post('/book/otp', [BookingController::class, 'otpVerify'])->middleware('throttle:10,1,t131')->name('booking.otp.verify');
+Route::post('/book/otp/resend', [BookingController::class, 'otpResend'])->middleware('throttle:6,1,t132')->name('booking.otp.resend');
 Route::get('/book/thanks/{code}', [BookingController::class, 'thanks'])->middleware('signed')->name('booking.thanks');
 Route::post('/book/{code}/payment-proof', [BookingController::class, 'paymentProof'])->middleware('throttle:10,1,t18')->name('booking.proof');
 
@@ -21,8 +36,8 @@ Route::post('/book/{code}/payment-proof', [BookingController::class, 'paymentPro
 Route::get('/doctors', [HomeController::class, 'doctors'])->name('doctors.all');
 
 // صور مرفوعة (أفاتار/لوجو) — بتتقدم من روت، من غير symlink
-Route::get('/media/avatar/{user}', [\App\Http\Controllers\MediaController::class, 'avatar'])->middleware('throttle:120,1,t24')->name('media.avatar');
-Route::get('/media/logo', [\App\Http\Controllers\MediaController::class, 'logo'])->middleware('throttle:120,1,t25')->name('media.logo');
+Route::get('/media/avatar/{user}', [MediaController::class, 'avatar'])->middleware('throttle:120,1,t24')->name('media.avatar');
+Route::get('/media/logo', [MediaController::class, 'logo'])->middleware('throttle:120,1,t25')->name('media.logo');
 // حالة الأيام المتاحة لكل دكتور في صفحة الحجز (إجازة دكتور/عيادة مغلقة/مكتمل)
 Route::get('/book/days', [BookingController::class, 'days'])->middleware('throttle:60,1,t27')->name('booking.days');
 
@@ -50,6 +65,7 @@ Route::middleware('patient')->group(function () {
         Route::get('appointments/{appointment}/reschedule', [Account\AccountController::class, 'rescheduleForm'])->name('reschedule.form');
         Route::put('appointments/{appointment}/reschedule', [Account\AccountController::class, 'rescheduleUpdate'])->middleware('throttle:10,1,t51')->name('reschedule.update');
         Route::get('history', [Account\AccountController::class, 'history'])->name('history');
+        Route::get('appointments/{appointment}/prescription', [Account\AccountController::class, 'prescription'])->name('prescription');
         Route::get('notifications', [Account\AccountController::class, 'notifications'])->name('notifications');
         Route::get('profile', [Account\AccountController::class, 'profile'])->name('profile');
         Route::patch('profile', [Account\AccountController::class, 'updateProfile'])->name('profile.update');
@@ -79,12 +95,17 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('notifications', [Admin\NotificationController::class, 'index'])->name('notifications.index');
         Route::get('notifications/{id}/open', [Admin\NotificationController::class, 'open'])->name('notifications.open');
         Route::post('notifications/read-all', [Admin\NotificationController::class, 'readAll'])->middleware('throttle:30,1,t94')->name('notifications.read-all');
-        Route::get('bookings/create', [Admin\ReceptionBookingController::class, 'create'])->name('bookings.create');
-        Route::post('bookings', [Admin\ReceptionBookingController::class, 'store'])->middleware('throttle:20,1,t93')->name('bookings.store');
+        // الحجز من الاستقبال: سكرتير/مدير/مالك بس — الدكتور ممنوع (403)
+        Route::get('bookings/create', [Admin\ReceptionBookingController::class, 'create'])->middleware('role:owner,admin,secretary')->name('bookings.create');
+        Route::post('bookings', [Admin\ReceptionBookingController::class, 'store'])->middleware(['role:owner,admin,secretary', 'throttle:20,1,t93'])->name('bookings.store');
         Route::patch('appointments/{appointment}/staff-notes', [Admin\DashboardController::class, 'staffNotes'])->name('appointments.staff-notes');
+        // الروشتة: الدكتور (على حجوزاته) أو المالك عرض-فقط بالإعداد — الفحص التفصيلي جوه الكنترولر
+        Route::get('appointments/{appointment}/prescription', [Admin\PrescriptionController::class, 'edit'])->name('appointments.prescription');
+        Route::post('appointments/{appointment}/prescription', [Admin\PrescriptionController::class, 'store'])->middleware('throttle:20,1,t129')->name('appointments.prescription.store');
         Route::get('waitlist', [Admin\WaitlistController::class, 'index'])->name('waitlist.index');
         Route::post('waitlist', [Admin\WaitlistController::class, 'store'])->name('waitlist.store');
         Route::patch('waitlist/{entry}', [Admin\WaitlistController::class, 'update'])->name('waitlist.update');
+        Route::delete('waitlist/{entry}', [Admin\WaitlistController::class, 'destroy'])->middleware('throttle:20,1,t127')->name('waitlist.destroy');
         Route::get('appointments/{appointment}/slip', [Admin\DashboardController::class, 'slip'])->name('appointments.slip');
         Route::get('appointments/{appointment}/receipt', [Admin\DashboardController::class, 'receipt'])->name('appointments.receipt');
         Route::put('password', [Admin\AuthController::class, 'passwordUpdate'])->middleware('throttle:6,1,t79')->name('password.update');
@@ -134,6 +155,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::put('staff/{staff}/avatar', [Admin\StaffController::class, 'avatarUpdate'])->middleware('throttle:10,1,t122')->name('staff.avatar.update');
             Route::delete('staff/{staff}/avatar', [Admin\StaffController::class, 'avatarDelete'])->name('staff.avatar.delete');
             Route::delete('appointments/{appointment}', [Admin\DashboardController::class, 'destroy'])->name('appointments.destroy');
+            Route::get('backups', [Admin\BackupController::class, 'index'])->name('backups.index');
+            Route::post('backups', [Admin\BackupController::class, 'store'])->middleware('throttle:6,1,t125')->name('backups.store');
+            Route::get('backups/{filename}/download', [Admin\BackupController::class, 'download'])->name('backups.download');
+            Route::post('backups/restore', [Admin\BackupController::class, 'restore'])->middleware('throttle:6,1,t126')->name('backups.restore');
+            Route::delete('backups/{filename}', [Admin\BackupController::class, 'destroy'])->name('backups.destroy');
             Route::get('activity', [Admin\ActivityController::class, 'index'])->name('activity');
         });
     });

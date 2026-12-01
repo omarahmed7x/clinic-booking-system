@@ -44,6 +44,14 @@
         </div>
         @error('password') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ $message }}</p> @enderror
         <p class="flex items-center gap-1.5 text-xs font-semibold text-slate-400"><x-icon name="shield" class="h-4 w-4" /> كلمة السر بتتخزن مشفّرة (تجزئة آمنة) ومحدش يقدر يشوفها — حتى إدارة العيادة.</p>
+        <div>
+            <label class="flex cursor-pointer items-start gap-2.5 text-sm font-bold text-slate-600 dark:text-slate-300">
+                <input type="checkbox" name="privacy" value="1" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600" @checked(old('privacy'))>
+                <span>أوافق على <a href="{{ route('privacy') }}" target="_blank" class="text-brand-600 underline">سياسة الخصوصية والشروط</a></span>
+            </label>
+            @error('privacy')<p class="err mt-1">{{ $message }}</p>@enderror
+        </div>
+
         <button class="btn btn-primary w-full py-3"><x-icon name="user-plus" class="h-5 w-5" /> إنشاء الحساب</button>
     </form>
 

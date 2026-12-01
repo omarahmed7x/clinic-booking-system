@@ -37,6 +37,19 @@
     <div class="card text-center"><div class="text-xs text-slate-400">الفترة</div><div class="mt-2 font-mono text-sm font-bold" dir="ltr">{{ $from }} ← {{ $to }}</div></div>
 </div>
 
+<div class="mt-4 grid gap-4 sm:grid-cols-2">
+    <div class="card flex items-center gap-3 !p-4">
+        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700"><x-icon name="user-plus" class="h-6 w-6" /></span>
+        <div><div class="text-xs font-semibold text-slate-500">مرضى جداد في الفترة</div><div class="text-2xl font-black text-slate-900">{{ $newPatients }}</div></div>
+        <span class="ms-auto text-xs text-slate-400">أول حجز ليهم جوّه الفترة دي</span>
+    </div>
+    <div class="card flex items-center gap-3 !p-4">
+        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600"><x-icon name="users" class="h-6 w-6" /></span>
+        <div><div class="text-xs font-semibold text-slate-500">مرضى راجعين</div><div class="text-2xl font-black text-slate-900">{{ $returningPatients }}</div></div>
+        <span class="ms-auto text-xs text-slate-400">كان ليهم حجز قبل الفترة</span>
+    </div>
+</div>
+
 <div class="mt-4 grid gap-4 lg:grid-cols-3">
     <div class="card">
         <h2 class="mb-3 flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="chart" class="h-5 w-5 text-brand-600" /> حسب الحالة</h2>
@@ -63,6 +76,14 @@
         <h2 class="mb-3 flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="grid" class="h-5 w-5 text-brand-600" /> حسب التخصص</h2>
         <ul class="space-y-2">
             @forelse ($bySpecialty as $row)
+                <li class="flex items-center justify-between rounded-xl border border-slate-100 px-3 py-2 text-sm"><span class="font-bold">{{ $row->name }}</span><span class="font-black">{{ $row->total }}</span></li>
+            @empty
+                <li class="text-sm text-slate-400">مفيش بيانات في الفترة دي.</li>
+            @endforelse
+        </ul>
+        <h2 class="mb-3 mt-5 flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="sparkles" class="h-5 w-5 text-brand-600" /> حسب الخدمة</h2>
+        <ul class="space-y-2">
+            @forelse ($byService as $row)
                 <li class="flex items-center justify-between rounded-xl border border-slate-100 px-3 py-2 text-sm"><span class="font-bold">{{ $row->name }}</span><span class="font-black">{{ $row->total }}</span></li>
             @empty
                 <li class="text-sm text-slate-400">مفيش بيانات في الفترة دي.</li>

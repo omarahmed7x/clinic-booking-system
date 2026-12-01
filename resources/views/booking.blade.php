@@ -136,6 +136,14 @@
         <input type="hidden" name="payment_method" value="cash">
         <p class="flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-sm font-bold text-slate-600 dark:bg-slate-800/60 dark:text-slate-300"><x-icon name="wallet" class="h-4.5 w-4.5 text-emerald-600" /> الدفع كاش في العيادة عند الزيارة.</p>
 
+        <div>
+            <label class="flex cursor-pointer items-start gap-2.5 rounded-2xl bg-slate-50 px-4 py-3 text-sm font-bold text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+                <input type="checkbox" name="privacy" value="1" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600" @checked(old('privacy'))>
+                <span>أوافق على <a href="{{ route('privacy') }}" target="_blank" class="text-brand-600 underline">سياسة الخصوصية والشروط</a>، وإن بياناتي (الاسم والموبايل) تتخزن عند العيادة لغرض إدارة الحجز.</span>
+            </label>
+            @error('privacy') <p class="err mt-1"><x-icon name="warning" class="h-4 w-4" /> {{ $message }}</p> @enderror
+        </div>
+
         <button class="btn btn-primary btn-lg w-full" id="submitBtn">
             <x-icon name="check" class="h-5 w-5" /> تأكيد الحجز
         </button>
