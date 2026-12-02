@@ -40,6 +40,8 @@ class SettingsController extends Controller
             'vacation_monthly_cap' => 'sometimes|required|integer|min:0|max:31',
             'vacation_overlap_scope' => 'sometimes|required|in:same_specialty,all,off',
             'schedule_lock_all' => 'sometimes|boolean',
+            'doctors_edit_hours' => 'sometimes|boolean',
+            'clinic_share_percent' => 'sometimes|required|integer|min:0|max:100',
             'backup_include_uploads' => 'nullable|boolean',
             'privacy_policy' => 'nullable|string|max:5000',
             'closed_weekdays' => 'nullable|array',
@@ -62,11 +64,11 @@ class SettingsController extends Controller
         $this->saveRetention($request);
 
         // إعدادات الإجازات للمالك فقط (المدير مايقدرش يعدّلها حتى بطلب مباشر)
-        $ownerOnly = ['vacation_max_days', 'vacation_monthly_cap', 'vacation_overlap_scope', 'vacation_self_enabled', 'schedule_lock_all'];
+        $ownerOnly = ['vacation_max_days', 'vacation_monthly_cap', 'vacation_overlap_scope', 'vacation_self_enabled', 'schedule_lock_all', 'clinic_share_percent', 'doctors_edit_hours', 'vacation_self_enabled'];
         if (! $request->user()->isOwner()) {
             $d = array_diff_key($d, array_flip($ownerOnly));
         }
-        foreach (['owner_can_view_prescriptions', 'booking_otp_enabled', 'backup_include_uploads', 'vacation_self_enabled', 'schedule_lock_all'] as $flag) {
+        foreach (['owner_can_view_prescriptions', 'booking_otp_enabled', 'backup_include_uploads', 'vacation_self_enabled', 'schedule_lock_all', 'doctors_edit_hours'] as $flag) {
             if (in_array($flag, $ownerOnly, true) && ! $request->user()->isOwner()) {
                 continue;
             }

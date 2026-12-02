@@ -55,6 +55,18 @@
         @endif
     </div>
 
+    @if (auth('staff')->user()->isOwner())
+    <div class="card">
+        <h2 class="mb-1 text-lg font-extrabold">نسبة العيادة من الكشف</h2>
+        <p class="mb-3 text-sm text-slate-500">سيبة فاضي عشان ياخد النسبة الافتراضية من الإعدادات.</p>
+        <div class="flex items-center gap-3">
+            <input type="number" name="clinic_percent" min="0" max="100" step="1" class="input !w-28 text-center" placeholder="{{ \App\Support\Revenue::defaultPercent() }}" value="{{ old('clinic_percent', $doctor->clinic_percent) }}">
+            <span class="text-sm font-bold text-slate-500">%</span>
+        </div>
+        @error('clinic_percent')<p class="err">{{ $message }}</p>@enderror
+    </div>
+    @endif
+
     {{-- ساعات العمل: تبديل لكل يوم + نسخ لكل الأيام --}}
     <div class="card">
         <h2 class="mb-1 text-lg font-extrabold">ساعات العمل الأسبوعية</h2>

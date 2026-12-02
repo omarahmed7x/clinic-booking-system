@@ -387,3 +387,83 @@ html.modal-open { overflow: hidden; padding-inline-end: var(--sbw, 0px); }
 .modal-card { max-height: calc(100dvh - 2rem); overflow-y: auto; margin: auto; }
 .modal-bar { position: sticky; top: 0; z-index: 3; margin: -1.25rem -1.25rem .75rem; padding: .75rem 1.25rem; background: #fff; border-bottom: 1px solid rgb(226 232 240 / .8); }
 html.dark .modal-bar { background: var(--color-navy-900); border-color: var(--color-navy-700); }
+
+/* ===== الوضع الداكن للصفحات العامة (الرئيسية/الحجز/الأطباء/الدخول): تباين مقروء ===== */
+html.dark .public-page { background: #07101f; color: #e2e8f0; }
+html.dark .public-page .bg-white,
+html.dark .public-page .bg-white\/95,
+html.dark .public-page .bg-white\/90,
+html.dark .public-page .bg-white\/70,
+html.dark .public-page .why-card,
+html.dark .public-page .card { background-color: #101b2e !important; }
+html.dark .public-page .bg-slate-50 { background-color: #0c1626 !important; }
+html.dark .public-page .bg-slate-100 { background-color: #16233a !important; }
+html.dark .public-page .bg-brand-50 { background-color: #12224a !important; }
+html.dark .public-page .bg-emerald-50 { background-color: #0d2a25 !important; }
+html.dark .public-page .bg-rose-50 { background-color: #2a1220 !important; }
+html.dark .public-page .text-slate-900,
+html.dark .public-page .text-slate-800 { color: #f8fafc !important; }
+html.dark .public-page .text-slate-700,
+html.dark .public-page .text-slate-600 { color: #cbd5e1 !important; }
+html.dark .public-page .text-slate-500,
+html.dark .public-page .text-slate-400 { color: #a3b1c6 !important; }
+html.dark .public-page .text-brand-700,
+html.dark .public-page .text-brand-800 { color: #93c5fd !important; }
+html.dark .public-page .text-emerald-700 { color: #6ee7b7 !important; }
+html.dark .public-page .ring-slate-200,
+html.dark .public-page .ring-slate-200\/70,
+html.dark .public-page .ring-slate-300,
+html.dark .public-page .ring-brand-100,
+html.dark .public-page .ring-emerald-100 { --tw-ring-color: #24304a !important; }
+html.dark .public-page .border-slate-200,
+html.dark .public-page .border-slate-100 { border-color: #24304a !important; }
+html.dark .public-page .trust-strip { background: #16233a !important; }
+html.dark .public-page .trust-cell { background: #101b2e !important; }
+html.dark .public-page .trust-cell:hover { background: #16233a !important; }
+html.dark .public-page .section-sub { color: #a3b1c6 !important; }
+html.dark .public-page input,
+html.dark .public-page select,
+html.dark .public-page textarea { background-color: #0c1626 !important; color: #e2e8f0 !important; border-color: #24304a !important; }
+html.dark .public-page .from-white { --tw-gradient-from: #101b2e !important; }
+html.dark .public-page .to-white { --tw-gradient-to: #101b2e !important; }
+html.dark .public-page .from-slate-50 { --tw-gradient-from: #0c1626 !important; }
+html.dark .public-page .to-slate-50 { --tw-gradient-to: #0c1626 !important; }
+html.dark .public-page .from-brand-50 { --tw-gradient-from: #12224a !important; }
+html.dark .public-page .to-cyan-50 { --tw-gradient-to: #0d2233 !important; }
+html.dark .public-page .shadow-soft { box-shadow: 0 10px 30px -18px rgb(0 0 0 / .6) !important; }
+/* تباين نصوص شريط الأيام الصغيرة في الوضع الداكن (اسم الشهر وحالة اليوم) */
+html.dark .public-page .day-pick .opacity-70 { opacity: 1 !important; color: #d7e1ee !important; }
+html.dark .public-page .day-pick-state { color: #fcd34d !important; }
+html.dark .public-page .day-pick[disabled] .day-pick-state { color: #fca5a5 !important; }
+html.dark .public-page .day-pick:disabled .day-pick-name { color: #94a3b8 !important; }
+
+/* ===== شريط أيام الإجازة (جدول الدكتور): أزرار أيام الأسبوع ===== */
+.vac-day { display: flex; flex-direction: column; align-items: center; gap: 1px; border-radius: .9rem; border: 2px solid rgb(226 232 240); background: #fff; padding: .4rem .2rem .3rem; text-align: center; transition: all .15s; }
+.vac-day:hover:not(:disabled) { border-color: var(--color-brand-400); }
+.vac-day-name { font-size: 10px; font-weight: 700; color: #64748b; }
+.vac-day-num { font-size: 15px; font-weight: 900; line-height: 1.1; color: #0f172a; }
+.vac-day-month { font-size: 9px; font-weight: 600; color: #94a3b8; }
+.vac-day-note { min-height: .8rem; font-size: 8px; font-weight: 700; line-height: 1.1; color: #94a3b8; }
+.vac-day[aria-pressed="true"] { border-color: var(--color-brand-600); background: var(--color-brand-600); }
+.vac-day[aria-pressed="true"] .vac-day-name { color: #dbeafe; }
+.vac-day[aria-pressed="true"] .vac-day-num, .vac-day[aria-pressed="true"] .vac-day-month { color: #fff; }
+.vac-day[aria-pressed="true"] .vac-day-note { color: #dbeafe; }
+.vac-day[data-state="off"] { background: #f1f5f9; border-color: #e2e8f0; opacity: .75; cursor: not-allowed; }
+.vac-day[data-state="off"] .vac-day-num { color: #94a3b8; }
+.vac-day[data-state="off"] .vac-day-note { color: #64748b; }
+.vac-day[data-state="colleague"] { background: #fff1f2; border-color: #fecdd3; cursor: not-allowed; }
+.vac-day[data-state="colleague"] .vac-day-note { color: #be123c; }
+.vac-day[data-state="mine"] { background: #ecfdf5; border-color: #a7f3d0; cursor: not-allowed; }
+.vac-day[data-state="mine"] .vac-day-note { color: #047857; }
+html.dark .vac-day { background: #101b2e; border-color: #24304a; }
+html.dark .vac-day-name { color: #94a3b8; }
+html.dark .vac-day-num { color: #f8fafc; }
+html.dark .vac-day-month { color: #7f8ea6; }
+html.dark .vac-day[data-state="off"] { background: #16233a; border-color: #24304a; }
+html.dark .vac-day[data-state="off"] .vac-day-note { color: #94a3b8; }
+html.dark .vac-day[data-state="colleague"] { background: #2a1220; border-color: #7f1d3a; }
+html.dark .vac-day[data-state="colleague"] .vac-day-note { color: #fda4af; }
+html.dark .vac-day[data-state="mine"] { background: #0d2a25; border-color: #14532d; }
+html.dark .vac-day[data-state="mine"] .vac-day-note { color: #6ee7b7; }
+.vac-day[data-state="past"] { background: #f8fafc; border-color: #eef2f7; cursor: not-allowed; opacity: .5; }
+html.dark .vac-day[data-state="past"] { background: #0c1626; border-color: #1b2740; }

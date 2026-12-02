@@ -42,6 +42,53 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 })();
 
+// ---------- شريط أيام الإجازة: اختيار أيام (حد أقصى من data-max) ----------
+(function () {
+    const forms = document.querySelectorAll('[data-vac-form]');
+    forms.forEach((form) => {
+        const max = parseInt(form.dataset.max || '3', 10);
+        const inputs = form.querySelector('[data-vac-inputs]');
+        const msg = form.querySelector('[data-vac-msg]');
+        const note = form.querySelector('[data-vac-colleague-note]');
+        if (note && form.querySelector('[data-vac-day][data-state="colleague"]')) note.hidden = false;
+        const picked = () => Array.from(form.querySelectorAll('[data-vac-day][aria-pressed="true"]'));
+        const say = (t) => { if (!msg) return; msg.textContent = t || ''; msg.hidden = !t; };
+        form.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-vac-day]');
+            if (!b || b.disabled) return;
+            const on = b.getAttribute('aria-pressed') === 'true';
+            if (!on && picked().length >= max) { say(`الحد الأقصى ${max} أيام في المرة. شيل يوم الأول لو عايز تغيّره.`); return; }
+            b.setAttribute('aria-pressed', on ? 'false' : 'true');
+            say('');
+            inputs.innerHTML = '';
+            picked().forEach((d) => {
+                const i = document.createElement('input');
+                i.type = 'hidden';
+                i.name = d.dataset.weekday !== undefined ? 'weekdays[]' : 'dates[]';
+                i.value = d.dataset.weekday !== undefined ? d.dataset.weekday : d.dataset.date;
+                inputs.appendChild(i);
+            });
+        });
+        form.addEventListener('submit', (e) => {
+            if (!picked().length) { e.preventDefault(); say('اختار يوم واحد على الأقل من الأيام.'); }
+        });
+    });
+})();
+
+// ---------- نسبة العيادة: الرقم والسلايدر متزامنين ----------
+document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (!el.matches || !el.matches('[data-percent-range], [data-percent-number]')) return;
+    const wrap = el.closest('div');
+    const num = wrap?.querySelector('[data-percent-number]');
+    const range = wrap?.querySelector('[data-percent-range]');
+    const out = wrap?.querySelector('[data-percent-out]');
+    const v = Math.max(0, Math.min(100, parseInt(el.value || '0', 10) || 0));
+    if (num) num.value = v;
+    if (range) range.value = v;
+    if (out) out.textContent = v;
+});
+
 // ---------- التلميحات: تاتش على الموبايل يظهرها 3 ثواني ----------
 document.addEventListener('touchstart', (e) => {
     const t = e.target.closest && e.target.closest('[data-tip]');
@@ -65,12 +112,15 @@ document.addEventListener('touchstart', (e) => {
             if (wasHidden) {
                 // القايمة تفتح كاملة جوه الشاشة: تقلب لفوق لو مفيش مكان تحت، وتتزحزح أفقيًا لو خرجت
                 panel.classList.remove('up');
+                panel.style.transform = '';
                 const r = panel.getBoundingClientRect();
                 if (r.bottom > window.innerHeight - 8) panel.classList.add('up');
+                // إزاحة أفقية بالترانسفورم: بتشتغل صح في العربي والإنجليزي وتمنع أي قص من جنب الشاشة
                 const r2 = panel.getBoundingClientRect();
-                if (r2.left < 8) panel.style.marginInlineStart = (8 - r2.left) + 'px';
-                else if (r2.right > window.innerWidth - 8) panel.style.marginInlineEnd = (r2.right - window.innerWidth + 8) + 'px';
-                else { panel.style.marginInlineStart = ''; panel.style.marginInlineEnd = ''; }
+                let dx = 0;
+                if (r2.right > window.innerWidth - 8) dx = window.innerWidth - 8 - r2.right;
+                else if (r2.left < 8) dx = 8 - r2.left;
+                if (dx) panel.style.transform = `translateX(${dx}px)`;
             }
             return;
         }

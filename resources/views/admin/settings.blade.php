@@ -119,10 +119,28 @@
         <p class="text-xs text-slate-500">القيود دي على الدكتور بس. المالك والمدير يضيفوا ويعدّلوا أي إجازة من غير قيود. الإجازة بتمنع الحجوزات الجديدة بس ومبتلغيش حجز موجود.</p>
         <hr class="border-slate-200 dark:border-navy-700">
         <label class="flex cursor-pointer items-center gap-3">
+            <input type="checkbox" name="doctors_edit_hours" value="1" class="peer sr-only" @checked($s('doctors_edit_hours', '1') === '1')>
+            <span class="switch-track"></span>
+            <span class="text-sm font-bold">الأطباء يعدّلوا ساعات عملهم بنفسهم</span>
+        </label>
+        <p class="text-xs text-slate-500">لما يتقفل، قسم ساعات العمل بيختفي خالص من صفحة جدول الدكتور، وأي محاولة تعديل من الدكتور بترجع مرفوضة.</p>
+        <hr class="border-slate-200 dark:border-navy-700">
+        <label class="flex cursor-pointer items-center gap-3">
             <input type="checkbox" name="schedule_lock_all" value="1" class="peer sr-only" @checked($s('schedule_lock_all', '0') === '1')>
             <span class="switch-track"></span>
             <span class="text-sm font-bold">قفل جدول كل الأطباء</span>
         </label>
+        <hr class="border-slate-200 dark:border-navy-700">
+        <div>
+            <label class="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">نسبة العيادة من قيمة الكشف (%)</label>
+            <div class="flex items-center gap-3">
+                <input type="number" name="clinic_share_percent" min="0" max="100" step="1" class="input !w-24 text-center" value="{{ old('clinic_share_percent', $s('clinic_share_percent', '30')) }}" data-percent-number>
+                <input type="range" min="0" max="100" step="1" class="flex-1 accent-brand-600" value="{{ old('clinic_share_percent', $s('clinic_share_percent', '30')) }}" data-percent-range aria-label="نسبة العيادة">
+                <span class="text-sm font-black text-brand-700"><span data-percent-out>{{ old('clinic_share_percent', $s('clinic_share_percent', '30')) }}</span>%</span>
+            </div>
+            @error('clinic_share_percent')<p class="err">{{ $message }}</p>@enderror
+            <p class="mt-1 text-xs text-slate-500">الافتراضي 30% للعيادة و70% للدكتور. تقدر تغيّرها لكل دكتور لوحده من صفحة تعديل الدكتور. بتتحسب في التقارير على الحجوزات «تم الكشف» بس.</p>
+        </div>
         <p class="text-xs text-slate-500">لما يكون مقفول، الدكتور مبيشوفش أزرار تعديل ساعاته أو إجازاته، والإدارة هي اللي بتعدّل جدول كل دكتور من صفحة جدوله. تقدر كمان تقفل دكتور واحد بس من زرار القفل في صفحة جدوله.</p>
     </div>
     @endif

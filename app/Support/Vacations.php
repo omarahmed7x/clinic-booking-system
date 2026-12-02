@@ -17,6 +17,12 @@ class Vacations
     }
 
     /** قفل جدول الدكتور: لكل دكتور، أو قفل عام من الإعدادات (المالك/المدير بس بيعدّل) */
+    /** الدكتور يعدّل ساعات عمله بنفسه؟ (مفتاح منفصل في الإعدادات) */
+    public static function hoursSelfEnabled(): bool
+    {
+        return Setting::get('doctors_edit_hours', '1') === '1';
+    }
+
     public static function scheduleLocked(Doctor $doctor): bool
     {
         return (bool) $doctor->schedule_locked || Setting::get('schedule_lock_all', '0') === '1';

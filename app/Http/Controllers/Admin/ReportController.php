@@ -6,13 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Support\Audit;
+use App\Support\Revenue;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 /**
- * تقرير واحد (صاحب العيادة/المدير): عدد الكشوفات المكتملة («تم الكشف») لكل دكتور في شهر.
- * أعداد بس، من غير أي مبالغ أو إيراد (الدفع كاش في العيادة ومش بيتتبّع في النظام).
+ * التقارير: عدد الكشوفات المكتملة («تم الكشف») لكل دكتور في شهر.
+ * المبالغ (إيراد كل دكتور ونصيب العيادة) لصاحب العيادة بس — المدير بيشوف أعداد بس.
  */
 class ReportController extends Controller
 {
@@ -24,33 +25,59 @@ class ReportController extends Controller
         return Carbon::createFromFormat('Y-m-d', ($r['month'] ?? today()->format('Y-m')).'-01')->startOfDay();
     }
 
-    /** @return Collection<int, \stdClass> */
-    private function rows(Carbon $m)
+    /**
+     * صفوف التقرير: عدد الكشوفات، وقيمة الكشوفات ونصيب العيادة والدكتور (لصاحب العيادة بس).
+     *
+     * @return Collection<int, \stdClass>
+     */
+    private function rows(Carbon $m, bool $withMoney = false)
     {
-        $counts = Appointment::query()->where('status', Appointment::COMPLETED)
-            ->whereDate('date', '>=', $m->toDateString())->whereDate('date', '<=', $m->copy()->endOfMonth()->toDateString())
-            ->selectRaw('doctor_id, count(*) as c')->groupBy('doctor_id')->pluck('c', 'doctor_id');
+        $base = Appointment::query()->where('status', Appointment::COMPLETED)
+            ->whereDate('date', '>=', $m->toDateString())->whereDate('date', '<=', $m->copy()->endOfMonth()->toDateString());
 
-        return Doctor::orderBy('name')->get(['id', 'name', 'specialty'])
-            ->map(function ($d) use ($counts): \stdClass {
+        $counts = (clone $base)->selectRaw('doctor_id, count(*) as c')->groupBy('doctor_id')->pluck('c', 'doctor_id');
+
+        $totals = [];
+        if ($withMoney) {
+            $appts = $base->with(['service:id,price', 'doctor:id,fee,clinic_percent'])->get(['id', 'doctor_id', 'service_id']);
+            foreach ($appts as $a) {
+                $totals[$a->doctor_id] = ($totals[$a->doctor_id] ?? 0) + Revenue::amountOf($a);
+            }
+        }
+
+        return Doctor::orderBy('name')->get(['id', 'name', 'specialty', 'fee', 'clinic_percent'])
+            ->map(function ($d) use ($counts, $totals, $withMoney): \stdClass {
                 $row = new \stdClass;
                 $row->name = (string) $d->name;
                 $row->specialty = (string) $d->specialty;
                 $row->done = (int) ($counts[$d->id] ?? 0);
+                $row->revenue = $withMoney ? (float) ($totals[$d->id] ?? 0) : 0.0;
+                $row->percent = Revenue::percentFor($d);
+                $split = Revenue::split($row->revenue, $row->percent);
+                $row->clinic = $split['clinic'];
+                $row->doctorShare = $split['doctor'];
 
                 return $row;
             })
-            ->sortByDesc('done')->values();
+            ->sortByDesc($withMoney ? 'revenue' : 'done')->values();
     }
 
     public function index(Request $request)
     {
         $m = $this->month($request);
-        $rows = $this->rows($m);
+        $showMoney = $request->user()->isOwner();
+        $rows = $this->rows($m, $showMoney);
 
         return view('admin.reports', [
             'month' => $m->format('Y-m'), 'monthLabel' => $m->locale('ar')->isoFormat('MMMM YYYY'),
             'rows' => $rows, 'total' => $rows->sum('done'),
+            'showMoney' => $showMoney,
+            'sumRevenue' => $rows->sum('revenue'),
+            'sumClinic' => $rows->sum('clinic'),
+            'sumDoctors' => $rows->sum('doctorShare'),
+            'defaultPercent' => Revenue::defaultPercent(),
+            // متوسط قيمة الكشف: إجمالي القيمة ÷ عدد الكشوفات (مش متوسط كشف الدكتور لوحده)
+            'avgFee' => $rows->sum('done') > 0 ? $rows->sum('revenue') / $rows->sum('done') : 0.0,
         ]);
     }
 
@@ -60,14 +87,23 @@ class ReportController extends Controller
         $m = $this->month($request);
         Audit::log('report.exported');
         $safe = fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'".$v : (string) $v;
-        $rows = $this->rows($m);
+        $showMoney = $request->user()->isOwner();
+        $rows = $this->rows($m, $showMoney);
 
-        return response()->streamDownload(function () use ($rows, $safe) {
+        return response()->streamDownload(function () use ($rows, $safe, $showMoney) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['الدكتور', 'التخصص', 'عدد الكشوفات (تم الكشف)']);
+            $head = ['الدكتور', 'التخصص', 'عدد الكشوفات (تم الكشف)'];
+            if ($showMoney) {
+                $head = array_merge($head, ['قيمة الكشوفات', 'نسبة العيادة %', 'نصيب العيادة', 'نصيب الدكتور']);
+            }
+            fputcsv($out, $head);
             foreach ($rows as $r) {
-                fputcsv($out, [$safe($r->name), $safe($r->specialty), $r->done]);
+                $line = [$safe($r->name), $safe($r->specialty), $r->done];
+                if ($showMoney) {
+                    $line = array_merge($line, [$r->revenue, $r->percent, $r->clinic, $r->doctorShare]);
+                }
+                fputcsv($out, $line);
             }
             fclose($out);
         }, 'visits-'.$m->format('Y-m').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

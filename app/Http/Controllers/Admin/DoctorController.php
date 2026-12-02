@@ -193,8 +193,13 @@ class DoctorController extends Controller
             'sort_order' => 'nullable|integer|min:0|max:9999',
             'hours.*.start_time' => 'nullable|date_format:H:i',
             'hours.*.end_time' => 'nullable|date_format:H:i',
+            'clinic_percent' => 'nullable|integer|min:0|max:100',
         ]);
         unset($data['hours']);
+        // نسبة العيادة: صاحب العيادة بس اللي يعدّلها (والمدير مايلمسهاش)
+        if (! $request->user()->isOwner()) {
+            unset($data['clinic_percent']);
+        }
         $data['specialty'] = Specialty::findOrFail($data['specialty_id'])->name; // نسخة نصية للعرض
         $data['is_active'] = $request->boolean('is_active');
         $data['is_featured'] = $request->boolean('is_featured');

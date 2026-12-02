@@ -68,7 +68,7 @@ class Setting extends Model
     public static function closedWeekdays(): array
     {
         return array_values(array_unique(array_filter(
-            array_map('intval', preg_split('/[\s,]+/', (string) self::get('closed_weekdays', ''))),
+            array_map('intval', array_filter(preg_split('/[\s,]+/', trim((string) self::get('closed_weekdays', ''))), fn ($v) => $v !== '')),
             fn ($d) => $d >= 0 && $d <= 6
         )));
     }

@@ -120,13 +120,45 @@
             @endunless
             {{-- الدكتور ماعندوش صندوق بحث، فالمجموعة بتتزحزح للشمال بنفس ترتيب باقي الأدوار --}}
             <div class="flex items-center gap-2 max-md:ms-auto {{ auth('staff')->user()->isDoctor() ? 'md:ms-auto' : '' }}">
-                @php $unreadCount = $me->unreadNotifications()->count(); @endphp
-                <a href="{{ route('admin.notifications.index') }}" class="icon-btn relative" aria-label="الإشعارات">
-                    <x-icon name="bell" class="h-5 w-5" />
-                    @if ($unreadCount)
-                        <span class="absolute -top-1 -start-1 grid h-4.5 min-w-[1.125rem] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-black leading-4 text-white ring-2 ring-white dark:ring-navy-900">{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>
-                    @endif
-                </a>
+                @php
+                    $unreadCount = $me->unreadNotifications()->count();
+                    $bellItems = $me->notifications()->latest()->limit(6)->get();
+                @endphp
+                <div class="relative" data-menu>
+                    <button type="button" class="icon-btn relative" data-menu-toggle aria-expanded="false" aria-controls="bellPanel" aria-label="الإشعارات{{ $unreadCount ? ' ('.$unreadCount.' جديد)' : '' }}">
+                        <x-icon name="bell" class="h-5 w-5" />
+                        @if ($unreadCount)
+                            <span class="absolute -top-1 -start-1 grid h-4.5 min-w-[1.125rem] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-black leading-4 text-white ring-2 ring-white dark:ring-navy-900" data-bell-count>{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>
+                        @endif
+                    </button>
+                    <div id="bellPanel" class="menu-panel hidden w-[21rem] max-w-[calc(100vw-1.5rem)] !p-0" data-bell-panel>
+                        <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2 dark:border-navy-800">
+                            <span class="text-sm font-black text-slate-900 dark:text-white">الإشعارات</span>
+                            @if ($unreadCount)
+                                <form method="POST" action="{{ route('admin.notifications.read-all') }}">
+                                    @csrf
+                                    <button class="text-xs font-bold text-brand-700 hover:underline dark:text-brand-300">تعليم الكل كمقروء</button>
+                                </form>
+                            @endif
+                        </div>
+                        <div class="max-h-[min(60vh,22rem)] overflow-y-auto overscroll-contain">
+                            @forelse ($bellItems as $n)
+                                <a href="{{ route('admin.notifications.open', $n->id) }}" class="flex items-start gap-2.5 border-b border-slate-100 px-3 py-2.5 transition last:border-0 hover:bg-slate-50 dark:border-navy-800 dark:hover:bg-navy-800/60 {{ $n->unread() ? 'bg-brand-50/60 dark:bg-brand-500/5' : '' }}">
+                                    <span class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full {{ $n->unread() ? 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300' : 'bg-slate-100 text-slate-400 dark:bg-navy-800 dark:text-slate-500' }}"><x-icon name="bell" class="h-4 w-4" /></span>
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block truncate text-sm font-bold text-slate-900 dark:text-white">{{ $n->data['title'] ?? 'إشعار' }}</span>
+                                        <span class="block text-xs text-slate-500 dark:text-slate-400">{{ \Illuminate\Support\Str::limit($n->data['body'] ?? '', 70) }}</span>
+                                        <span class="mt-0.5 block text-[11px] text-slate-400 dark:text-slate-500">{{ $n->created_at->locale('ar')->diffForHumans() }}</span>
+                                    </span>
+                                    @if ($n->unread())<span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand-500" aria-label="جديد"></span>@endif
+                                </a>
+                            @empty
+                                <div class="px-3 py-8 text-center text-sm text-slate-400">مفيش إشعارات لسه</div>
+                            @endforelse
+                        </div>
+                        <a href="{{ route('admin.notifications.index') }}" class="block border-t border-slate-100 px-3 py-2.5 text-center text-sm font-bold text-brand-700 hover:bg-slate-50 dark:border-navy-800 dark:text-brand-300 dark:hover:bg-navy-800/60">عرض كل الإشعارات</a>
+                    </div>
+                </div>
                 <button id="themeToggle" class="icon-btn" aria-label="تبديل الوضع الداكن">
                     <span id="themeIconMoon" data-theme-moon><x-icon name="moon" class="h-5 w-5" /></span>
                     <span id="themeIconSun" data-theme-sun class="hidden"><x-icon name="sun" class="h-5 w-5" /></span>

@@ -47,6 +47,7 @@
     </div>
 @endif
 
+@if ($canEditHours)
 {{-- ساعات العمل الأسبوعية --}}
 @php $noHours = $doctor->workingHours->isEmpty(); @endphp
 <div class="card mb-4">
@@ -108,7 +109,9 @@
         </div>
     @endif
 </div>
+@endif
 
+@if ($canEditVacations)
 {{-- أيام الإجازة --}}
 <div class="card mb-4">
     <h2 class="mb-3 flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white"><x-icon name="calendar" class="h-5 w-5 text-rose-600" /> أيام الإجازة</h2>
@@ -116,19 +119,48 @@
         @if ($selfPage && ! \App\Support\Vacations::selfEnabled())
             <p class="mb-3 rounded-xl bg-amber-50 p-3 text-xs font-bold text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">إضافة الإجازة بنفسك مقفولة حاليًا. كلّم الإدارة.</p>
         @else
-            <form method="POST" action="{{ route('admin.schedule.leaves.add', $doctor) }}" class="mb-3 space-y-3 rounded-xl bg-slate-50 p-3 dark:bg-navy-800">
-                @csrf
-                <div class="grid gap-2 sm:grid-cols-2">
-                    <div><label class="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">من يوم</label><input type="date" name="date" class="input" min="{{ today()->toDateString() }}" value="{{ old('date') }}" required></div>
-                    <div><label class="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">لحد يوم (اختياري)</label><input type="date" name="date_to" class="input" min="{{ today()->toDateString() }}" value="{{ old('date_to') }}"></div>
+            @if ($selfPage)
+                {{-- أيام الإجازة الأسبوعية الثابتة: 6 أزرار أيام (الجمعة إجازة العيادة) --}}
+                <div class="mb-2 rounded-xl bg-emerald-50 p-2 text-xs font-bold text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300">
+                    أيام إجازتك الأسبوعية حاليًا: {{ $vacationDays === [] ? 'مفيش (شغال طول الأسبوع)' : implode('، ', $vacationDays) }}
                 </div>
-                @error('date')<p class="err">{{ $message }}</p>@enderror
-                @if ($selfPage)
-                    <p class="text-xs text-slate-500">الحد الأقصى {{ \App\Support\Vacations::maxDays() }} أيام في المرة{{ \App\Support\Vacations::monthlyCap() ? ' و'.\App\Support\Vacations::monthlyCap().' في الشهر' : '' }}.</p>
-                @endif
-                <input name="reason" class="input" placeholder="السبب (اختياري)" value="{{ old('reason') }}">
-                <button class="btn btn-primary btn-sm w-full sm:w-auto"><x-icon name="plus" class="h-4 w-4" /> إضافة إجازة</button>
-            </form>
+                <form method="POST" action="{{ route('admin.schedule.weekly', $doctor) }}" class="mb-3 rounded-xl bg-slate-50 p-3 dark:bg-navy-800" data-vac-form data-max="6">
+                    @csrf @method('PUT')
+                    <div class="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+                        @foreach ($weekDays as $wd)
+                            @php $st = $wd['off'] ? 'off' : ($wd['colleague'] ? 'colleague' : 'free'); @endphp
+                            <button type="button" class="vac-day" data-vac-day data-weekday="{{ $wd['weekday'] }}" data-state="{{ $st }}" aria-pressed="{{ $wd['vacation'] ? 'true' : 'false' }}" @disabled(in_array($st, ['off', 'colleague'], true))
+                                aria-label="{{ $wd['name'] }}{{ $st === 'off' ? ' - إجازة العيادة' : ($st === 'colleague' ? ' - زميل في نفس التخصص إجازته' : ($wd['vacation'] ? ' - إجازتك' : '')) }}">
+                                <span class="vac-day-name">{{ $wd['name'] }}</span>
+                                <span class="vac-day-note">
+                                    @if ($st === 'off') إجازة العيادة
+                                    @elseif ($st === 'colleague') زميل إجازة
+                                    @elseif ($wd['vacation']) إجازتك
+                                    @endif
+                                </span>
+                            </button>
+                        @endforeach
+                    </div>
+                    <p class="mt-2 text-xs text-slate-500">اختار الأيام اللي مش بتشتغل فيها (الجمعة إجازة العيادة أصلًا) واحفظ. الأيام دي الدكتور مش هيتحجز فيها خالص.</p>
+                    <p class="mt-1 text-xs font-bold text-amber-700 dark:text-amber-400" data-vac-colleague-note hidden>في أيام مكتوب تحتها «زميل إجازة»: دكتور تاني في نفس التخصص إجازته في نفس اليوم — اختار يوم تاني.</p>
+                    <div class="mt-2 rounded-xl bg-rose-50 p-2 text-xs font-bold text-rose-700 dark:bg-rose-950/30 dark:text-rose-300" data-vac-msg hidden role="status"></div>
+                    @error('weekdays')<p class="err">{{ $message }}</p>@enderror
+                    <div data-vac-inputs></div>
+                    <button class="btn btn-primary btn-sm mt-3 w-full sm:w-auto" data-vac-submit><x-icon name="check" class="h-4 w-4" /> احفظ أيام الإجازة</button>
+                </form>
+            @else
+                <form method="POST" action="{{ route('admin.schedule.leaves.add', $doctor) }}" class="mb-3 space-y-3 rounded-xl bg-slate-50 p-3 dark:bg-navy-800">
+                    @csrf
+                    <div class="grid gap-2 sm:grid-cols-2">
+                        <div><label class="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">من يوم</label><input type="date" name="date" class="input" min="{{ today()->toDateString() }}" value="{{ old('date') }}" required></div>
+                        <div><label class="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">لحد يوم (اختياري)</label><input type="date" name="date_to" class="input" min="{{ today()->toDateString() }}" value="{{ old('date_to') }}"></div>
+                    </div>
+                    @error('dates')<p class="err">{{ $message }}</p>@enderror
+                    @error('date')<p class="err">{{ $message }}</p>@enderror
+                    <input name="reason" class="input" maxlength="120" placeholder="السبب (اختياري)" value="{{ old('reason') }}">
+                    <button class="btn btn-primary btn-sm w-full sm:w-auto"><x-icon name="plus" class="h-4 w-4" /> إضافة إجازة</button>
+                </form>
+            @endif
         @endif
     @endif
     <ul class="space-y-2">
@@ -144,6 +176,7 @@
         @endforelse
     </ul>
 </div>
+@endif
 
 {{-- الاستراحات والأيام الاستثنائية: للإدارة بس، مش جزء من صفحة الدكتور --}}
 @if (auth('staff')->user()->isAdminLevel())
