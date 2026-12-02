@@ -88,6 +88,12 @@
                     <x-icon name="calendar" class="h-5 w-5" /> جدولي
                 </a>
             @endif
+            @if ($me->isDoctor() && \App\Support\Prescriptions::canRead())
+                @php $rxOpen = $me->doctorProfile ? \App\Models\PrescriptionRequest::where('doctor_id', $me->doctorProfile->id)->where('status', 'pending')->count() : 0; @endphp
+                <a href="{{ route('admin.rx-requests') }}" class="side-link {{ request()->routeIs('admin.rx-requests') ? 'side-link-active' : '' }}">
+                    <x-icon name="pill" class="h-5 w-5" /> طلبات الاستقبال @if ($rxOpen)<span class="ms-auto rounded-full bg-rose-500 px-2 text-[10px] font-black text-white">{{ $rxOpen }}</span>@endif
+                </a>
+            @endif
             <a href="{{ route('admin.2fa') }}" class="side-link {{ request()->routeIs('admin.2fa*') ? 'side-link-active' : '' }}">
                 <x-icon name="shield" class="h-5 w-5" /> التحقق بخطوتين
             </a>
@@ -140,7 +146,7 @@
             </div>
         </header>
 
-        <main class="flex-1 p-4 sm:p-6">
+        <main id="app-main" class="flex-1 p-4 sm:p-6">
             @include('partials.flash')
             @if (\App\Support\Prescriptions::mode() !== 'on' && ($me->isOwner() || $me->isDoctor()))
                 <div class="mb-4 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-900 ring-1 ring-amber-200" role="status">وحدة الروشتات {{ \App\Support\Prescriptions::label(\App\Support\Prescriptions::mode()) }} دلوقتي.@if ($me->isOwner()) <a class="underline" href="{{ route('admin.settings.edit') }}#rx-module">تغيير الوضع</a>@endif</div>
@@ -181,7 +187,7 @@
             <li class="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 dark:bg-navy-800"><span>قفل أي نافذة</span><kbd class="kbd">Esc</kbd></li>
             <li class="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 dark:bg-navy-800"><span>الاختصارات دي</span><kbd class="kbd">؟</kbd></li>
         </ul>
-        <button class="btn btn-outline mt-4 w-full" data-modal-close>قفل</button>
+        <button class="btn btn-secondary mt-4 w-full" data-modal-close>قفل</button>
     </div>
 </div>
 </body>

@@ -62,8 +62,8 @@
     <input type="date" name="date" value="{{ request('date') }}" class="input !w-auto flex-1 sm:flex-none">
     <div class="flex w-full gap-2 sm:w-auto">
         <button class="btn btn-primary flex-1">بحث</button>
-        <a href="{{ route('admin.dashboard', ['all' => 1]) }}" class="btn btn-outline" title="كل الحجوزات حتى القديمة">الكل</a>
-        <a href="{{ route('admin.export', request()->only(['q', 'doctor', 'status', 'date'])) }}" class="btn btn-outline" title="تصدير CSV بنفس الفلاتر"><x-icon name="send" class="h-4 w-4" /></a>
+        <a href="{{ route('admin.dashboard', ['all' => 1]) }}" class="btn btn-secondary" title="كل الحجوزات حتى القديمة">الكل</a>
+        <a href="{{ route('admin.export', request()->only(['q', 'doctor', 'status', 'date'])) }}" class="btn btn-secondary" title="تصدير CSV بنفس الفلاتر"><x-icon name="send" class="h-4 w-4" /></a>
     </div>
 </form>
 
@@ -75,7 +75,7 @@
         </thead>
         <tbody>
             @forelse ($appointments as $a)
-                <tr data-appt-row>
+                <tr data-appt-row data-details-url="{{ route('admin.appointments.panel', [$a, 'details']) }}">
                     <td class="font-mono font-bold" dir="ltr">{{ $a->code }}</td>
                     <td>
                         <div class="font-bold">{{ $a->patient_name }}</div>
@@ -97,7 +97,7 @@
 </div>
 <div class="mt-5 space-y-3 md:hidden">
     @forelse ($appointments as $a)
-        <div class="card !p-4" data-appt-row>
+        <div class="card !p-4" data-appt-row data-details-url="{{ route('admin.appointments.panel', [$a, 'details']) }}">
             <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                     <div class="font-extrabold">{{ $a->patient_name }}</div>
@@ -121,8 +121,5 @@
 
 <div class="mt-4">{{ $appointments->links() }}</div>
 
-{{-- مودالات الإجراءات والتفاصيل لكل حجز في الصفحة --}}
-@foreach ($appointments as $a)
-    @include('admin._modals', ['a' => $a])
-@endforeach
+@include('admin._shared-modals')
 @endsection

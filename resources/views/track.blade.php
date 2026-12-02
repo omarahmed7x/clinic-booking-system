@@ -18,7 +18,7 @@
             @error('code')<p class="err">{{ $message }}</p>@enderror
         </div>
         <button class="btn btn-primary w-full"><x-icon name="search" class="h-4.5 w-4.5" /> عرض الحالة</button>
-@if (\App\Support\Prescriptions::canRead())        <a href="{{ route('booking.track.meds') }}" class="btn btn-outline w-full"><x-icon name="pill" class="h-4.5 w-4.5" /> تتبع علاجك (الروشتة)</a>@endif
+@if (\App\Support\Prescriptions::canRead())        <a href="{{ route('booking.track.meds') }}" class="btn btn-secondary w-full"><x-icon name="pill" class="h-4.5 w-4.5" /> تتبع علاجك (الروشتة)</a>@endif
         <p class="text-center text-xs text-slate-400">لحمايتك: المحاولات محدودة، والنتيجة بتعرض حالة الحجز وموعده بس.</p>
     </form>
 

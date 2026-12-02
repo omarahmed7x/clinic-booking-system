@@ -8,7 +8,7 @@
         <p data-confirm-msg-el class="mt-3 rounded-xl bg-slate-50 p-3 text-sm leading-6 text-slate-600 dark:bg-navy-800 dark:text-slate-300"></p>
         <div class="mt-4 flex gap-2">
             <button type="button" data-confirm-yes class="btn btn-danger flex-1">أيوه، كمّل</button>
-            <button type="button" data-confirm-no class="btn btn-outline">رجوع</button>
+            <button type="button" data-confirm-no class="btn btn-secondary">رجوع</button>
         </div>
     </div>
 </div>

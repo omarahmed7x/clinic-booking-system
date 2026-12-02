@@ -40,7 +40,7 @@
 
             <div class="hidden items-center gap-2 lg:flex">
                 @auth('web')
-                    <a href="{{ route('account.index') }}" class="btn btn-outline btn-sm">
+                    <a href="{{ route('account.index') }}" class="btn btn-secondary btn-sm">
                         <x-icon name="user" class="h-4 w-4" /> حسابي
                     </a>
                     <a href="{{ route('booking.create') }}" class="btn btn-primary btn-sm">احجز ميعادك</a>
@@ -67,9 +67,9 @@
                 <a href="{{ route('home') }}#contact" class="rounded-lg px-3 py-2.5 hover:bg-slate-100">تواصل معنا</a>
                 <div class="mt-2 flex gap-2 border-t border-slate-100 pt-3">
                     @auth('web')
-                        <a href="{{ route('account.index') }}" class="btn btn-outline btn-sm flex-1">حسابي</a>
+                        <a href="{{ route('account.index') }}" class="btn btn-secondary btn-sm flex-1">حسابي</a>
                     @else
-                        <a href="{{ route('login') }}" class="btn btn-outline btn-sm flex-1">تسجيل الدخول</a>
+                        <a href="{{ route('login') }}" class="btn btn-secondary btn-sm flex-1">تسجيل الدخول</a>
                     @endauth
                     <a href="{{ route('booking.create') }}" class="btn btn-primary btn-sm flex-1">احجز ميعادك</a>
                 </div>
@@ -119,7 +119,7 @@
             <div>
                 <h4 class="mb-4 text-sm font-extrabold text-white">احجز بسهولة</h4>
                 <p class="text-sm leading-7 text-slate-400">اختار الدكتور والميعاد المناسب ليك، وأكّد حجزك على واتساب.</p>
-                <a href="{{ route('booking.create') }}" class="btn btn-light btn-sm mt-4">ابدأ الحجز</a>
+                <a href="{{ route('booking.create') }}" class="btn btn-secondary btn-sm mt-4">ابدأ الحجز</a>
             </div>
         </div>
         <div class="border-t border-white/10 py-5 text-center text-xs text-slate-500">

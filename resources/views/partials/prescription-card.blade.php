@@ -44,13 +44,13 @@
             <a href="{{ $attachmentUrl }}" target="_blank" rel="noopener" class="block overflow-hidden rounded-2xl ring-1 ring-slate-200">
                 <img src="{{ $attachmentUrl }}" alt="صورة الروشتة المكتوبة بخط الدكتور" class="max-h-96 w-full bg-white object-contain">
             </a>
-            <a href="{{ $attachmentUrl }}" download="prescription-{{ $a->code }}" class="btn btn-outline btn-sm mt-2.5"><x-icon name="download" class="h-4 w-4" /> تحميل صورة الروشتة</a>
+            <a href="{{ $attachmentUrl }}" download="prescription-{{ $a->code }}" class="btn btn-secondary btn-sm mt-2.5"><x-icon name="download" class="h-4 w-4" /> تحميل صورة الروشتة</a>
         </div>
     @endif
 
     <div class="mt-5 grid gap-2 sm:grid-cols-2 print:hidden">
-        <button type="button" data-rx-download="card{{ $p->id }}" class="btn btn-outline"><x-icon name="download" class="h-4.5 w-4.5" /> تحميل الروشتة صورة (PNG)</button>
-        <button type="button" data-print class="btn btn-outline"><x-icon name="print" class="h-4.5 w-4.5" /> طباعة / حفظ PDF</button>
+        <button type="button" data-rx-download="card{{ $p->id }}" class="btn btn-secondary"><x-icon name="download" class="h-4.5 w-4.5" /> تحميل الروشتة صورة (PNG)</button>
+        <button type="button" data-print class="btn btn-secondary"><x-icon name="print" class="h-4.5 w-4.5" /> طباعة / حفظ PDF</button>
     </div>
     <script type="application/json" id="rx-data-card{{ $p->id }}" nonce="{{ request()->attributes->get('csp_nonce') }}">{!! json_encode([
         'clinic' => \App\Models\Setting::get('clinic_name', config('clinic.name')),

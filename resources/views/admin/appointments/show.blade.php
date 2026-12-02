@@ -13,7 +13,7 @@
     $actorLabels = ['patient' => 'المريض', 'staff' => 'الموظفين', 'owner' => 'الإدارة', 'system' => 'النظام'];
 @endphp
 
-<div class="mb-5"><a href="{{ route('admin.dashboard') }}" class="btn btn-outline btn-sm"><x-icon name="arrow-left" class="h-4 w-4" /> رجوع للحجوزات</a></div>
+<div class="mb-5"><a href="{{ route('admin.dashboard') }}" class="btn btn-secondary btn-sm"><x-icon name="arrow-left" class="h-4 w-4" /> رجوع للحجوزات</a></div>
 
 <div class="grid gap-4 lg:grid-cols-3" data-appt-row>
     <div class="space-y-4 lg:col-span-2">
@@ -37,7 +37,7 @@
             </dl>
             @if ($a->notes)<p class="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">ملاحظة: {{ $a->notes }}</p>@endif
             <div class="mt-4 border-t border-slate-100 pt-4" data-actions-cell>
-                @include('admin._actions', ['a' => $a])
+                @include('admin._actions', ['a' => $a, 'inPage' => true])
             </div>
             @if ($canRxView)
                 <div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/50 px-4 py-3 dark:border-emerald-900 dark:bg-emerald-950/30">
@@ -49,7 +49,7 @@
                             <span class="text-xs font-bold text-slate-400">مفيش روشتة لسه</span>
                         @endif
                     </div>
-                    <a href="{{ route('admin.appointments.prescription', $a) }}" class="btn {{ $canRxWrite ? 'btn-primary' : 'btn-outline' }} btn-sm"><x-icon name="{{ $canRxWrite ? 'pencil' : 'eye' }}" class="h-4 w-4" /> {{ $canRxWrite ? ($rx ? 'تعديل الروشتة' : 'اكتب الروشتة') : 'عرض الروشتة' }}</a>
+                    <a href="{{ route('admin.appointments.prescription', $a) }}" class="btn {{ $canRxWrite ? 'btn-primary' : 'btn-secondary' }} btn-sm"><x-icon name="{{ $canRxWrite ? 'pencil' : 'eye' }}" class="h-4 w-4" /> {{ $canRxWrite ? ($rx ? 'تعديل الروشتة' : 'اكتب الروشتة') : 'عرض الروشتة' }}</a>
                 </div>
             @endif
         </div>
@@ -121,5 +121,5 @@
         @endif
     </div>
 </div>
-@include('admin._modals', ['a' => $a])
+@include('admin._shared-modals')
 @endsection

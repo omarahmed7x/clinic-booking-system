@@ -28,12 +28,12 @@
             <span class="badge {{ $m->is_active ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-slate-100 text-slate-500 ring-1 ring-slate-200' }}">{{ $m->is_active ? 'شغال' : 'موقوف' }}</span>
             <div class="flex flex-wrap gap-2">
                 @if ($canManage)
-                    <a href="{{ route('admin.staff.edit', $m) }}" class="btn btn-outline btn-sm"><x-icon name="pencil" class="h-4 w-4" /> تعديل</a>
+                    <a href="{{ route('admin.staff.edit', $m) }}" class="btn btn-secondary btn-sm"><x-icon name="pencil" class="h-4 w-4" /> تعديل</a>
                 @endif
                 @if ($canManage && ! $m->isOwner() && ! $m->is($me))
-                    <form method="POST" action="{{ route('admin.staff.toggle', $m) }}">@csrf @method('PATCH')<button class="btn btn-outline btn-sm"><x-icon name="ban" class="h-4 w-4" /> {{ $m->is_active ? 'إيقاف' : 'تفعيل' }}</button></form>
+                    <form method="POST" action="{{ route('admin.staff.toggle', $m) }}">@csrf @method('PATCH')<button class="btn btn-secondary btn-sm"><x-icon name="ban" class="h-4 w-4" /> {{ $m->is_active ? 'إيقاف' : 'تفعيل' }}</button></form>
                     @if ($m->hasTwoFactor())
-                        <form method="POST" action="{{ route('admin.staff.reset-2fa', $m) }}" data-confirm="تصفير التحقق بخطوتين للحساب ده؟">@csrf<button class="btn btn-outline btn-sm" title="تصفير 2FA"><x-icon name="shield" class="h-4 w-4" /> تصفير 2FA</button></form>
+                        <form method="POST" action="{{ route('admin.staff.reset-2fa', $m) }}" data-confirm="تصفير التحقق بخطوتين للحساب ده؟">@csrf<button class="btn btn-secondary btn-sm" title="تصفير 2FA"><x-icon name="shield" class="h-4 w-4" /> تصفير 2FA</button></form>
                     @endif
                     <form method="POST" action="{{ route('admin.staff.destroy', $m) }}" data-confirm="حذف حساب الموظف نهائيًا؟">@csrf @method('DELETE')<button class="icon-btn text-rose-500" title="حذف"><x-icon name="trash" class="h-5 w-5" /></button></form>
                 @endif

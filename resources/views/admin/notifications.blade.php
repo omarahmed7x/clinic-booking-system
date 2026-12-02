@@ -7,7 +7,7 @@
     @if (auth('staff')->user()->unreadNotifications()->exists())
         <form method="POST" action="{{ route('admin.notifications.read-all') }}">
             @csrf
-            <button class="btn btn-outline btn-sm">تعليم الكل كمقروء</button>
+            <button class="btn btn-secondary btn-sm">تعليم الكل كمقروء</button>
         </form>
     @endif
 </div>

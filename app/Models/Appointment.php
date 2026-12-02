@@ -172,7 +172,7 @@ class Appointment extends Model
         }
     }
 
-    public function statusLogs()
+    public function statusLogs(): HasMany
     {
         return $this->hasMany(AppointmentStatusLog::class)->latest('id');
     }

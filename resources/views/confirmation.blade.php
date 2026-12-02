@@ -57,12 +57,12 @@
                 'details' => 'كود الحجز: '.$appointment->code.' — الدكتور: '.$appointment->doctor->name,
             ]);
         @endphp
-        <a href="{{ $calUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline mt-3 w-full"><x-icon name="calendar-check" class="h-5 w-5" /> أضف الميعاد لتقويمك</a>
+        <a href="{{ $calUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary mt-3 w-full"><x-icon name="calendar-check" class="h-5 w-5" /> أضف الميعاد لتقويمك</a>
 
-        <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="btn btn-success mt-6 w-full">
+        <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="btn btn-primary mt-6 w-full">
             <x-icon name="whatsapp" class="h-5 w-5" /> تأكيد الحجز على واتساب
         </a>
-        <a href="{{ route('booking.track') }}" class="btn btn-outline mt-3 w-full"><x-icon name="search" class="h-4.5 w-4.5" /> تتبع حالة حجزك</a>
+        <a href="{{ route('booking.track') }}" class="btn btn-secondary mt-3 w-full"><x-icon name="search" class="h-4.5 w-4.5" /> تتبع حالة حجزك</a>
         <p class="mt-3 text-center text-xs font-semibold text-slate-400">احتفظ برقم الحجز — تقدر بيه تتابع حالة حجزك في أي وقت من صفحة تتبع الحجز.</p>
     </div>
 
@@ -76,7 +76,7 @@
         </div>
     @else
         <div class="mt-5 text-center">
-            <a href="{{ route('account.index') }}" class="btn btn-outline"><x-icon name="user" class="h-4.5 w-4.5" /> متابعة حجوزاتي من حسابي</a>
+            <a href="{{ route('account.index') }}" class="btn btn-secondary"><x-icon name="user" class="h-4.5 w-4.5" /> متابعة حجوزاتي من حسابي</a>
         </div>
     @endif
 </div>

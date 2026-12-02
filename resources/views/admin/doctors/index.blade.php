@@ -33,10 +33,10 @@
                 {{ $d->account ? 'ليه حساب دخول: '.$d->account->username : 'لسه مفيش حساب دخول' }}
             </div>
             <div class="mt-4 flex flex-wrap gap-2">
-                <a href="{{ route('admin.doctors.edit', $d) }}" class="btn btn-outline btn-sm"><x-icon name="pencil" class="h-4 w-4" /> تعديل</a>
-                <a href="{{ route('admin.schedule.show', $d) }}" class="btn btn-outline btn-sm"><x-icon name="calendar" class="h-4 w-4" /> الجدول</a>
+                <a href="{{ route('admin.doctors.edit', $d) }}" class="btn btn-secondary btn-sm"><x-icon name="pencil" class="h-4 w-4" /> تعديل</a>
+                <a href="{{ route('admin.schedule.show', $d) }}" class="btn btn-secondary btn-sm"><x-icon name="calendar" class="h-4 w-4" /> الجدول</a>
                 <form method="POST" action="{{ route('admin.doctors.toggle-bookings', $d) }}">@csrf @method('PATCH')
-                    <button class="btn {{ $d->accepting_bookings ? 'btn-outline' : 'btn-primary' }} btn-sm"><x-icon name="{{ $d->accepting_bookings ? 'ban' : 'check' }}" class="h-4 w-4" /> {{ $d->accepting_bookings ? 'إيقاف الحجز مؤقتًا' : 'فتح الحجز' }}</button>
+                    <button class="btn {{ $d->accepting_bookings ? 'btn-secondary' : 'btn-primary' }} btn-sm"><x-icon name="{{ $d->accepting_bookings ? 'ban' : 'check' }}" class="h-4 w-4" /> {{ $d->accepting_bookings ? 'إيقاف الحجز مؤقتًا' : 'فتح الحجز' }}</button>
                 </form>
                 <form method="POST" action="{{ route('admin.doctors.destroy', $d) }}" data-confirm="حذف الدكتور وكل حجوزاته وحساب دخوله؟">@csrf @method('DELETE')<button class="btn btn-danger btn-sm"><x-icon name="trash" class="h-4 w-4" /> حذف</button></form>
             </div>

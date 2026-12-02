@@ -34,7 +34,7 @@
         @if ($account)
             <div class="mt-2 flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 px-4 py-3 text-sm">
                 <span class="font-semibold text-slate-600">الحساب الحالي: <b dir="ltr">{{ $account->username }}</b></span>
-                <a href="{{ route('admin.staff.edit', $account) }}" class="btn btn-outline btn-sm"><x-icon name="pencil" class="h-4 w-4" /> تعديل الحساب وكلمة السر</a>
+                <a href="{{ route('admin.staff.edit', $account) }}" class="btn btn-secondary btn-sm"><x-icon name="pencil" class="h-4 w-4" /> تعديل الحساب وكلمة السر</a>
             </div>
         @else
             <p class="mb-3 text-sm text-slate-500">{{ $doctor->exists ? 'الدكتور ده ملوش حساب — تقدر تنشئله حساب من هنا.' : 'الدكتور بيدخل بيه يشوف حجوزاته وجدوله من /admin.' }}</p>
@@ -83,7 +83,7 @@
 
     <div class="flex gap-3">
         <button class="btn btn-primary"><x-icon name="check" class="h-5 w-5" /> حفظ</button>
-        <a href="{{ route('admin.doctors.index') }}" class="btn btn-outline">رجوع</a>
+        <a href="{{ route('admin.doctors.index') }}" class="btn btn-secondary">رجوع</a>
     </div>
 </form>
 @endsection

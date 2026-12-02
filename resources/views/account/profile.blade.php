@@ -47,7 +47,7 @@
                     <label class="label" for="password_confirmation">تأكيد كلمة السر</label>
                     <input id="password_confirmation" type="password" name="password_confirmation" class="input" dir="ltr" required>
                 </div>
-                <button class="btn btn-outline w-full"><x-icon name="lock" class="h-4.5 w-4.5" /> تغيير كلمة السر</button>
+                <button class="btn btn-secondary w-full"><x-icon name="lock" class="h-4.5 w-4.5" /> تغيير كلمة السر</button>
             </form>
         </div>
     </div>

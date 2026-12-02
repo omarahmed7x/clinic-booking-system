@@ -55,7 +55,7 @@
             t.setAttribute('aria-expanded', wasHidden ? 'true' : 'false');
             return;
         }
-        if (!e.target.closest('.menu-panel') || e.target.closest('[data-modal-open]')) closeAll();
+        if (!e.target.closest('.menu-panel') || e.target.closest('[data-modal-open], [data-act], [data-panel]')) closeAll();
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(); });
 })();
@@ -106,27 +106,117 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach((m) => m.classList.add('hidden'));
 });
 
+// ---------- مودال تأكيد مشترك + تحميل التفاصيل/تغيير الميعاد عند الفتح بس ----------
+let activeRow = null;
+const panelCache = new Map();
+const spinnerSvg = '<svg class="spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9" /></svg>';
+document.addEventListener('click', (e) => {
+    const act = e.target.closest('[data-act]');
+    if (act) {
+        e.preventDefault();
+        activeRow = act.closest('[data-appt-row]');
+        const m = document.getElementById('m-act');
+        if (!m) return;
+        const d = act.dataset;
+        m.querySelector('[data-act-title]').textContent = d.actTitle || '';
+        m.querySelector('[data-act-summary]').textContent = d.actSummary || '';
+        m.querySelector('[data-act-hint]').textContent = d.actHint || '';
+        const form = m.querySelector('[data-act-form]');
+        form.action = d.actUrl;
+        const btn = m.querySelector('[data-act-submit]');
+        btn.className = 'btn flex-1 btn-' + (d.actVariant || 'primary');
+        m.querySelector('[data-act-label]').textContent = d.actLabel || '';
+        const holder = m.querySelector('[data-act-icon]');
+        holder.textContent = '';
+        const svg = act.querySelector('svg');
+        if (svg) holder.appendChild(svg.cloneNode(true));
+        const badge = m.querySelector('[data-act-badge]');
+        badge.className = 'grid h-11 w-11 shrink-0 place-items-center rounded-2xl ring-1 ' + (d.actVariant === 'danger' ? 'bg-rose-50 text-rose-600 ring-rose-200' : 'bg-brand-50 text-brand-600 ring-brand-100');
+        m.classList.remove('hidden');
+        btn.focus();
+        return;
+    }
+    const panel = e.target.closest('[data-panel]');
+    const rowEl = !panel && !e.target.closest('a, button, form, input, select, label, [data-menu]') ? e.target.closest('[data-details-url]') : null;
+    const src = panel || rowEl;
+    if (!src) return;
+    e.preventDefault();
+    activeRow = src.closest('[data-appt-row]');
+    openPanel(panel ? panel.dataset.panelUrl : rowEl.dataset.detailsUrl);
+});
+async function openPanel(url) {
+    const m = document.getElementById('m-panel');
+    const body = m && m.querySelector('[data-panel-body]');
+    if (!body) return;
+    m.classList.remove('hidden');
+    let html = panelCache.get(url);
+    if (!html) {
+        body.setAttribute('aria-busy', 'true');
+        try {
+            const res = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' } });
+            if (!res.ok) throw new Error('bad');
+            html = await res.text();
+            if (url.includes('/details')) panelCache.set(url, html); // تغيير الميعاد مبيتخزنش (التواريخ بتتغير)
+        } catch (err) {
+            m.classList.add('hidden');
+            toast('مقدرناش نفتح النافذة. حاول تاني.', true);
+            return;
+        }
+    }
+    body.innerHTML = html;
+    body.removeAttribute('aria-busy');
+    const root = body.querySelector('[data-reschedule]');
+    if (root) loadSlotsInto(root);
+}
+// بعد أي إجراء ناجح الكاش القديم يتمسح (الحالة اتغيرت)
+document.addEventListener('submit', () => panelCache.clear(), true);
+
+// منع الضغط المزدوج: سبينر + disabled على زرار الإرسال (بعد ما المتصفح يجمّع قيم الفورم)
+document.addEventListener('submit', (e) => {
+    const f = e.target;
+    if (!f || f.hasAttribute('data-ajax') || f.hasAttribute('data-confirm') && f.dataset.confirmed !== '1' || e.defaultPrevented) return;
+    const b = e.submitter || f.querySelector('button:not([type="button"])');
+    if (!b || b.dataset.noLoading !== undefined) return;
+    setTimeout(() => {
+        b.setAttribute('aria-busy', 'true');
+        b.disabled = true;
+        b.insertAdjacentHTML('afterbegin', spinnerSvg);
+    }, 0);
+});
+window.addEventListener('pageshow', (ev) => {
+    if (!ev.persisted) return;
+    document.querySelectorAll('.btn[aria-busy="true"]').forEach((b) => { b.disabled = false; b.removeAttribute('aria-busy'); b.querySelector('.spinner')?.remove(); });
+});
+
 // ---------- توست ----------
-function toast(message, isError = false) {
+const TOAST_ICONS = {
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0 text-emerald-400"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.8-5.2"/></svg>',
+    error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0"><circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6M15 9l-6 6"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0 text-sky-300"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg>',
+};
+// kind: 'ok' | 'error' | 'info' (true = error للتوافق مع النداءات القديمة)
+function toast(message, kind = 'ok') {
+    if (kind === true) kind = 'error';
+    if (kind === false) kind = 'ok';
     let holder = document.getElementById('toasts');
     if (!holder) {
         holder = document.createElement('div');
         holder.id = 'toasts';
+        holder.setAttribute('aria-live', 'polite');
         document.body.appendChild(holder);
     }
     const t = document.createElement('div');
-    t.className = 'toast' + (isError ? ' toast-error' : '');
-    t.setAttribute('role', 'status');
+    t.className = 'toast' + (kind === 'error' ? ' toast-error' : '');
+    t.setAttribute('role', kind === 'error' ? 'alert' : 'status');
     const icon = document.createElement('span');
-    icon.innerHTML = isError
-        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0"><circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6M15 9l-6 6"/></svg>'
-        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0 text-emerald-400"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.8-5.2"/></svg>';
+    icon.innerHTML = TOAST_ICONS[kind] || TOAST_ICONS.ok;
     const txt = document.createElement('span');
     txt.textContent = message;
     t.appendChild(icon);
     t.appendChild(txt);
     holder.appendChild(t);
-    setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 350); }, 3200);
+    const life = kind === 'error' ? 5000 : 3200;
+    setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 350); }, life);
 }
 
 // ---------- إجراءات أجاكس: تحديث الصف في مكانه + توست (بدون إعادة تحميل) ----------
@@ -134,9 +224,12 @@ document.addEventListener('submit', async (e) => {
     const form = e.target.closest && e.target.closest('form[data-ajax]');
     if (!form) return;
     e.preventDefault();
-    const row = form.closest('[data-appt-row]');
+    const row = form.closest('[data-appt-row]') || activeRow;
     const btns = form.querySelectorAll('button');
     btns.forEach((b) => { b.disabled = true; });
+    const sb = form.querySelector('[data-act-submit], button:not([type="button"])');
+    sb?.setAttribute('aria-busy', 'true');
+    sb?.insertAdjacentHTML('afterbegin', spinnerSvg);
     try {
         const res = await fetch(form.action, {
             method: 'POST',
@@ -172,8 +265,53 @@ document.addEventListener('submit', async (e) => {
         toast('مفيش اتصال بالسيرفر، حاول تاني.', true);
     } finally {
         btns.forEach((b) => { b.disabled = false; });
+        sb?.removeAttribute('aria-busy');
+        sb?.querySelector('.spinner')?.remove();
     }
 });
+
+// ---------- قاعدة "نفس الصفحة": أي فورم POST جوه المحتوى بيتنفذ في مكانه ----------
+// بنبعت الفورم بـ fetch ونتبع الـ redirect ونبدّل محتوى الصفحة بس، ونطلّع الفلاش/الأخطاء كتوست.
+// استثناءات: data-native (تحميل ملفات، استعادة نسخة)، وصفحات فيها سكربتات خاصة (بنرجع للتحميل العادي).
+const appMain = () => document.getElementById('app-main');
+document.addEventListener('submit', async (e) => {
+    const form = e.target;
+    if (e.defaultPrevented || !form || form.tagName !== 'FORM') return;
+    const main = appMain();
+    if (!main || !main.contains(form) || form.hasAttribute('data-ajax') || form.hasAttribute('data-native')) return;
+    if ((form.getAttribute('method') || 'get').toLowerCase() !== 'post') return;
+    e.preventDefault();
+    const sb = e.submitter || form.querySelector('button:not([type="button"])');
+    sb?.setAttribute('aria-busy', 'true');
+    if (sb) sb.disabled = false;
+    const body = new FormData(form);
+    if (e.submitter && e.submitter.name) body.set(e.submitter.name, e.submitter.value);
+    try {
+        const res = await fetch(form.action, { method: 'POST', body, headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' }, credentials: 'same-origin' });
+        const ctype = res.headers.get('content-type') || '';
+        if (res.status === 419) { toast('الجلسة خلصت. حدّث الصفحة وجرّب تاني.', 'error'); return; }
+        if (!ctype.includes('text/html')) { toast(res.ok ? 'تم بنجاح' : 'حصلت مشكلة، حاول تاني.', res.ok ? 'ok' : 'error'); return; }
+        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+        const next = doc.getElementById('app-main');
+        if (!next || next.querySelector('script:not([type="application/json"])') || res.status >= 500) {
+            if (res.status >= 500) toast('حصلت مشكلة في السيرفر، حاول تاني.', 'error');
+            else window.location.assign(res.url);
+            return;
+        }
+        doc.querySelectorAll('[data-flash-toast]').forEach((el, i) => setTimeout(() => toast(el.getAttribute('data-flash-toast'), el.getAttribute('data-flash-kind') || 'ok'), 120 * i));
+        main.innerHTML = next.innerHTML;
+        if (res.url && new URL(res.url).pathname !== location.pathname) history.pushState({ inplace: 1 }, '', res.url);
+        document.title = doc.title || document.title;
+        document.dispatchEvent(new CustomEvent('clinic:content-swapped'));
+        document.querySelectorAll('.modal-backdrop:not(#m-act):not(#m-panel)').forEach(() => {});
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+        toast('مفيش اتصال بالسيرفر، حاول تاني.', 'error');
+    } finally {
+        sb?.removeAttribute('aria-busy');
+    }
+});
+window.addEventListener('popstate', (ev) => { if (ev.state && ev.state.inplace) location.reload(); });
 
 // ---------- تحميل المواعيد المتاحة (مشترك: صفحة الحجز + تغيير الميعاد + المودال) ----------
 async function loadSlotsInto(root) {
@@ -326,7 +464,7 @@ document.querySelectorAll('[data-holidays]').forEach((wrap) => {
 
 // رسائل الفلاش (نجاح/معلومة) بتظهر كتوست داخل التطبيق
 document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('[data-flash-toast]').forEach((el, i) => setTimeout(() => toast(el.getAttribute('data-flash-toast')), 150 * i));
+    document.querySelectorAll('[data-flash-toast]').forEach((el, i) => setTimeout(() => toast(el.getAttribute('data-flash-toast'), el.getAttribute('data-flash-kind') || 'ok'), 150 * i));
 });
 
 // ---------- v8: بحث لحظي في فلاتر اللوحة ----------

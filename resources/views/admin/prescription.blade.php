@@ -4,11 +4,11 @@
 @section('content')
 <div class="mx-auto max-w-3xl space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <a href="{{ route('admin.appointments.show', $a) }}" class="btn btn-outline btn-sm"><x-icon name="arrow-left" class="h-4 w-4" /> رجوع للحجز</a>
+        <a href="{{ route('admin.appointments.show', $a) }}" class="btn btn-secondary btn-sm"><x-icon name="arrow-left" class="h-4 w-4" /> رجوع للحجز</a>
         @if ($p)
             <div class="flex gap-2">
-                <button type="button" data-rx-download="sheet" class="btn btn-outline btn-sm"><x-icon name="download" class="h-4 w-4" /> تحميل صورة</button>
-                <button type="button" data-print class="btn btn-outline btn-sm"><x-icon name="print" class="h-4 w-4" /> طباعة / PDF</button>
+                <button type="button" data-rx-download="sheet" class="btn btn-secondary btn-sm"><x-icon name="download" class="h-4 w-4" /> تحميل صورة</button>
+                <button type="button" data-print class="btn btn-secondary btn-sm"><x-icon name="print" class="h-4 w-4" /> طباعة / PDF</button>
             </div>
         @endif
     </div>
@@ -69,7 +69,7 @@
                     <div class="mb-2 flex items-center justify-between">
                         <label class="label !mb-0">الأدوية</label>
                         @if ($canWrite)
-                            <button type="button" id="addItem" class="btn btn-outline btn-sm"><x-icon name="plus" class="h-4 w-4" /> أضف دواء</button>
+                            <button type="button" id="addItem" class="btn btn-secondary btn-sm"><x-icon name="plus" class="h-4 w-4" /> أضف دواء</button>
                         @endif
                     </div>
                     @error('items')<p class="err">{{ $message }}</p>@enderror
@@ -108,7 +108,7 @@
 
             @if ($canWrite)
                 <div class="flex flex-wrap gap-2 border-t border-slate-100 pt-4 dark:border-navy-700">
-                    <button name="action" value="draft" class="btn btn-outline"><x-icon name="check" class="h-4.5 w-4.5" /> حفظ كمسودة</button>
+                    <button name="action" value="draft" class="btn btn-secondary"><x-icon name="check" class="h-4.5 w-4.5" /> حفظ كمسودة</button>
                     <button name="action" value="publish" class="btn btn-primary" data-confirm="نشر الروشتة للمريض؟ هيقدر يشوفها من صفحة تتبع العلاج."><x-icon name="send" class="h-4.5 w-4.5" /> نشر للمريض</button>
                 </div>
             @endif
@@ -128,11 +128,11 @@
                     <img src="{{ $attachmentUrl }}" alt="صورة الروشتة المرفوعة" class="max-h-96 w-full bg-white object-contain">
                 </a>
                 <div class="mt-2.5 flex flex-wrap gap-2">
-                    <a href="{{ $attachmentUrl }}" download="prescription-{{ $a->code }}" class="btn btn-outline btn-sm"><x-icon name="download" class="h-4 w-4" /> تحميل الصورة</a>
+                    <a href="{{ $attachmentUrl }}" download="prescription-{{ $a->code }}" class="btn btn-secondary btn-sm"><x-icon name="download" class="h-4 w-4" /> تحميل الصورة</a>
                     @if ($canWrite)
                         <form method="POST" action="{{ route('admin.appointments.prescription.attachment.delete', $a) }}">
                             @csrf @method('DELETE')
-                            <button class="btn btn-outline btn-sm text-rose-600" data-confirm="مسح صورة الروشتة؟"><x-icon name="trash" class="h-4 w-4" /> مسح الصورة</button>
+                            <button class="btn btn-secondary btn-sm text-rose-600" data-confirm="مسح صورة الروشتة؟"><x-icon name="trash" class="h-4 w-4" /> مسح الصورة</button>
                         </form>
                     @endif
                 </div>

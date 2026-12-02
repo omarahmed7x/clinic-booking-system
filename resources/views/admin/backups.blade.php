@@ -28,10 +28,10 @@
                 <div class="truncate font-mono text-sm font-bold" dir="ltr">{{ $b['name'] }}</div>
                 <div class="text-xs text-slate-500 dark:text-slate-400">{{ $b['modified']->locale('ar')->isoFormat('D MMMM YYYY - h:mm A') }} — {{ number_format($b['size'] / 1024, 1) }} ك.ب</div>
             </div>
-            <a href="{{ route('admin.backups.download', $b['name']) }}" class="btn btn-outline btn-sm"><x-icon name="send" class="h-4 w-4 rotate-180" /> تحميل</a>
+            <a href="{{ route('admin.backups.download', $b['name']) }}" class="btn btn-secondary btn-sm"><x-icon name="send" class="h-4 w-4 rotate-180" /> تحميل</a>
             <form method="POST" action="{{ route('admin.backups.destroy', $b['name']) }}" data-confirm="تمسح النسخة دي نهائي؟ مفيش تراجع.">
                 @csrf @method('DELETE')
-                <button class="btn btn-outline btn-sm text-rose-600">مسح</button>
+                <button class="btn btn-secondary btn-sm text-rose-600">مسح</button>
             </form>
         </div>
     @empty

@@ -26,8 +26,8 @@
         </select>
     </div>
     <button class="btn btn-primary btn-sm"><x-icon name="filter" class="h-4 w-4" /> عرض</button>
-    <a href="{{ route('admin.reports.export', ['from' => $from, 'to' => $to, 'doctor' => $doctorId]) }}" class="btn btn-outline btn-sm"><x-icon name="send" class="h-4 w-4" /> تصدير Excel (CSV)</a>
-    <button type="button" data-print class="btn btn-outline btn-sm"><x-icon name="clipboard-check" class="h-4 w-4" /> طباعة</button>
+    <a href="{{ route('admin.reports.export', ['from' => $from, 'to' => $to, 'doctor' => $doctorId]) }}" class="btn btn-secondary btn-sm"><x-icon name="send" class="h-4 w-4" /> تصدير Excel (CSV)</a>
+    <button type="button" data-print class="btn btn-secondary btn-sm"><x-icon name="clipboard-check" class="h-4 w-4" /> طباعة</button>
 </form>
 
 <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

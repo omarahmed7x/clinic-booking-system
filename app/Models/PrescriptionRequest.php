@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** طلب روشتة من الاستقبال للدكتور (بدون أي معلومة طبية). */
+class PrescriptionRequest extends Model
+{
+    public const UPDATED_AT = null;
+
+    public const REASONS = [
+        'patient_asked' => 'المريض سأل عن الروشتة',
+        'lost_access' => 'المريض مش قادر يفتح حسابه',
+        'follow_up' => 'متابعة بعد الكشف',
+        'other' => 'سبب تاني',
+    ];
+
+    public const DECLINES = [
+        'needs_new_visit' => 'المريض محتاج كشف جديد',
+        'service_unavailable' => 'الخدمة مش متاحة حاليًا',
+        'reception_will_call' => 'الاستقبال هيتواصل مع المريض',
+    ];
+
+    public const EXPIRE_DAYS = 7;
+
+    protected $fillable = ['appointment_id', 'doctor_id', 'requested_by', 'status', 'reason_code', 'note', 'decline_code', 'resolved_by', 'resolved_at'];
+
+    protected $casts = ['note' => 'encrypted', 'resolved_at' => 'datetime', 'created_at' => 'datetime'];
+
+    /** @return BelongsTo<Appointment, $this> */
+    public function appointment(): BelongsTo
+    {
+        return $this->belongsTo(Appointment::class);
+    }
+
+    /** @return BelongsTo<Doctor, $this> */
+    public function doctor(): BelongsTo
+    {
+        return $this->belongsTo(Doctor::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function requester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'requested_by');
+    }
+}

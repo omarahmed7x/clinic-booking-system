@@ -17,7 +17,7 @@
                         <div class="text-xs text-slate-500">{{ $a->doctor->name }} · كود {{ $a->code }}</div>
                     </div>
                     <div class="flex gap-1.5">
-                        <a href="{{ $a->wa_url }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm"><x-icon name="whatsapp" class="h-4 w-4" /> واتساب</a>
+                        <a href="{{ $a->wa_url }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm"><x-icon name="whatsapp" class="h-4 w-4" /> واتساب</a>
                         <form method="POST" action="{{ route('admin.reminders.sent', $a) }}">@csrf @method('PATCH')<button class="btn btn-primary btn-sm"><x-icon name="check" class="h-4 w-4" /> اتبعت</button></form>
                     </div>
                 </li>

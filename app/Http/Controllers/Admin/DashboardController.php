@@ -191,6 +191,18 @@ class DashboardController extends Controller
         return view('admin.slip', ['a' => $appointment, 'clinic' => Setting::get('clinic_name', config('clinic.name'))]);
     }
 
+    /** نافذة التفاصيل / تغيير الميعاد بتتحمّل عند الفتح بس (HTML جزئي) بدل ما تتحط في كل صف. */
+    public function panel(Request $request, Appointment $appointment, string $panel)
+    {
+        abort_unless(Appointment::visibleTo($request->user())->whereKey($appointment->id)->exists(), 404);
+        $appointment->load(['doctor', 'service', 'payments.receiver', 'statusLogs.actor']);
+        if ($panel === 'reschedule') {
+            abort_unless(in_array($appointment->status, ['pending', 'confirmed'], true) && $appointment->isUpcoming(), 404);
+        }
+
+        return response()->view('admin.appointments._panel-'.$panel, ['a' => $appointment])->header('Cache-Control', 'no-store');
+    }
+
     public function show(Request $request, Appointment $appointment)
     {
         abort_unless(Appointment::visibleTo($request->user())->whereKey($appointment->id)->exists(), 404);

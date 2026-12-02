@@ -20,7 +20,7 @@
         </div>
         <div class="flex gap-3 border-t border-slate-100 pt-4">
             <button class="btn btn-primary"><x-icon name="check" class="h-5 w-5" /> تأكيد الميعاد الجديد</button>
-            <a href="{{ $back }}" class="btn btn-outline">رجوع</a>
+            <a href="{{ $back }}" class="btn btn-secondary">رجوع</a>
         </div>
         <p class="text-xs text-slate-400">الحجوزات اللي بيغيّرها المريض بترجع «قيد الانتظار» لحد ما العيادة تؤكدها تاني.</p>
     </form>

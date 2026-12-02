@@ -56,7 +56,7 @@
         </div>
         <div class="flex gap-3">
             <button class="btn btn-primary"><x-icon name="check" class="h-5 w-5" /> تأكيد الحجز</button>
-            <a href="{{ route('admin.dashboard') }}" class="btn btn-outline">رجوع</a>
+            <a href="{{ route('admin.dashboard') }}" class="btn btn-secondary">رجوع</a>
         </div>
     </form>
 </div>

@@ -12,7 +12,7 @@
             <div class="min-w-0 flex-1"><div class="font-bold">{{ $s->name }}</div><div class="truncate text-sm text-slate-500">{{ $s->description }}</div></div>
             <div class="font-bold text-brand-700">{{ $s->price }} جنيه</div>
             <span class="badge {{ $s->is_active ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-slate-100 text-slate-500 ring-1 ring-slate-200' }}">{{ $s->is_active ? 'ظاهرة' : 'مخفية' }}</span>
-            <a href="{{ route('admin.services.edit', $s) }}" class="btn btn-outline btn-sm"><x-icon name="pencil" class="h-4 w-4" /> تعديل</a>
+            <a href="{{ route('admin.services.edit', $s) }}" class="btn btn-secondary btn-sm"><x-icon name="pencil" class="h-4 w-4" /> تعديل</a>
             <form method="POST" action="{{ route('admin.services.destroy', $s) }}" data-confirm="حذف الخدمة؟">@csrf @method('DELETE')<button class="btn btn-danger btn-sm"><x-icon name="trash" class="h-4 w-4" /> حذف</button></form>
         </div>
     @endforeach

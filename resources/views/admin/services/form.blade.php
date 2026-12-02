@@ -24,6 +24,6 @@
         @error('icon')<p class="err">{{ $message }}</p>@enderror
     </div>
     <label class="flex items-center gap-2 font-semibold"><input type="checkbox" name="is_active" value="1" class="h-5 w-5 accent-brand-600" @checked(old('is_active', $service->exists ? $service->is_active : true))> ظاهرة في الموقع</label>
-    <div class="flex gap-3"><button class="btn btn-primary"><x-icon name="check" class="h-5 w-5" /> حفظ</button><a href="{{ route('admin.services.index') }}" class="btn btn-outline">رجوع</a></div>
+    <div class="flex gap-3"><button class="btn btn-primary"><x-icon name="check" class="h-5 w-5" /> حفظ</button><a href="{{ route('admin.services.index') }}" class="btn btn-secondary">رجوع</a></div>
 </form>
 @endsection

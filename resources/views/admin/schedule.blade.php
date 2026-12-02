@@ -13,7 +13,7 @@
         <p class="mt-1 text-xs font-bold text-slate-500">الكشف {{ $doctor->fee }} جنيه · الموعد {{ $doctor->slot_minutes }} دقيقة @if($doctor->max_per_day) · بحد أقصى {{ $doctor->max_per_day }} حجز/يوم @endif</p>
     </div>
     <div class="flex gap-2">
-        <a href="{{ route('admin.doctors.edit', $doctor) }}" class="btn btn-outline btn-sm"><x-icon name="pencil" class="h-4 w-4" /> تعديل البيانات والمواعيد الأسبوعية</a>
+        <a href="{{ route('admin.doctors.edit', $doctor) }}" class="btn btn-secondary btn-sm"><x-icon name="pencil" class="h-4 w-4" /> تعديل البيانات والمواعيد الأسبوعية</a>
         <a href="{{ route('admin.doctors.index') }}" class="btn btn-ghost btn-sm"><x-icon name="arrow-left" class="h-4 w-4" /> الأطباء</a>
     </div>
 </div>

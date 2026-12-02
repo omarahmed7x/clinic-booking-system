@@ -57,7 +57,7 @@
             <label class="label">أجازات العيادة الرسمية</label>
             <div class="flex items-center gap-2">
                 <input type="date" class="input !w-auto" data-holidays-date min="{{ today()->toDateString() }}">
-                <button type="button" class="btn btn-outline btn-sm" data-holidays-add><x-icon name="plus" class="h-4 w-4" /> إضافة اليوم</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-holidays-add><x-icon name="plus" class="h-4 w-4" /> إضافة اليوم</button>
             </div>
             <div class="mt-2 flex min-h-[2.5rem] flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 p-2" data-holidays-list></div>
             <textarea name="holidays" class="hidden">{{ old('holidays', $s('holidays')) }}</textarea>
@@ -167,7 +167,7 @@
     @error('logo')<p class="err">{{ $message }}</p>@enderror
 </div>
 @if (auth('staff')->user()->isOwner())
-@php($pm = \App\Support\Prescriptions::mode())
+@php $pm = \App\Support\Prescriptions::mode(); @endphp
 <div class="card mt-4 max-w-3xl space-y-4" id="rx-module">
     <div class="flex items-center justify-between gap-3">
         <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white"><x-icon name="pill" class="h-5 w-5 text-brand-600" /> وحدة الروشتات</h2>
@@ -176,6 +176,12 @@
     @unless (\App\Support\Prescriptions::layer1())
         <p class="rounded-xl bg-rose-50 p-3 text-sm font-bold text-rose-800">الوحدة متوقفة بمفتاح المطوّر (PRESCRIPTIONS_ENABLED=false في .env). مينفعش تتفتح من هنا.</p>
     @endunless
+    @php $rxStats = ['pending' => \App\Models\PrescriptionRequest::where('status', 'pending')->count(), 'expired' => \App\Models\PrescriptionRequest::where('status', 'expired')->where('resolved_at', '>=', now()->subDays(7))->count(), 'sent' => \App\Models\PrescriptionDelivery::where('created_at', '>=', now()->subDays(7))->count()]; @endphp
+    <div class="grid grid-cols-3 gap-2 text-center text-xs">
+        <div class="rounded-xl bg-slate-50 p-2 dark:bg-navy-800"><div class="text-lg font-black">{{ $rxStats['pending'] }}</div>طلبات مفتوحة</div>
+        <div class="rounded-xl bg-slate-50 p-2 dark:bg-navy-800"><div class="text-lg font-black">{{ $rxStats['expired'] }}</div>انتهت (7 أيام)</div>
+        <div class="rounded-xl bg-slate-50 p-2 dark:bg-navy-800"><div class="text-lg font-black">{{ $rxStats['sent'] }}</div>تعليمات اتجهزت (7 أيام)</div>
+    </div>
     <form method="POST" action="{{ route('admin.settings.prescriptions') }}" class="space-y-3">
         @csrf
         <div class="grid gap-2 sm:grid-cols-3">

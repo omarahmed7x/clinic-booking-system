@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Prescription;
+use App\Models\PrescriptionRequest;
 use App\Models\Setting;
 use App\Support\Audit;
 use App\Support\PrescriptionAttachment;
@@ -105,6 +106,11 @@ class PrescriptionController extends Controller
                 continue;
             }
             $p->items()->create([...$item, 'sort_order' => $i]);
+        }
+
+        if ($data['action'] === 'publish') {
+            PrescriptionRequest::where('appointment_id', $appointment->id)->where('status', 'pending')
+                ->update(['status' => 'fulfilled', 'resolved_by' => $request->user()->id, 'resolved_at' => now()]);
         }
 
         Audit::log($data['action'] === 'publish' ? 'prescription.published' : 'prescription.saved', $appointment, null, $appointment->code.' v'.$p->version);

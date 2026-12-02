@@ -18,7 +18,7 @@
                 احجز ميعادك مع نخبة من الأطباء المتخصصين في أقل من دقيقة، بدون مكالمات ولا انتظار. العيادة بتأكد حجزك وبتوصلك التفاصيل أول بأول.
             </p>
             <div class="mt-8 flex flex-wrap items-center gap-3">
-                <a href="{{ route('booking.create') }}" class="btn btn-light btn-lg">
+                <a href="{{ route('booking.create') }}" class="btn btn-secondary btn-lg">
                     <x-icon name="calendar-check" class="h-5 w-5" /> احجز ميعادك دلوقتي
                 </a>
                 <a href="#services" class="btn btn-lg border border-white/25 text-white hover:bg-white/10">استكشف خدماتنا</a>
@@ -164,7 +164,7 @@
         </div>
         @if ($totalDoctors > $doctors->count())
             <div class="mt-8 text-center">
-                <a href="{{ route('doctors.all') }}" class="btn btn-outline"><x-icon name="users" class="h-4.5 w-4.5" /> شوف كل الأطباء ({{ $totalDoctors }})</a>
+                <a href="{{ route('doctors.all') }}" class="btn btn-secondary"><x-icon name="users" class="h-4.5 w-4.5" /> شوف كل الأطباء ({{ $totalDoctors }})</a>
             </div>
         @endif
     </div>
@@ -196,7 +196,7 @@
             <h3 class="text-2xl font-black">جاهز تحجز ميعادك؟</h3>
             <p class="mt-1 text-sm text-slate-300">المواعيد المتاحة بتتحدث لحظيًا — احجز قبل ما اليوم يتملى.</p>
         </div>
-        <a href="{{ route('booking.create') }}" class="btn btn-light btn-lg shrink-0">احجز دلوقتي</a>
+        <a href="{{ route('booking.create') }}" class="btn btn-secondary btn-lg shrink-0">احجز دلوقتي</a>
     </div>
 </section>
 

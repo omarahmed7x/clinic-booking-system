@@ -56,7 +56,7 @@
                         <input type="password" name="password" dir="ltr" autocomplete="current-password" class="input" required>
                         @error('regen_password')<p class="err">{{ $message }}</p>@enderror
                     </div>
-                    <button class="btn btn-outline">تجديد الاكواد</button>
+                    <button class="btn btn-secondary">تجديد الاكواد</button>
                 </form>
             </div>
             <form method="POST" action="{{ route('admin.2fa.disable') }}" class="space-y-3 border-t border-slate-100 pt-4">
