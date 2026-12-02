@@ -137,7 +137,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('doctors/{doctor}/schedule', [Admin\ScheduleController::class, 'show'])->name('schedule.show');
         Route::put('doctors/{doctor}/hours', [Admin\ScheduleController::class, 'updateHours'])->middleware('throttle:30,1,t151')->name('schedule.hours.update');
         Route::put('doctors/{doctor}/schedule-lock', [Admin\ScheduleController::class, 'toggleLock'])->middleware('throttle:20,1,t152')->name('schedule.lock');
-        Route::put('doctors/{doctor}/weekly-vacation', [Admin\ScheduleController::class, 'saveWeeklyVacation'])->middleware('throttle:20,1,t154')->name('schedule.weekly');
+        Route::put('doctors/{doctor}/leaves/{leave}', [Admin\ScheduleController::class, 'updateLeave'])->middleware('throttle:30,1,t154')->name('schedule.leaves.update');
         Route::post('doctors/{doctor}/breaks', [Admin\ScheduleController::class, 'addBreak'])->name('schedule.breaks.add');
         Route::delete('doctors/{doctor}/breaks/{break}', [Admin\ScheduleController::class, 'deleteBreak'])->name('schedule.breaks.delete');
         Route::post('doctors/{doctor}/leaves', [Admin\ScheduleController::class, 'addLeave'])->name('schedule.leaves.add');

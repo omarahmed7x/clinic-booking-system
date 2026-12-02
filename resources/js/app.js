@@ -7,14 +7,20 @@
     const open = (el, title, msg) => {
         const m = modal();
         if (!m) return false;
+        // المودال بيتنقل لآخر <body> عشان يبقى فوق أي طبقة (مودال/بانل/كارت) مهما كانت
+        if (m.parentElement !== document.body) document.body.appendChild(m);
+        document.body.classList.add('modal-open');
         pending = el;
         m.querySelector('[data-confirm-title-el]').textContent = title || 'تأكيد الإجراء';
         m.querySelector('[data-confirm-msg-el]').textContent = msg;
         m.classList.remove('hidden');
-        m.querySelector('[data-confirm-yes]').focus();
+        // نرجّع السكرول لأول المودال ونمنع الفوكس من إنه يزحزح الكارت (كان بيقص العنوان)
+        const card = m.querySelector('.modal-card');
+        if (card) card.scrollTop = 0;
+        m.querySelector('[data-confirm-yes]').focus({ preventScroll: true });
         return true;
     };
-    const close = () => { modal()?.classList.add('hidden'); pending = null; };
+    const close = () => { modal()?.classList.add('hidden'); document.body.classList.remove('modal-open'); pending = null; };
     document.addEventListener('submit', (e) => {
         const f = e.target;
         const msg = f.getAttribute && f.getAttribute('data-confirm');
@@ -42,38 +48,18 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 })();
 
-// ---------- شريط أيام الإجازة: اختيار أيام (حد أقصى من data-max) ----------
-(function () {
-    const forms = document.querySelectorAll('[data-vac-form]');
-    forms.forEach((form) => {
-        const max = parseInt(form.dataset.max || '3', 10);
-        const inputs = form.querySelector('[data-vac-inputs]');
-        const msg = form.querySelector('[data-vac-msg]');
-        const note = form.querySelector('[data-vac-colleague-note]');
-        if (note && form.querySelector('[data-vac-day][data-state="colleague"]')) note.hidden = false;
-        const picked = () => Array.from(form.querySelectorAll('[data-vac-day][aria-pressed="true"]'));
-        const say = (t) => { if (!msg) return; msg.textContent = t || ''; msg.hidden = !t; };
-        form.addEventListener('click', (e) => {
-            const b = e.target.closest('[data-vac-day]');
-            if (!b || b.disabled) return;
-            const on = b.getAttribute('aria-pressed') === 'true';
-            if (!on && picked().length >= max) { say(`الحد الأقصى ${max} أيام في المرة. شيل يوم الأول لو عايز تغيّره.`); return; }
-            b.setAttribute('aria-pressed', on ? 'false' : 'true');
-            say('');
-            inputs.innerHTML = '';
-            picked().forEach((d) => {
-                const i = document.createElement('input');
-                i.type = 'hidden';
-                i.name = d.dataset.weekday !== undefined ? 'weekdays[]' : 'dates[]';
-                i.value = d.dataset.weekday !== undefined ? d.dataset.weekday : d.dataset.date;
-                inputs.appendChild(i);
-            });
-        });
-        form.addEventListener('submit', (e) => {
-            if (!picked().length) { e.preventDefault(); say('اختار يوم واحد على الأقل من الأيام.'); }
-        });
-    });
-})();
+// ---------- تعديل إجازة مؤقتة: فتح/قفل نموذج التعديل جوه الصف ----------
+document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-leave-edit]');
+    if (!b) return;
+    const row = b.closest('[data-leave-row]');
+    const form = row && row.querySelector('[data-leave-edit-form]');
+    if (!form) return;
+    const open = form.classList.toggle('hidden');
+    form.classList.toggle('flex', !open);
+    b.setAttribute('aria-expanded', String(!open));
+    if (!open) form.querySelector('input[name="date"]')?.focus();
+});
 
 // ---------- نسبة العيادة: الرقم والسلايدر متزامنين ----------
 document.addEventListener('input', (e) => {
@@ -565,7 +551,7 @@ document.addEventListener('click', (e) => {
         const on = row.querySelector('.day-toggle')?.checked;
         wrap.querySelectorAll('[data-day-row]').forEach((r) => {
             const t = r.querySelector('.day-toggle');
-            if (t) { t.checked = on; t.dispatchEvent(new Event('change', { bubbles: true })); }
+            if (t && !t.disabled) { t.checked = on; t.dispatchEvent(new Event('change', { bubbles: true })); }
             const s = r.querySelector('.day-start'); const en = r.querySelector('.day-end');
             if (s && start) s.value = start;
             if (en && end) en.value = end;
@@ -819,11 +805,11 @@ async function loadReceptionSlots(form) {
         const res = await fetch(`${form.dataset.slotsUrl}?doctor_id=${d}&date=${date}`, { headers: { Accept: 'application/json' }, signal: ctl.signal });
         const { slots } = await res.json();
         box.innerHTML = '';
-        if (!slots.length) { box.innerHTML = '<span class="rounded-xl bg-amber-50 px-4 py-2.5 font-bold text-amber-800 ring-1 ring-amber-200">مفيش مواعيد متاحة في اليوم ده.</span>'; return; }
+        if (!slots.length) { box.innerHTML = '<span class="rounded-xl bg-amber-50 px-4 py-2.5 font-bold text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:ring-amber-900">مفيش مواعيد متاحة في اليوم ده.</span>'; return; }
         slots.forEach((s) => {
             const b = document.createElement('button');
             b.type = 'button'; b.textContent = s.label; b.dataset.value = s.value;
-            b.className = 'rounded-xl border-2 border-slate-200 bg-white px-3.5 py-1.5 font-bold text-slate-700 transition hover:border-brand-400';
+            b.className = 'slot-chip';
             b.onclick = () => { box.querySelectorAll('button').forEach((x) => x.classList.remove('!border-brand-600', '!bg-brand-600', '!text-white')); b.classList.add('!border-brand-600', '!bg-brand-600', '!text-white'); timeInput.value = s.value; };
             box.appendChild(b);
         });
@@ -881,3 +867,15 @@ document.addEventListener('click', (e) => { if (e.target.closest('[data-print]')
     document.addEventListener('mouseover', go, { passive: true });
     document.addEventListener('touchstart', go, { passive: true });
 })();
+
+// ---------- التقارير: الفلاتر بتطبّق لوحدها ----------
+document.addEventListener('change', (e) => {
+    const form = e.target.closest && e.target.closest('[data-auto-filter]');
+    if (!form || !e.target.matches('[data-auto]')) return;
+    // لو المستخدم حدد مدى مخصص نفضّي الشهر عشان المدى هو اللي يتحسب
+    if (e.target.name === 'from' || e.target.name === 'to') {
+        const m = form.querySelector('[name=month]');
+        if (m) m.value = '';
+    }
+    form.submit();
+});

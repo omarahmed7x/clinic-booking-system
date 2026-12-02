@@ -50,33 +50,6 @@ class ScheduleController extends Controller
         $canEditVacations = $u->isAdminLevel() || (! $locked && Vacations::selfEnabled());
         $doctor->load(['breaks', 'workingHours', 'leaves' => fn ($q) => $q->whereDate('date', '>=', today())->orderBy('date'), 'exceptions' => fn ($q) => $q->whereDate('date', '>=', today())->orderBy('date')]);
 
-        // أيام الإجازة الأسبوعية الثابتة: نفس WorkingHour.is_off اللي الحجز بيعتمد عليها
-        $offDays = Setting::closedWeekdays();
-        $workHours = $doctor->workingHours->keyBy('weekday');
-        $scope = Vacations::overlapScope();
-        $colleagueOff = [];
-        if ($scope !== 'off') {
-            $q = Doctor::query()->where('id', '!=', $doctor->id)->where('is_active', true);
-            if ($scope === 'same_specialty') {
-                $q->where('specialty_id', $doctor->specialty_id);
-            }
-            $colleagueOff = WorkingHour::query()->whereIn('doctor_id', $q->pluck('id'))->where('is_off', true)
-                ->pluck('weekday')->map(fn ($w) => (int) $w)->unique()->values()->all();
-        }
-        // الأسبوع بيبدأ السبت (زي العيادة)، والجمعة إجازة العيادة ومش بتتختار
-        $order = [6, 0, 1, 2, 3, 4, 5];
-        $weekDays = [];
-        foreach ($order as $wd) {
-            $h = $workHours->get($wd);
-            $weekDays[] = [
-                'weekday' => $wd,
-                'name' => WorkingHour::DAYS[$wd],
-                'off' => $wd === 5 || in_array($wd, $offDays, true),        // الجمعة/إجازة العيادة
-                'vacation' => $h ? (bool) $h->is_off : in_array($wd, [5, 6], true), // الدكتور مش شغال اليوم ده
-                'colleague' => in_array($wd, $colleagueOff, true),
-            ];
-        }
-
         return view('admin.schedule', [
             'doctor' => $doctor,
             'days' => WorkingHour::DAYS,
@@ -85,8 +58,7 @@ class ScheduleController extends Controller
             'selfPage' => $u->isDoctor(),
             'canEditHours' => $canEditHours,
             'canEditVacations' => $canEditVacations,
-            'weekDays' => $weekDays,
-            'vacationDays' => array_values(array_map(fn ($d) => $d['name'], array_filter($weekDays, fn ($d) => $d['vacation']))),
+
         ]);
     }
 
@@ -99,58 +71,36 @@ class ScheduleController extends Controller
             'hours.*.start_time' => 'nullable|date_format:H:i',
             'hours.*.end_time' => 'nullable|date_format:H:i',
         ]);
+        $clinicOff = Setting::closedWeekdays(); // أيام العيادة المقفولة: مش أيام شغل أصلًا
+        $workingAfter = 0;
+        $plan = [];
         foreach (array_keys(WorkingHour::DAYS) as $day) {
             $row = $request->input("hours.$day", []);
-            $off = ! empty($row['is_off']) || empty($row['start_time']) || empty($row['end_time'])
-                || $row['end_time'] <= $row['start_time'];
-            WorkingHour::updateOrCreate(
-                ['doctor_id' => $doctor->id, 'weekday' => $day],
-                ['start_time' => $off ? null : $row['start_time'], 'end_time' => $off ? null : $row['end_time'], 'is_off' => $off]
-            );
+            $off = in_array((int) $day, $clinicOff, true) || ! empty($row['is_off']);
+            $from = $row['start_time'] ?? null;
+            $to = $row['end_time'] ?? null;
+            if (! $off) {
+                $workingAfter++;
+                // يوم شغال لازم وقت بداية ونهاية، والنهاية بعد البداية
+                if (! $from || ! $to) {
+                    throw ValidationException::withMessages(['hours' => 'حدّد وقت البداية والنهاية لكل يوم شغال — أو اقفل اليوم.']);
+                }
+                if ($to <= $from) {
+                    throw ValidationException::withMessages(['hours' => 'وقت النهاية لازم يكون بعد وقت البداية.']);
+                }
+            }
+            $plan[$day] = ['start_time' => $off ? null : $from, 'end_time' => $off ? null : $to, 'is_off' => $off];
+        }
+        // التحقق قبل أي كتابة: لازم يفضل يوم شغل واحد على الأقل
+        if ($workingAfter === 0) {
+            throw ValidationException::withMessages(['hours' => 'لازم يفضل يوم شغل واحد على الأقل — مش ممكن تقفل الأسبوع كله.']);
+        }
+        foreach ($plan as $day => $attrs) {
+            WorkingHour::updateOrCreate(['doctor_id' => $doctor->id, 'weekday' => $day], $attrs);
         }
         Audit::log('schedule.changed', $doctor);
 
         return back()->with('ok', 'تم حفظ ساعات العمل');
-    }
-
-    /** أيام الإجازة الأسبوعية الثابتة: الدكتور بيختار أيام الأسبوع اللي مش شغال فيها */
-    public function saveWeeklyVacation(Request $request, Doctor $doctor)
-    {
-        $this->authorizeWrite($request, $doctor, 'vacations');
-        $d = $request->validate([
-            'weekdays' => 'nullable|array|max:6',
-            'weekdays.*' => 'integer|between:0,6',
-        ], ['weekdays.*.between' => 'اختار أيام من الأسبوع بس.']);
-        $days = array_values(array_unique(array_map('intval', (array) ($d['weekdays'] ?? []))));
-        if (in_array(5, $days, true)) {
-            throw ValidationException::withMessages(['weekdays' => 'الجمعة إجازة العيادة أصلًا، مش ممكن تختارها.']);
-        }
-
-        // قاعدة نفس التخصص: مانع إن دكتور تاني في نفس التخصص إجازته في نفس اليوم
-        if ($request->user()->isDoctor() && Vacations::overlapScope() !== 'off') {
-            $q = Doctor::query()->where('id', '!=', $doctor->id)->where('is_active', true);
-            if (Vacations::overlapScope() === 'same_specialty') {
-                $q->where('specialty_id', $doctor->specialty_id);
-            }
-            $taken = WorkingHour::query()->whereIn('doctor_id', $q->pluck('id'))->where('is_off', true)
-                ->pluck('weekday')->map(fn ($w) => (int) $w)->unique()->all();
-            if ($hit = array_values(array_intersect($days, $taken))) {
-                throw ValidationException::withMessages(['weekdays' => 'اليوم ده ('.WorkingHour::DAYS[$hit[0]].') دكتور تاني في نفس التخصص إجازته فيه. اختار يوم تاني من فضلك.']);
-            }
-        }
-
-        // اليوم اللي مش مختار = الدكتور شغال فيه، فبنشيل علامة الإجازة ونسيبه من غير ساعات لحد ما يظبطها
-        foreach (array_keys(WorkingHour::DAYS) as $wd) {
-            $h = WorkingHour::firstOrNew(['doctor_id' => $doctor->id, 'weekday' => $wd]);
-            if (in_array($wd, $days, true)) {
-                $h->fill(['is_off' => true, 'start_time' => null, 'end_time' => null])->save();
-            } elseif ($h->exists && $h->is_off) {
-                $h->fill(['is_off' => false])->save();
-            }
-        }
-        Audit::log('schedule.changed', $doctor);
-
-        return back()->with('ok', 'تم حفظ أيام الإجازة: '.($days === [] ? 'مفيش أيام إجازة أسبوعية' : implode('، ', array_map(fn ($d) => WorkingHour::DAYS[$d], $days))));
     }
 
     /** قفل/فتح جدول الدكتور، المالك والمدير بس */
@@ -199,38 +149,37 @@ class ScheduleController extends Controller
     public function addLeave(Request $request, Doctor $doctor)
     {
         $this->authorizeWrite($request, $doctor, 'vacations');
-        // الدكتور بيختار أيام من شريط الأسبوع (dates[])، والإدارة بتكتب من/لحد
         $d = $request->validate([
-            'dates' => 'nullable|array|max:31',
-            'dates.*' => 'date_format:Y-m-d|after_or_equal:today',
-            'date' => 'required_without:dates|nullable|date_format:Y-m-d|after_or_equal:today',
+            'date' => 'required|date_format:Y-m-d|after_or_equal:today',
             'date_to' => 'nullable|date_format:Y-m-d|after_or_equal:date',
             'reason' => 'nullable|string|max:120',
         ], [
+            'date.after_or_equal' => 'مش ممكن تسجل إجازة في يوم عدّى.',
             'date_to.after_or_equal' => 'آخر يوم لازم يكون بعد أول يوم أو نفس اليوم.',
-            'dates.required' => 'اختار يوم واحد على الأقل من الأيام.',
-            'dates.*.after_or_equal' => 'مش ممكن تحجز إجازة في يوم عدّى.',
         ]);
-        $dates = array_values(array_unique(array_filter((array) ($d['dates'] ?? []))));
-        if ($dates === []) {
-            $from = Carbon::parse($d['date']);
-            $to = Carbon::parse($d['date_to'] ?? $d['date']);
-            abort_if($from->diffInDays($to) > 60, 422, 'أقصى مدة إجازة في طلب واحد 61 يوم.');
-            for ($c = $from->copy(); $c->lte($to); $c->addDay()) {
-                $dates[] = $c->toDateString();
+        $from = Carbon::parse($d['date']);
+        $to = Carbon::parse($d['date_to'] ?? $d['date']);
+        abort_if($from->diffInDays($to) > Vacations::maxDays(), 422, 'أقصى مدة إجازة في طلب واحد '.Vacations::maxDays().' يوم.');
+        $dates = [];
+        for ($c = $from->copy(); $c->lte($to); $c->addDay()) {
+            $dates[] = $c->toDateString();
+        }
+
+        // أيام مش شغل أصلًا (إجازة أسبوعية أو العيادة مقفولة): بنتخطاها ونقول للدكتور
+        $notWorkDays = array_unique(array_merge(
+            WorkingHour::where('doctor_id', $doctor->id)->where('is_off', true)->pluck('weekday')->map(fn ($w) => (int) $w)->all(),
+            Setting::closedWeekdays(),
+        ));
+        $skipped = array_values(array_filter($dates, fn ($day) => in_array((int) Carbon::parse($day)->dayOfWeek, $notWorkDays, true)));
+        if ($skipped !== []) {
+            $dates = array_values(array_diff($dates, $skipped));
+            if ($dates === []) {
+                return back()->with('info', 'اليوم ده إجازة أسبوعية أصلًا في جدولك — مش محتاج تضيفه كإجازة مؤقتة.');
             }
         }
-        sort($dates);
 
-        // قواعد الإجازات (الدكتور بيتقيّد، المالك والمدير لا). كل يوم بيتفحص لوحده
-        // عشان الدكتور يختار أيام الأسبوع اللي عايزها (بدون حد 3 أيام) والسقف الشهري يفضل شغال.
-        if ($request->filled('dates')) {
-            foreach ($dates as $day) { // اختيار أيام من الشريط: كل يوم لوحده (مفيش حد 3 أيام)
-                if ($msg = Vacations::violation($doctor, [$day], $request->user())) {
-                    throw ValidationException::withMessages(['date' => $msg]);
-                }
-            }
-        } elseif ($msg = Vacations::violation($doctor, $dates, $request->user())) {
+        // قواعد الإجازات (الدكتور بيتقيّد، المالك والمدير لا)
+        if ($msg = Vacations::violation($doctor, $dates, $request->user())) {
             throw ValidationException::withMessages(['date' => $msg]);
         }
         foreach ($dates as $day) {
@@ -245,7 +194,35 @@ class ScheduleController extends Controller
             }
         })->whereIn('status', $request->user()->isDoctor() ? ['confirmed'] : ['pending', 'confirmed'])->count();
 
-        return back()->with($n ? 'info' : 'ok', $n ? "تمت إضافة الإجازة. تنبيه: فيه {$n} حجز موجود في الأيام دي، لازم تغيّر ميعادهم أو تلغيهم." : 'تمت إضافة الإجازة');
+        $note = $skipped === [] ? '' : ' ('.count($skipped).' يوم مش شغل أصلًا، اتخطى)';
+        if ($n) {
+            return back()->with('info', "تمت إضافة الإجازة{$note}. تنبيه: فيه {$n} حجز موجود في الأيام دي، لازم تغيّر ميعادهم أو تلغيهم.");
+        }
+
+        return back()->with('ok', "تمت إضافة الإجازة{$note}");
+    }
+
+    /** تعديل إجازة مؤقتة (تاريخ/سبب) */
+    public function updateLeave(Request $request, Doctor $doctor, DoctorLeave $leave)
+    {
+        $this->authorizeWrite($request, $doctor, 'vacations');
+        abort_unless($leave->doctor_id === $doctor->id, 404);
+        $d = $request->validate([
+            'date' => 'required|date_format:Y-m-d|after_or_equal:today',
+            'reason' => 'nullable|string|max:120',
+        ]);
+        // مفيش إجازتين على نفس اليوم لنفس الدكتور
+        $dup = DoctorLeave::where('doctor_id', $doctor->id)->whereDate('date', $d['date'])->whereKeyNot($leave->id)->exists();
+        if ($dup) {
+            throw ValidationException::withMessages(['date' => 'اليوم ده متسجل إجازة بالفعل.']);
+        }
+        if ($msg = Vacations::violation($doctor, [$d['date']], $request->user())) {
+            throw ValidationException::withMessages(['date' => $msg]);
+        }
+        $leave->update(['date' => $d['date'], 'reason' => $d['reason'] ?? null]);
+        Audit::log('schedule.changed', $doctor);
+
+        return back()->with('ok', 'تم تعديل الإجازة');
     }
 
     public function deleteLeave(Request $request, Doctor $doctor, DoctorLeave $leave)

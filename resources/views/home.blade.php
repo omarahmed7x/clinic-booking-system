@@ -166,18 +166,30 @@
                         </div>
                     </div>
                     <p class="mt-4 flex-1 text-sm leading-7 text-slate-500">{{ $doctor->bio }}</p>
-                    @php($next = app(\App\Services\SlotService::class)->nextAvailable($doctor))
+                    @php
+                        $svc = app(\App\Services\SlotService::class);
+                        $next = $svc->nextAvailable($doctor);
+                        $why = $next ? null : $svc->unavailableReason($doctor);
+                        // الحجز الموقوف مؤقتًا: الزرار مايتعرضش خالص (مش معطّل بس)
+                        $paused = ! $doctor->is_active || ! $doctor->accepting_bookings;
+                    @endphp
                     @if ($next)
                         <a href="{{ route('booking.create', ['doctor' => $doctor->id, 'date' => $next['date'], 'time' => $next['time']]) }}" class="mt-4 flex items-center justify-between gap-2 rounded-xl bg-brand-50 px-3 py-2 text-sm font-bold text-brand-700 ring-1 ring-brand-100 transition hover:bg-brand-100">
                             <span class="flex items-center gap-1.5"><x-icon name="clock" class="h-4 w-4" /> {{ __('أقرب ميعاد') }}: {{ $next['label'] }}</span>
                             <span class="text-xs">{{ __('احجزه') }}</span>
                         </a>
                     @else
-                        <p class="mt-4 rounded-xl bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500">{{ __('مفيش مواعيد متاحة حاليًا') }}</p>
+                        <p class="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:ring-amber-900">{{ $why ?? __('مفيش مواعيد متاحة حاليًا') }}</p>
                     @endif
                     <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
                         <span class="text-sm font-extrabold text-slate-700">{{ $doctor->fee }} {{ __('جنيه') }} <span class="text-xs font-semibold text-slate-400">{{ __('/ كشف') }}</span></span>
-                        <a href="{{ route('booking.create', ['doctor' => $doctor->id]) }}" class="btn btn-primary btn-sm">{{ __('احجز معاه') }}</a>
+                        @unless ($paused)
+                            @if ($next)
+                                <a href="{{ route('booking.create', ['doctor' => $doctor->id]) }}" class="btn btn-primary btn-sm">{{ __('احجز معاه') }}</a>
+                            @else
+                                <span class="btn btn-primary btn-sm cursor-not-allowed opacity-50" aria-disabled="true" title="{{ __('مفيش مواعيد متاحة حاليًا') }}">{{ __('احجز معاه') }}</span>
+                            @endif
+                        @endunless
                     </div>
                 </div>
             @endforeach

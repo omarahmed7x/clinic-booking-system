@@ -7,6 +7,7 @@ use App\Models\Doctor;
 use App\Models\DoctorException;
 use App\Models\DoctorLeave;
 use App\Models\Setting;
+use App\Models\WorkingHour;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 
@@ -76,10 +77,18 @@ class SlotService
             [$from, $to] = [$exception->start_time, $exception->end_time];
         } else {
             $hours = $ctx['hours'][$day->dayOfWeek] ?? null;
-            if (! $hours || $hours->is_off || ! $hours->start_time || ! $hours->end_time) {
+            if (! $hours) {
+                // الدكتور لسه مضفش ساعات: بنستخدم نفس الافتراضي اللي بيظهرله في صفحة جدوله
+                // (10 ص - 6 م، والجمعة والسبت إجازة) بدل ما الحجز يبقى فاضي من غير سبب واضح
+                if (in_array((int) $day->dayOfWeek, WorkingHour::DEFAULT_OFF, true)) {
+                    return [];
+                }
+                [$from, $to] = [WorkingHour::DEFAULT_START, WorkingHour::DEFAULT_END];
+            } elseif ($hours->is_off || ! $hours->start_time || ! $hours->end_time) {
                 return [];
+            } else {
+                [$from, $to] = [$hours->start_time, $hours->end_time];
             }
-            [$from, $to] = [$hours->start_time, $hours->end_time];
         }
 
         $booked = $ctx['booked'][$ymd] ?? [];
@@ -201,6 +210,19 @@ class SlotService
 
             return null;
         });
+    }
+
+    /** ليه الكارت بيقول «مفيش مواعيد»؟ (للعرض في الصفحات العامة) */
+    public function unavailableReason(Doctor $doctor): ?string
+    {
+        if (! $doctor->is_active) {
+            return 'الطبيب مش متاح للحجز حاليًا.';
+        }
+        if (! $doctor->accepting_bookings) {
+            return 'استقبال الحجوزات مع الدكتور ده متوقف مؤقتًا.';
+        }
+
+        return null;
     }
 
     public function isAvailable(Doctor $doctor, string $date, string $time): bool

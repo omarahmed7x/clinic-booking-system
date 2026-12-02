@@ -111,15 +111,8 @@
         <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200/80 bg-white/95 px-4 sm:px-6">
             <button id="sidebarToggle" class="icon-btn lg:hidden" aria-label="القايمة"><x-icon name="menu" class="h-6 w-6" /></button>
             <h1 class="text-lg font-black text-slate-900 dark:text-white">@yield('title', 'لوحة التحكم')</h1>
-            @unless (auth('staff')->user()->isDoctor())
-            <form method="GET" action="{{ route('admin.dashboard') }}" role="search" class="ms-auto hidden w-56 md:block lg:w-72">
-                <input type="hidden" name="all" value="1">
-                <label for="quickSearch" class="sr-only">بحث سريع</label>
-                <input id="quickSearch" name="q" type="search" maxlength="60" class="input !py-2 text-sm" placeholder="بحث: كود / اسم / رقم كامل" autocomplete="off">
-            </form>
-            @endunless
-            {{-- الدكتور ماعندوش صندوق بحث، فالمجموعة بتتزحزح للشمال بنفس ترتيب باقي الأدوار --}}
-            <div class="flex items-center gap-2 max-md:ms-auto {{ auth('staff')->user()->isDoctor() ? 'md:ms-auto' : '' }}">
+            {{-- البحث العام اتشال من الترويسة (كل صفحة عندها بحثها وفلاترها) — المجموعة دايمًا على الشمال --}}
+            <div class="ms-auto flex items-center gap-2">
                 @php
                     $unreadCount = $me->unreadNotifications()->count();
                     $bellItems = $me->notifications()->latest()->limit(6)->get();

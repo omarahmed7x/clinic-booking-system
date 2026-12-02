@@ -36,9 +36,15 @@
                 <span class="flex items-center gap-2"><x-icon name="clock" class="h-5 w-5" /> {{ __('أقرب ميعاد') }}: {{ $next['label'] }}</span><span class="text-sm">{{ __('احجزه') }}</span>
             </a>
         @else
-            <p class="mt-5 rounded-xl bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-500">{{ __('مفيش مواعيد متاحة حاليًا.') }}</p>
+            <p class="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:ring-amber-900">{{ app(\App\Services\SlotService::class)->unavailableReason($doctor) ?? __('مفيش مواعيد متاحة حاليًا.') }}</p>
         @endif
-        <a href="{{ route('booking.create', ['doctor' => $doctor->id]) }}" class="btn btn-primary mt-4 w-full">احجز مع {{ $doctor->name }}</a>
+        @if ($doctor->is_active && $doctor->accepting_bookings)
+            @if ($next)
+                <a href="{{ route('booking.create', ['doctor' => $doctor->id]) }}" class="btn btn-primary mt-4 w-full">احجز مع {{ $doctor->name }}</a>
+            @else
+                <span class="btn btn-primary mt-4 w-full cursor-not-allowed opacity-50" aria-disabled="true">احجز مع {{ $doctor->name }}</span>
+            @endif
+        @endif
     </div>
     @if ($services->isNotEmpty())
         <h2 class="mb-3 mt-8 font-black text-slate-900">{{ __('الخدمات المتاحة في العيادة') }}</h2>
