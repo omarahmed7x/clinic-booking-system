@@ -66,9 +66,68 @@
         </div>
     </div>
 
-    {{-- v7: طرق الدفع متعطّلة مؤقتًا بطلب العيادة — الدفع كاش عند الزيارة.
-         الكود والإعدادات محفوظين للمستقبل (بوابات Paymob/Fawry لما تتوصل فعليًا). --}}
+    @if (auth('staff')->user()->isOwner())
+    <div class="card max-w-3xl space-y-4" id="retention">
+        <input type="hidden" name="retention_form" value="1">
+        <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="database" class="h-5 w-5 text-rose-600" /> الاحتفاظ بالبيانات</h2>
+        <div class="rounded-xl bg-rose-50 p-3 text-sm font-bold leading-7 text-rose-800 ring-1 ring-rose-200" role="alert">تحذير: الحذف نهائي ولا يمكن التراجع عنه. الأرشفة بتخفي البيانات من القوائم من غير ما تمسحها. السياسة مقفولة افتراضيًا ومفيش حاجة بتتمسح لحد ما تفعّلها بنفسك.</div>
+        <label class="flex cursor-pointer items-center gap-3">
+            <input type="checkbox" name="retention_enabled" value="1" class="peer sr-only" @checked(\App\Support\Retention::enabled())>
+            <span class="switch-track"></span>
+            <span class="text-sm font-bold">تفعيل التنفيذ اليومي التلقائي (3:30 ص)</span>
+        </label>
+        <div class="space-y-3">
+            @foreach (\App\Support\Retention::TYPES as $t => [$defDays, $defMode, $canArchive, $label])
+                <div class="grid items-end gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-[1fr_8rem_11rem]">
+                    <div class="text-sm font-bold">{{ $label }}</div>
+                    <div><label class="mb-1 block text-xs text-slate-500" for="ret_{{ $t }}_d">بعد كام يوم</label><input id="ret_{{ $t }}_d" type="number" min="30" max="3650" name="retention_{{ $t }}_days" class="input" value="{{ old('retention_'.$t.'_days', \App\Support\Retention::days($t)) }}"></div>
+                    <div>
+                        @if ($canArchive)
+                            <label class="mb-1 block text-xs text-slate-500" for="ret_{{ $t }}_m">الإجراء</label>
+                            <select id="ret_{{ $t }}_m" name="retention_{{ $t }}_mode" class="input">
+                                <option value="archive" @selected(old('retention_'.$t.'_mode', \App\Support\Retention::mode($t)) === 'archive')>أرشفة فقط</option>
+                                <option value="delete" @selected(old('retention_'.$t.'_mode', \App\Support\Retention::mode($t)) === 'delete')>حذف نهائي</option>
+                            </select>
+                        @else
+                            <span class="text-xs font-bold text-rose-700">مسح نهائي</span>
+                        @endif
+                    </div>
+                </div>
+            @endforeach
+        </div>
+        <div><label class="mb-1.5 block text-sm font-bold text-slate-700" for="retention_confirm">كلمة التأكيد (اكتب: حذف) لازمة عند التفعيل أو اختيار الحذف النهائي</label><input id="retention_confirm" name="retention_confirm" class="input" autocomplete="off" value="">@error('retention_confirm')<p class="err">{{ $message }}</p>@enderror</div>
+        <p class="text-xs leading-6 text-slate-500">حدود الأمان: أقصى 500 صف لكل نوع في اليوم، بياخد نسخة احتياطية قبل أي حذف نهائي، الحجوزات الجاية أو اللي لسه مفتوحة ما بتتلمسش، والروشتات ما بتتلمسش طول ما وحدة الروشتات مش في وضع «شغّال». تقدر تجرّب من غير تنفيذ بأمر: <span dir="ltr">php artisan clinic:retention --dry-run</span></p>
+    </div>
+    @endif
 
+    @if (auth('staff')->user()->isOwner())
+    <div class="card max-w-3xl space-y-4">
+        <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="calendar" class="h-5 w-5 text-rose-600" /> إجازات الأطباء</h2>
+        <label class="flex cursor-pointer items-center gap-3">
+            <input type="checkbox" name="vacation_self_enabled" value="1" class="peer sr-only" @checked($s('vacation_self_enabled', '1') === '1')>
+            <span class="switch-track"></span>
+            <span class="text-sm font-bold">الدكتور يقدر يضيف إجازته بنفسه</span>
+        </label>
+        <div class="grid gap-3 sm:grid-cols-2">
+            <div><label class="mb-1.5 block text-sm font-bold text-slate-700">أقصى عدد أيام في الطلب الواحد</label><input type="number" name="vacation_max_days" min="1" max="30" class="input" value="{{ old('vacation_max_days', $s('vacation_max_days', '3')) }}">@error('vacation_max_days')<p class="err">{{ $message }}</p>@enderror</div>
+            <div><label class="mb-1.5 block text-sm font-bold text-slate-700">أقصى أيام في الشهر (0 = من غير حد)</label><input type="number" name="vacation_monthly_cap" min="0" max="31" class="input" value="{{ old('vacation_monthly_cap', $s('vacation_monthly_cap', '0')) }}">@error('vacation_monthly_cap')<p class="err">{{ $message }}</p>@enderror</div>
+        </div>
+        <div><label class="mb-1.5 block text-sm font-bold text-slate-700">منع تضارب الإجازات بين الأطباء</label>
+            <select name="vacation_overlap_scope" class="input">
+                @foreach (['same_specialty' => 'نفس التخصص بس (الموصى بيه)', 'all' => 'كل الأطباء', 'off' => 'من غير منع'] as $k => $label)<option value="{{ $k }}" @selected(old('vacation_overlap_scope', $s('vacation_overlap_scope', 'same_specialty')) === $k)>{{ $label }}</option>@endforeach
+            </select></div>
+        <p class="text-xs text-slate-500">القيود دي على الدكتور بس. المالك والمدير يضيفوا ويعدّلوا أي إجازة من غير قيود. الإجازة بتمنع الحجوزات الجديدة بس ومبتلغيش حجز موجود.</p>
+        <hr class="border-slate-200 dark:border-navy-700">
+        <label class="flex cursor-pointer items-center gap-3">
+            <input type="checkbox" name="schedule_lock_all" value="1" class="peer sr-only" @checked($s('schedule_lock_all', '0') === '1')>
+            <span class="switch-track"></span>
+            <span class="text-sm font-bold">قفل جدول كل الأطباء</span>
+        </label>
+        <p class="text-xs text-slate-500">لما يكون مقفول، الدكتور مبيشوفش أزرار تعديل ساعاته أو إجازاته، والإدارة هي اللي بتعدّل جدول كل دكتور من صفحة جدوله. تقدر كمان تقفل دكتور واحد بس من زرار القفل في صفحة جدوله.</p>
+    </div>
+    @endif
+
+    @if (auth('staff')->user()->isOwner())
     <div class="card max-w-3xl">
         <h2 class="mb-3 flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="shield" class="h-5 w-5 text-brand-600" /> الخصوصية والصلاحيات</h2>
         <label class="flex cursor-pointer items-center gap-3">
@@ -78,6 +137,7 @@
         </label>
         <p class="mt-1.5 text-xs text-slate-500">الافتراضي مقفول: الروشتة بيانات صحية حساسة، ميكتبها ويشوفها الدكتور المعالج بس (والمريض نفسه).</p>
     </div>
+    @endif
 
     <div class="card max-w-3xl space-y-4">
         <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="bell" class="h-5 w-5 text-brand-600" /> الرسائل والتذكيرات (OTP)</h2>

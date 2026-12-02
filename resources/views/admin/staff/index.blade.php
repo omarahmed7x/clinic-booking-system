@@ -13,7 +13,11 @@
     @forelse ($members as $m)
         @php $canManage = $me->isOwner() || in_array($m->role, ['secretary', 'doctor'], true); @endphp
         <div class="flex flex-wrap items-center gap-4 p-4">
-            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-cyan-500 font-black text-white">{{ mb_substr($m->name, 0, 1) }}</span>
+            @if ($m->avatar_url)
+                <img src="{{ $m->avatar_url }}" alt="" class="h-11 w-11 shrink-0 rounded-full object-cover">
+            @else
+                <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-cyan-500 font-black text-white">{{ mb_substr($m->name, 0, 1) }}</span>
+            @endif
             <div class="min-w-0 flex-1">
                 <div class="font-bold">{{ $m->name }}</div>
                 <div class="text-xs text-slate-500" dir="ltr" style="text-align:start">{{ $m->username ?? 'بدون اسم مستخدم' }}</div>

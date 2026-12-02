@@ -42,6 +42,15 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 })();
 
+// ---------- التلميحات: تاتش على الموبايل يظهرها 3 ثواني ----------
+document.addEventListener('touchstart', (e) => {
+    const t = e.target.closest && e.target.closest('[data-tip]');
+    document.querySelectorAll('[data-tip][data-tip-open]').forEach((el) => { if (el !== t) el.removeAttribute('data-tip-open'); });
+    if (!t) return;
+    t.setAttribute('data-tip-open', '1');
+    setTimeout(() => t.removeAttribute('data-tip-open'), 3000);
+}, { passive: true });
+
 // ---------- قائمة "المزيد" ----------
 (function () {
     const closeAll = () => document.querySelectorAll('[data-menu] .menu-panel').forEach((p) => p.classList.add('hidden'));
@@ -53,6 +62,16 @@
             closeAll();
             panel.classList.toggle('hidden', !wasHidden);
             t.setAttribute('aria-expanded', wasHidden ? 'true' : 'false');
+            if (wasHidden) {
+                // القايمة تفتح كاملة جوه الشاشة: تقلب لفوق لو مفيش مكان تحت، وتتزحزح أفقيًا لو خرجت
+                panel.classList.remove('up');
+                const r = panel.getBoundingClientRect();
+                if (r.bottom > window.innerHeight - 8) panel.classList.add('up');
+                const r2 = panel.getBoundingClientRect();
+                if (r2.left < 8) panel.style.marginInlineStart = (8 - r2.left) + 'px';
+                else if (r2.right > window.innerWidth - 8) panel.style.marginInlineEnd = (r2.right - window.innerWidth + 8) + 'px';
+                else { panel.style.marginInlineStart = ''; panel.style.marginInlineEnd = ''; }
+            }
             return;
         }
         if (!e.target.closest('.menu-panel') || e.target.closest('[data-modal-open], [data-act], [data-panel]')) closeAll();
@@ -67,22 +86,21 @@ document.addEventListener('click', (e) => {
 
 // ---------- الوضع الداكن (محفوظ في المتصفح) ----------
 (function () {
-    const btn = document.getElementById('themeToggle');
-    if (!btn) return;
-    const sun = document.getElementById('themeIconSun');
-    const moon = document.getElementById('themeIconMoon');
+    const btns = ['themeToggle', 'themeToggle2'].map((id) => document.getElementById(id)).filter(Boolean);
+    if (!btns.length) return;
     const sync = () => {
         const dark = document.documentElement.classList.contains('dark');
-        sun?.classList.toggle('hidden', !dark);
-        moon?.classList.toggle('hidden', dark);
-        btn.setAttribute('aria-label', dark ? 'تشغيل الوضع الفاتح' : 'تشغيل الوضع الداكن');
+        btns.forEach((btn) => {
+            btn.querySelectorAll('[data-theme-sun]').forEach((e) => e.classList.toggle('hidden', !dark));
+            btn.querySelectorAll('[data-theme-moon]').forEach((e) => e.classList.toggle('hidden', dark));
+            btn.setAttribute('aria-label', dark ? 'تشغيل الوضع الفاتح' : 'تشغيل الوضع الداكن');
+        });
     };
-    btn.addEventListener('click', () => {
-        const root = document.documentElement;
-        const dark = root.classList.toggle('dark');
+    btns.forEach((btn) => btn.addEventListener('click', () => {
+        const dark = document.documentElement.classList.toggle('dark');
         try { localStorage.setItem('clinic-theme', dark ? 'dark' : 'light'); } catch (e) {}
         sync();
-    });
+    }));
     sync();
 })();
 
@@ -105,6 +123,54 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach((m) => m.classList.add('hidden'));
 });
+
+
+// ---------- قفل سكرول الصفحة أثناء أي مودال + سكرول واحد جوّه المودال + العنوان ثابت ----------
+(function () {
+    const root = document.documentElement;
+    let was = false;
+    const sync = () => {
+        const open = document.querySelector('.modal-backdrop:not(.hidden)');
+        if (!!open === was) return;
+        was = !!open;
+        if (open) {
+            // تعويض عرض الـ scrollbar عشان الصفحة ما تقفزش
+            root.style.setProperty('--sbw', (window.innerWidth - root.clientWidth) + 'px');
+            root.classList.add('modal-open');
+            document.querySelectorAll('.modal-backdrop:not(.hidden) .modal-card').forEach((c) => {
+                c.scrollTop = 0;
+                const first = c.firstElementChild;
+                if (first && !first.dataset.bar) {
+                    // أول عنصر مباشر في الكارت يبقى شريط ثابت (فيه العنوان لو الأول زرار رجوع)
+                    first.dataset.bar = '1';
+                    first.classList.add('modal-bar');
+                    if (first.tagName === 'BUTTON') {
+                        const bar = document.createElement('div');
+                        bar.className = 'modal-bar flex items-center justify-between gap-3';
+                        const t = document.createElement('span');
+                        t.className = 'truncate text-base font-extrabold';
+                        t.dataset.title = '1';
+                        first.replaceWith(bar);
+                        first.classList.remove('modal-bar');
+                        first.classList.remove('mb-2');
+                        bar.append(t, first);
+                        bar.dataset.bar = '1';
+                    }
+                }
+                const tt = c.querySelector('[data-title]');
+                if (tt) {
+                    const pb = c.querySelector('[data-page-body]');
+                    tt.textContent = (pb && pb.dataset.title) || (c.querySelector('h1, h2, h3') || {}).textContent?.trim() || '';
+                }
+            });
+        } else {
+            root.classList.remove('modal-open');
+            root.style.removeProperty('--sbw');
+        }
+    };
+    new MutationObserver(sync).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    sync();
+})();
 
 // ---------- مودال تأكيد مشترك + تحميل التفاصيل/تغيير الميعاد عند الفتح بس ----------
 let activeRow = null;
@@ -347,6 +413,7 @@ document.addEventListener('click', async (e) => {
         const next = doc.getElementById('app-main');
         if (!res.ok || !next || next.querySelector('script:not([type="application/json"])')) { location.assign(a.href); return; }
         body.dataset.pageUrl = u.pathname;
+        body.dataset.title = (doc.title || '').split(' - ')[0].trim();
         fillPage(body, next);
         m.classList.remove('hidden');
     } catch (err) {
@@ -434,7 +501,9 @@ document.addEventListener('change', (e) => {
     const off = !toggle.checked;
     row.querySelector('.off-flag')?.toggleAttribute('disabled', !off);
     row.querySelectorAll('input[type="time"]').forEach((t) => { t.disabled = off; });
-    row.classList.toggle('opacity-50', off);
+    row.querySelector('[data-off-badge]')?.toggleAttribute('hidden', !off);
+    row.querySelector('[data-day-label]')?.classList.toggle('text-slate-400', off);
+
 });
 document.addEventListener('click', (e) => {
     const copy = e.target.closest && e.target.closest('.copy-day');
@@ -685,6 +754,7 @@ document.addEventListener('DOMContentLoaded', () => {
 })();
 
 // ---------- حجز الاستقبال: مواعيد الدكتور واليوم (بيشتغل في صفحة كاملة أو في نافذة) ----------
+const recepCtl = new WeakMap();
 async function loadReceptionSlots(form) {
     const box = form.querySelector('#slotsBox');
     const timeInput = form.querySelector('#timeInput');
@@ -694,7 +764,9 @@ async function loadReceptionSlots(form) {
     if (!d || !date) return;
     box.innerHTML = '<div class="skeleton h-9 w-24"></div>'.repeat(6);
     try {
-        const res = await fetch(`${form.dataset.slotsUrl}?doctor_id=${d}&date=${date}`, { headers: { Accept: 'application/json' } });
+        recepCtl.get(form)?.abort();
+        const ctl = new AbortController(); recepCtl.set(form, ctl);
+        const res = await fetch(`${form.dataset.slotsUrl}?doctor_id=${d}&date=${date}`, { headers: { Accept: 'application/json' }, signal: ctl.signal });
         const { slots } = await res.json();
         box.innerHTML = '';
         if (!slots.length) { box.innerHTML = '<span class="rounded-xl bg-amber-50 px-4 py-2.5 font-bold text-amber-800 ring-1 ring-amber-200">مفيش مواعيد متاحة في اليوم ده.</span>'; return; }
@@ -706,7 +778,7 @@ async function loadReceptionSlots(form) {
             box.appendChild(b);
         });
     } catch (err) {
-        box.textContent = 'حصلت مشكلة في تحميل المواعيد. حاول تاني.';
+        if (err.name !== 'AbortError') box.textContent = 'حصلت مشكلة في تحميل المواعيد. حاول تاني.';
     }
 }
 document.addEventListener('change', (e) => {
@@ -744,17 +816,18 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 // ---------- طباعة (جدول اليوم) ----------
 document.addEventListener('click', (e) => { if (e.target.closest('[data-print]')) window.print(); });
 
-// ---------- علامة «متكرر الغياب» وقت حجز الاستقبال (للموظفين بس) ----------
-document.addEventListener('change', async (e) => {
-    const ph = e.target.closest && e.target.closest('form[data-recep] #patient_phone');
-    if (!ph) return;
-    const form = ph.closest('form');
-    let note = form.querySelector('[data-noshow-note]');
-    if (!note) { note = document.createElement('p'); note.dataset.noshowNote = ''; note.className = 'mt-1 hidden rounded-lg bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 ring-1 ring-rose-200'; ph.insertAdjacentElement('afterend', note); }
-    try {
-        const res = await fetch(`${form.dataset.noshowUrl}?phone=${encodeURIComponent(ph.value)}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
-        const d = await res.json();
-        note.textContent = d.flag ? `تنبيه: الرقم ده غاب ${d.count} مرات قبل كده.` : '';
-        note.classList.toggle('hidden', !d.flag);
-    } catch (err) { note.classList.add('hidden'); }
-});
+// ---------- prefetch خفيف للصفحات العامة عند hover/touch (قايمة سماح، من غير أي رابط فيه جلسة أو بيانات) ----------
+(function () {
+    const OK = /^\/(doctors(\/\d+)?|book|privacy)?$/;
+    const done = new Set();
+    const go = (e) => {
+        const a = e.target.closest && e.target.closest('a[href]');
+        if (!a || a.target === '_blank' || document.getElementById('app-main')) return;
+        let u; try { u = new URL(a.href, location.origin); } catch (err) { return; }
+        if (u.origin !== location.origin || u.search || !OK.test(u.pathname) || done.has(u.pathname)) return;
+        done.add(u.pathname);
+        const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u.pathname; document.head.appendChild(l);
+    };
+    document.addEventListener('mouseover', go, { passive: true });
+    document.addEventListener('touchstart', go, { passive: true });
+})();

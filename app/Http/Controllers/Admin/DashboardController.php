@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Doctor;
+use App\Models\Prescription;
 use App\Models\Setting;
 use App\Models\User;
-use App\Models\WaitlistEntry;
 use App\Models\WorkingHour;
 use App\Notifications\AppointmentStatusChanged;
 use App\Services\Messaging\EmailChannel;
@@ -18,13 +18,12 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 
 class DashboardController extends Controller
 {
     public function index(Request $request)
     {
-        $query = $this->filtered($request)->with(['doctor', 'service', 'payments', 'statusLogs.actor']);
+        $query = $this->filtered($request)->with(['doctor', 'service', 'statusLogs.actor']);
 
         return view('admin.dashboard', [
             'appointments' => $query->paginate(15)->withQueryString(),
@@ -70,6 +69,8 @@ class DashboardController extends Controller
 
     private function filtered(Request $request, bool $all = false)
     {
+        // الدكتور: مفيش بحث ولا فلاتر (اسم/كود/موبايل/دكتور/حالة/تاريخ) نهائيًا، السيرفر بيرفض الباراميترات دي
+        abort_if($request->user()->isDoctor() && $request->hasAny(['q', 'doctor', 'status', 'date']), 403);
         $query = Appointment::visibleTo($request->user())->orderBy('date')->orderBy('start_time');
 
         $status = $request->query('status');
@@ -88,7 +89,8 @@ class DashboardController extends Controller
             // الاسم والكود: بحث نصي عادي. الموبايل مشفّر فبنبحث عنه بالرقم الكامل عن طريق البصمة (HMAC).
             $q = trim((string) $request->query('q'));
             $like = addcslashes($q, '%_\\');
-            $phoneHmac = preg_match('/^[0-9+\s-]{7,}$/', $q) ? PhoneHash::hash($q) : null;
+            // الدكتور مايقدرش يدوّر برقم المريض نهائيًا (قرار المالك)
+            $phoneHmac = ! $request->user()->isDoctor() && preg_match('/^[0-9+\s-]{7,}$/', $q) ? PhoneHash::hash($q) : null;
             $query->where(function ($w) use ($like, $phoneHmac) {
                 $w->where('patient_name', 'like', "%{$like}%")
                     ->orWhere('code', 'like', "%{$like}%");
@@ -110,6 +112,28 @@ class DashboardController extends Controller
     ];
 
     /** كل تغييرات الحالة بتعدّي من هنا: جدول انتقالات + سجل + إشعار */
+    /** الدكتور يقفل الحالة بعد ما يخلص (لازم تكون روشتة منشورة)، فبتخرج من قائمته هو بس */
+    public function closeCase(Request $request, Appointment $appointment)
+    {
+        $user = $request->user();
+        abort_unless($user->isDoctor() && $appointment->doctor?->user_id === $user->id, 403);
+        abort_unless(Appointment::visibleTo($user)->whereKey($appointment->id)->exists(), 404);
+
+        if ($appointment->status !== Appointment::COMPLETED || ! Prescription::publishedFor($appointment->id)) {
+            $msg = 'مينفعش تقفل الحالة قبل ما تسجّل «تم الكشف» وتنشر الروشتة.';
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $msg], 422);
+            }
+
+            return back()->with('info', $msg);
+        }
+
+        $appointment->forceFill(['closed_by_doctor_at' => now()])->save();
+        Audit::log('appointment.case_closed', $appointment, $user, $appointment->code);
+
+        return back()->with('ok', 'اتقفلت الحالة وخرجت من قائمتك. لسه ظاهرة للاستقبال والإدارة.');
+    }
+
     public function transition(Request $request, Appointment $appointment, string $action)
     {
         abort_unless(isset(self::ACTIONS[$action]), 404);
@@ -117,6 +141,16 @@ class DashboardController extends Controller
         $staff = $request->user();
         abort_unless(Appointment::visibleTo($staff)->whereKey($appointment->id)->exists(), 404);
         abort_if($staff->isDoctor() && $action === 'reject', 403);
+
+        // الدكتور مايسجّلش «تم الكشف» قبل ميعاد الكشف بـ 10 دقايق (الموظفين التانيين من غير قيد)
+        if ($staff->isDoctor() && $action === 'complete' && now()->lt($appointment->completableAt())) {
+            $msg = 'مينفعش تسجّل «تم الكشف» دلوقتي. هتقدر بعد الساعة '.$appointment->completableAt()->format('H:i').' (بعد ميعاد الكشف بـ '.Appointment::DOCTOR_COMPLETE_AFTER_MINUTES.' دقايق).';
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => $msg], 422);
+            }
+
+            return back()->with('info', $msg);
+        }
 
         if (! $appointment->transitionTo($to, 'staff', $staff->id, $to === Appointment::CANCELLED ? 'staff' : null)) {
             $msg = 'مينفعش تعمل الإجراء ده على حجز حالته "'.$appointment->fresh()->status_label.'".';
@@ -148,18 +182,12 @@ class DashboardController extends Controller
             }
         }
 
-        $waiting = 0;
-        if (in_array($to, Appointment::FREES_SLOT, true)) {
-            $waiting = WaitlistEntry::where('doctor_id', $appointment->doctor_id)->where('status', 'waiting')
-                ->where(fn ($q) => $q->whereNull('preferred_date')->orWhereDate('preferred_date', $appointment->date))->count();
-        }
-
-        $extra = $waiting > 0 ? " (فيه {$waiting} في قايمة الانتظار مناسبين للميعاد ده، شوف قائمة الانتظار.)" : '';
+        $extra = '';
         $extra .= $sent === false && $to === Appointment::CONFIRMED ? ' (حجز زائر بدون حساب، أكّد معاه واتساب.)' : '';
 
         // طلب Ajax: رجّع الصف الجديد (الحالة + الأزرار) من غير إعادة تحميل الصفحة
         if ($request->expectsJson()) {
-            $a = $appointment->fresh(['doctor', 'service', 'payments']);
+            $a = $appointment->fresh(['doctor', 'service']);
 
             return response()->json([
                 'ok' => true,
@@ -195,7 +223,7 @@ class DashboardController extends Controller
     public function panel(Request $request, Appointment $appointment, string $panel)
     {
         abort_unless(Appointment::visibleTo($request->user())->whereKey($appointment->id)->exists(), 404);
-        $appointment->load(['doctor', 'service', 'payments.receiver', 'statusLogs.actor']);
+        $appointment->load(['doctor', 'service', 'statusLogs.actor']);
         if ($panel === 'reschedule') {
             abort_unless(in_array($appointment->status, ['pending', 'confirmed'], true) && $appointment->isUpcoming(), 404);
         }
@@ -206,22 +234,12 @@ class DashboardController extends Controller
     public function show(Request $request, Appointment $appointment)
     {
         abort_unless(Appointment::visibleTo($request->user())->whereKey($appointment->id)->exists(), 404);
-        $appointment->load(['doctor', 'service', 'payments.receiver']);
+        $appointment->load(['doctor', 'service']);
 
         return view('admin.appointments.show', [
             'a' => $appointment,
             'history' => DB::table('appointment_status_logs')->where('appointment_id', $appointment->id)->orderBy('id')->get(),
         ]);
-    }
-
-    /** عرض إيصال تحويل المريض (متخزن في قرص خاص - للموظفين اللي يشوفوا الحجز بس) */
-    public function receipt(Request $request, Appointment $appointment)
-    {
-        abort_unless(Appointment::visibleTo($request->user())->whereKey($appointment->id)->exists(), 404);
-        abort_unless((bool) $appointment->payment_receipt_path, 404);
-        abort_unless(Storage::disk('local')->exists($appointment->payment_receipt_path), 404);
-
-        return Storage::disk('local')->response($appointment->payment_receipt_path);
     }
 
     /** الحذف النهائي لصاحب العيادة بس (Route محمي بـ owner middleware) */
@@ -236,10 +254,12 @@ class DashboardController extends Controller
     /** تصدير الحجوزات CSV بنفس الفلاتر. بيتسجّل في سجل النشاط. */
     public function export(Request $request)
     {
+        abort_if($request->user()->isDoctor(), 403); // الدكتور ما بيصدّرش بيانات
         $query = $this->filtered($request, true)->with(['doctor', 'service']);
         Audit::log('appointments.exported');
         $safe = fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'".$v : (string) $v; // حماية من CSV formula injection
 
+        // التصدير للإدارة بس (الدكتور بيترفض قبل كده)، فالموبايل بيظهر دايمًا هنا
         return response()->streamDownload(function () use ($query, $safe) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // عشان Excel يقرا العربي صح

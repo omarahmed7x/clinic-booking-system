@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Services\Payments\PaymentMethods;
 use App\Services\SlotService;
 use App\Support\PhoneHash;
 use Carbon\Carbon;
@@ -49,14 +48,8 @@ class Appointment extends Model
     /** الحالات اللي بتفضّي الميعاد للحجز تاني */
     public const FREES_SLOT = [self::REJECTED, self::CANCELLED];
 
-    /** اسم طريقة الدفع المعروض (من سجل البوابات) */
-    public function getPaymentMethodLabelAttribute(): string
-    {
-        return PaymentMethods::label($this->payment_method);
-    }
-
     protected $fillable = [
-        'code', 'doctor_id', 'service_id', 'patient_name', 'patient_phone', 'patient_email', 'notes', 'staff_notes',
+        'code', 'doctor_id', 'service_id', 'patient_name', 'patient_phone', 'patient_email', 'notes', 'staff_notes', 'closed_by_doctor_at',
         'date', 'start_time', 'end_time', 'status', 'slot_key',
         'user_id', 'cancelled_by', 'confirmed_at', 'amount_due',
         'payment_method', 'payment_reference', 'payment_receipt_path',
@@ -70,6 +63,7 @@ class Appointment extends Model
         'otp_verified_at' => 'datetime',
         'reminder_sent_at' => 'datetime',
         'privacy_consented_at' => 'datetime',
+        'closed_by_doctor_at' => 'datetime',
         // بيانات حساسة: متشفّرة في قاعدة البيانات، وبتتفك تلقائيًا عند العرض
         'patient_phone' => 'encrypted',
         'patient_email' => 'encrypted',
@@ -79,16 +73,100 @@ class Appointment extends Model
 
     protected static function booted(): void
     {
+        // الأرشفة بتخفي الحجز من كل القوائم (retention)
+        static::addGlobalScope('notArchived', fn ($q) => $q->whereNull('appointments.archived_at'));
         // بصمة البحث بالموبايل بتتحدث مع أي حفظ
+        // (بنحسبها من القيمة الأصلية مش من القيمة المحجوبة عن الدكتور، وبس لما الرقم يتغيّر)
         static::saving(function (Appointment $appointment) {
-            $appointment->patient_phone_hmac = PhoneHash::hash($appointment->patient_phone);
+            if (! $appointment->exists || $appointment->isDirty('patient_phone')) {
+                $appointment->patient_phone_hmac = PhoneHash::hash($appointment->plainPhone());
+            }
         });
     }
 
-    /** الدكتور يشوف حجوزاته بس. باقي الموظفين يشوفوا الكل. */
+    /** بيانات التواصل اللي الدكتور ممنوع يشوفها نهائيًا (قرار صاحب العيادة): تتحجب من الموديل نفسه، مش من الـ view بس. */
+    public const DOCTOR_HIDDEN = ['patient_phone', 'patient_email', 'patient_phone_hmac'];
+
+    /** بيانات الحجز اللي ممكن الدكتور يكتب فيها أرقام/إيميلات بإيده (ملاحظات) */
+    private const DOCTOR_SCRUB = ['notes', 'staff_notes', 'cancel_reason'];
+
+    public static function viewerIsDoctor(): bool
+    {
+        // بس جوه لوحة الإدارة (صفحات المريض العامة مش بتتأثر لو الدكتور فاتح حسابه في نفس المتصفح)
+        if (! request()->is('admin', 'admin/*')) {
+            return false;
+        }
+        $u = auth('staff')->user();
+
+        return $u !== null && $u->isDoctor();
+    }
+
+    /** الرقم الحقيقي (للكود الداخلي بس: بصمة البحث، لا تُستخدم في شاشة الدكتور) */
+    public function plainPhone(): ?string
+    {
+        return parent::getAttribute('patient_phone');
+    }
+
+    public function getAttribute($key)
+    {
+        if (self::viewerIsDoctor()) {
+            if (in_array($key, self::DOCTOR_HIDDEN, true)) {
+                return null;
+            }
+            if (in_array($key, self::DOCTOR_SCRUB, true)) {
+                return self::scrubContacts(parent::getAttribute($key));
+            }
+        }
+
+        return parent::getAttribute($key);
+    }
+
+    public function attributesToArray()
+    {
+        $a = parent::attributesToArray();
+        if (self::viewerIsDoctor()) {
+            foreach (self::DOCTOR_HIDDEN as $k) {
+                unset($a[$k]);
+            }
+            foreach (self::DOCTOR_SCRUB as $k) {
+                if (isset($a[$k])) {
+                    $a[$k] = self::scrubContacts($a[$k]);
+                }
+            }
+        }
+
+        return $a;
+    }
+
+    /** أي رقم موبايل/إيميل مكتوب جوه نص حر بيتشال من على الدكتور */
+    public static function scrubContacts(mixed $text): mixed
+    {
+        if (! is_string($text) || $text === '') {
+            return $text;
+        }
+        $text = preg_replace('/[\w.+-]+@[\w-]+(\.[\w-]+)+/u', '[محجوب]', $text);
+
+        return preg_replace('/\+?\d[\d\s().-]{6,}\d/u', '[محجوب]', $text);
+    }
+
+    /** الدكتور ما بيشوفش وقت الانتظار/الإلغاء/الرفض: حالات الحجز المؤكد وبعده بس. */
+    public const DOCTOR_VISIBLE = [self::CONFIRMED, self::COMPLETED, self::NO_SHOW];
+
+    /** دقايق الانتظار بعد بداية الميعاد قبل ما الدكتور يقدر يسجّل «تم الكشف» (حماية من الضغط بالغلط). */
+    public const DOCTOR_COMPLETE_AFTER_MINUTES = 10;
+
+    /** الدكتور يشوف حجوزاته المؤكدة (وما بعدها: تم الكشف/لم يحضر) بس. باقي الموظفين يشوفوا الكل. */
     public function scopeVisibleTo($query, User $user)
     {
-        return $user->isDoctor() ? $query->where('doctor_id', $user->doctorProfile->id ?? 0) : $query;
+        return $user->isDoctor()
+            ? $query->where('doctor_id', $user->doctorProfile->id ?? 0)->whereIn('status', self::DOCTOR_VISIBLE)->whereNull('closed_by_doctor_at')
+            : $query;
+    }
+
+    /** أول وقت يقدر فيه الدكتور يسجّل «تم الكشف» (بتوقيت العيادة = توقيت التطبيق). */
+    public function completableAt(): Carbon
+    {
+        return $this->startsAt()->addMinutes(self::DOCTOR_COMPLETE_AFTER_MINUTES);
     }
 
     public function canTransitionTo(string $to): bool
@@ -176,22 +254,6 @@ class Appointment extends Model
     public function statusLogs(): HasMany
     {
         return $this->hasMany(AppointmentStatusLog::class)->latest('id');
-    }
-
-    /** @return HasMany<Payment, $this> */
-    public function payments(): HasMany
-    {
-        return $this->hasMany(Payment::class)->orderBy('id');
-    }
-
-    public function getPaidAttribute(): int
-    {
-        return (int) $this->payments->sum('amount');
-    }
-
-    public function getRemainingAttribute(): int
-    {
-        return max(0, (int) $this->amount_due - $this->paid);
     }
 
     /** @return BelongsTo<User, $this> */

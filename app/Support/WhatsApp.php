@@ -23,6 +23,9 @@ class WhatsApp
     /** رابط فتح محادثة واتساب مع رسالة جاهزة */
     public static function chatUrl(Appointment $a, ?string $message = null): string
     {
+        if (Appointment::viewerIsDoctor()) {
+            return '#';
+        }
         $message ??= self::defaultMessage($a);
 
         return 'https://wa.me/'.self::number($a->patient_phone).'?text='.rawurlencode($message);
@@ -61,8 +64,12 @@ class WhatsApp
     }
 
     /** رابط اتصال tel: بصيغة دولية */
-    public static function telUrl(string $phone): string
+    public static function telUrl(?string $phone): string
     {
+        if (Appointment::viewerIsDoctor() || ! filled($phone)) {
+            return '#';
+        }
+
         return 'tel:+'.self::number($phone);
     }
 }

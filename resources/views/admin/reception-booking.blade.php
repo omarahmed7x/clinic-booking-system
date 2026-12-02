@@ -5,18 +5,14 @@
 <div class="card max-w-2xl">
     <h1 class="mb-1 flex items-center gap-2 text-lg font-black text-slate-900 dark:text-white"><x-icon name="plus" class="h-5 w-5 text-brand-600" /> حجز ميعاد لمريض</h1>
     <p class="mb-5 text-sm text-slate-500">الحجز من هنا بيتأكد على طول (مش محتاج انتظار تأكيد). الدفع كاش في العيادة.</p>
-    @if ($waitlist)
-        <p class="mb-4 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800 ring-1 ring-amber-200">الحجز ده من قائمة الانتظار: {{ $waitlist->patient_name }} — بعد التأكيد العنصر هيتعلّم "اتحجز" ويتربط بالحجز تلقائيًا.</p>
-    @endif
-    <form method="POST" action="{{ route('admin.bookings.store') }}" class="space-y-4" data-recep data-noshow-url="{{ route('admin.phone-flags.no-shows') }}" data-slots-url="{{ route('booking.slots') }}">
+    <form method="POST" action="{{ route('admin.bookings.store') }}" class="space-y-4" data-recep data-slots-url="{{ route('booking.slots') }}">
         @csrf
-        @if ($waitlist)<input type="hidden" name="waitlist_id" value="{{ $waitlist->id }}">@endif
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
                 <label class="label" for="doctor_id">الدكتور</label>
                 <select id="doctor_id" name="doctor_id" class="input" required>
                     <option value="">اختار الدكتور</option>
-                    @foreach ($doctors as $d)<option value="{{ $d->id }}" data-fee="{{ $d->fee }}" @selected(old('doctor_id', $waitlist?->doctor_id) == $d->id)>{{ $d->name }} — {{ $d->fee }} جنيه</option>@endforeach
+                    @foreach ($doctors as $d)<option value="{{ $d->id }}" data-fee="{{ $d->fee }}" @selected(old('doctor_id', null) == $d->id)>{{ $d->name }} — {{ $d->fee }} جنيه</option>@endforeach
                 </select>
                 @error('doctor_id')<p class="err">{{ $message }}</p>@enderror
             </div>
@@ -29,7 +25,7 @@
             </div>
             <div>
                 <label class="label" for="date">اليوم</label>
-                <input type="date" id="date" name="date" value="{{ old('date', $waitlist?->preferred_date?->toDateString() ?? today()->toDateString()) }}" min="{{ today()->toDateString() }}" class="input" required>
+                <input type="date" id="date" name="date" value="{{ old('date', today()->toDateString()) }}" min="{{ today()->toDateString() }}" class="input" required>
                 @error('date')<p class="err">{{ $message }}</p>@enderror
             </div>
             <div>
@@ -40,12 +36,12 @@
             </div>
             <div>
                 <label class="label" for="patient_name">اسم المريض</label>
-                <input id="patient_name" name="patient_name" value="{{ old('patient_name', $waitlist?->patient_name) }}" class="input" required>
+                <input id="patient_name" name="patient_name" value="{{ old('patient_name', null) }}" class="input" required>
                 @error('patient_name')<p class="err">{{ $message }}</p>@enderror
             </div>
             <div>
                 <label class="label" for="patient_phone">موبايل المريض</label>
-                <input id="patient_phone" name="patient_phone" value="{{ old('patient_phone', $waitlist?->patient_phone) }}" dir="ltr" class="input text-right" placeholder="01012345678" required>
+                <input id="patient_phone" name="patient_phone" value="{{ old('patient_phone', null) }}" dir="ltr" class="input text-right" placeholder="01012345678" required>
                 @error('patient_phone')<p class="err">{{ $message }}</p>@enderror
             </div>
         </div>

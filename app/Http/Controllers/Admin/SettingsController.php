@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Support\Audit;
 use App\Support\Prescriptions;
+use App\Support\Retention;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class SettingsController extends Controller
 {
@@ -27,13 +29,6 @@ class SettingsController extends Controller
             'clinic_address' => 'nullable|string|max:200',
             'clinic_hours_text' => 'nullable|string|max:120',
             'owner_can_view_prescriptions' => 'nullable|boolean',
-            'pay_cash_enabled' => 'nullable|boolean',
-            'pay_instapay_enabled' => 'nullable|boolean',
-            'pay_instapay_address' => 'nullable|string|max:120',
-            'pay_wallet_enabled' => 'nullable|boolean',
-            'pay_wallet_name' => 'nullable|string|max:60',
-            'pay_wallet_number' => ['nullable', 'regex:/^[0-9+\\s-]{6,20}$/'],
-            'pay_instructions' => 'nullable|string|max:300',
             'cancel_hours_before' => 'required|integer|min:0|max:240',
             'reschedule_hours_before' => 'required|integer|min:0|max:240',
             'currency' => 'required|string|max:12',
@@ -41,6 +36,10 @@ class SettingsController extends Controller
             'reminder_hours_before' => 'required|integer|min:1|max:168',
             'booking_otp_enabled' => 'nullable|boolean',
             'backup_retention_days' => 'required|integer|min:1|max:365',
+            'vacation_max_days' => 'sometimes|required|integer|min:1|max:30',
+            'vacation_monthly_cap' => 'sometimes|required|integer|min:0|max:31',
+            'vacation_overlap_scope' => 'sometimes|required|in:same_specialty,all,off',
+            'schedule_lock_all' => 'sometimes|boolean',
             'backup_include_uploads' => 'nullable|boolean',
             'privacy_policy' => 'nullable|string|max:5000',
             'closed_weekdays' => 'nullable|array',
@@ -60,7 +59,17 @@ class SettingsController extends Controller
         ]);
         $d['holidays'] = implode("\n", array_filter(preg_split('/[\s,]+/', (string) ($d['holidays'] ?? ''))));
         $d['closed_weekdays'] = implode(' ', array_map('intval', $d['closed_weekdays'] ?? []));
-        foreach (['owner_can_view_prescriptions', 'pay_cash_enabled', 'pay_instapay_enabled', 'pay_wallet_enabled', 'booking_otp_enabled', 'backup_include_uploads'] as $flag) {
+        $this->saveRetention($request);
+
+        // إعدادات الإجازات للمالك فقط (المدير مايقدرش يعدّلها حتى بطلب مباشر)
+        $ownerOnly = ['vacation_max_days', 'vacation_monthly_cap', 'vacation_overlap_scope', 'vacation_self_enabled', 'schedule_lock_all'];
+        if (! $request->user()->isOwner()) {
+            $d = array_diff_key($d, array_flip($ownerOnly));
+        }
+        foreach (['owner_can_view_prescriptions', 'booking_otp_enabled', 'backup_include_uploads', 'vacation_self_enabled', 'schedule_lock_all'] as $flag) {
+            if (in_array($flag, $ownerOnly, true) && ! $request->user()->isOwner()) {
+                continue;
+            }
             $d[$flag] = $request->boolean($flag) ? '1' : '0';
         }
         foreach ($d as $k => $v) {
@@ -125,5 +134,41 @@ class SettingsController extends Controller
         Prescriptions::setMode($d['mode'], (string) ($d['reason'] ?? ''), $request->user()->username);
 
         return back()->with('ok', 'وضع الروشتات بقى: '.Prescriptions::label($d['mode']));
+    }
+
+    /** سياسة الاحتفاظ بالبيانات: للمالك فقط، ومقفولة افتراضيًا، وأي تفعيل أو «حذف نهائي» لازم تأكيد مكتوب. */
+    private function saveRetention(Request $request): void
+    {
+        if (! $request->user()->isOwner() || ! $request->has('retention_form')) {
+            return;
+        }
+        $rules = ['retention_confirm' => 'nullable|string|max:20'];
+        foreach (array_keys(Retention::TYPES) as $t) {
+            $rules["retention_{$t}_days"] = 'required|integer|min:30|max:3650';
+            $rules["retention_{$t}_mode"] = 'nullable|in:archive,delete';
+        }
+        $d = $request->validate($rules, [
+            'retention_confirm.max' => 'كلمة التأكيد طويلة.',
+        ]);
+        $wasOn = Retention::enabled();
+        $nowOn = $request->boolean('retention_enabled');
+        $needsConfirm = ($nowOn && ! $wasOn);
+        foreach (array_keys(Retention::TYPES) as $t) {
+            $new = Retention::TYPES[$t][2] ? ($d["retention_{$t}_mode"] ?? 'archive') : 'delete';
+            if ($nowOn && $new === 'delete' && $new !== Retention::mode($t)) {
+                $needsConfirm = true;
+            }
+        }
+        if ($needsConfirm && trim((string) ($d['retention_confirm'] ?? '')) !== 'حذف') {
+            throw ValidationException::withMessages(['retention_confirm' => 'الحذف نهائي ولا يمكن التراجع عنه. اكتب كلمة «حذف» للتأكيد عشان نفعّل السياسة.']);
+        }
+        Setting::put('retention_enabled', $nowOn ? '1' : '0');
+        foreach (array_keys(Retention::TYPES) as $t) {
+            Setting::put("retention_{$t}_days", (string) $d["retention_{$t}_days"]);
+            if (Retention::TYPES[$t][2]) {
+                Setting::put("retention_{$t}_mode", $d["retention_{$t}_mode"] ?? 'archive');
+            }
+        }
+        Audit::log('retention.settings_changed', null, null, $nowOn ? 'مفعّلة' : 'مقفولة');
     }
 }

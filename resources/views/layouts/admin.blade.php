@@ -22,7 +22,7 @@
 
 <div class="flex min-h-screen items-start">
     {{-- السايدبار: ثابت ومش بيتحرك مع السكرول --}}
-    <aside id="sidebar" class="fixed inset-y-0 right-0 z-50 flex h-screen w-64 translate-x-full flex-col border-l border-slate-200/80 bg-white/95 backdrop-blur-xl transition-transform duration-300 lg:sticky lg:top-0 lg:translate-x-0 dark:border-navy-800 dark:bg-navy-900/95">
+    <aside id="sidebar" class="fixed inset-y-0 right-0 z-50 flex h-screen w-64 translate-x-full flex-col border-l border-slate-200/80 bg-white/95 transition-transform duration-300 lg:sticky lg:top-0 lg:translate-x-0 dark:border-navy-800 dark:bg-navy-900/95">
         <div class="flex h-16 shrink-0 items-center gap-2.5 border-b border-slate-200/70 px-5 dark:border-navy-800">
             @if ($logo)
                 <img src="{{ $logo }}" alt="لوجو العيادة" class="h-9 w-9 rounded-xl object-contain ring-1 ring-slate-200 dark:ring-navy-700">
@@ -37,9 +37,6 @@
 
         <nav class="flex-1 space-y-1 overflow-y-auto p-3">
             <div class="px-3 pb-1 pt-3 text-[10px] font-black uppercase tracking-wider text-slate-400">التشغيل</div>
-            <a href="{{ route('admin.today') }}" class="side-link {{ request()->routeIs('admin.today') ? 'side-link-active' : '' }}">
-                <x-icon name="clock" class="h-5 w-5" /> اليوم
-            </a>
             <a href="{{ route('admin.dashboard') }}" class="side-link {{ request()->routeIs('admin.dashboard') || request()->routeIs('admin.appointments.*') ? 'side-link-active' : '' }}">
                 <x-icon name="grid" class="h-5 w-5" /> الحجوزات
             </a>
@@ -51,14 +48,6 @@
                 <x-icon name="plus" class="h-5 w-5" /> حجز جديد
             </a>
             @endunless
-            @unless ($me->isDoctor())
-            <a href="{{ route('admin.reminders.index') }}" class="side-link {{ request()->routeIs('admin.reminders.*') ? 'side-link-active' : '' }}">
-                <x-icon name="bell" class="h-5 w-5" /> تذكيرات اليوم
-            </a>
-            @endunless
-            <a href="{{ route('admin.waitlist.index') }}" class="side-link {{ request()->routeIs('admin.waitlist.*') ? 'side-link-active' : '' }}">
-                <x-icon name="clock" class="h-5 w-5" /> قائمة الانتظار
-            </a>
             @if ($me->isAdminLevel())
             <div class="px-3 pb-1 pt-3 text-[10px] font-black uppercase tracking-wider text-slate-400">الأطباء والخدمات</div>
                 <a href="{{ route('admin.doctors.index') }}" class="side-link {{ request()->routeIs('admin.doctors.*') ? 'side-link-active' : '' }}">
@@ -81,27 +70,9 @@
                     <x-icon name="sliders" class="h-5 w-5" /> الإعدادات
                 </a>
             @endif
-            @if ($me->isOwner())
-            <div class="px-3 pb-1 pt-3 text-[10px] font-black uppercase tracking-wider text-slate-400">النظام</div>
-                <a href="{{ route('admin.backups.index') }}" class="side-link {{ request()->routeIs('admin.backups.*') ? 'side-link-active' : '' }}">
-                    <x-icon name="database" class="h-5 w-5" /> النسخ الاحتياطي
-                </a>
-                <a href="{{ route('admin.system-status') }}" class="side-link {{ request()->routeIs('admin.system-status') ? 'side-link-active' : '' }}">
-                    <x-icon name="shield" class="h-5 w-5" /> حالة النظام
-                </a>
-                <a href="{{ route('admin.activity') }}" class="side-link {{ request()->routeIs('admin.activity') ? 'side-link-active' : '' }}">
-                    <x-icon name="clipboard-check" class="h-5 w-5" /> سجل النشاط
-                </a>
-            @endif
             @if ($me->isDoctor() && $me->doctorProfile)
                 <a href="{{ route('admin.schedule.show', $me->doctorProfile) }}" class="side-link {{ request()->routeIs('admin.schedule.*') ? 'side-link-active' : '' }}">
                     <x-icon name="calendar" class="h-5 w-5" /> جدولي
-                </a>
-            @endif
-            @if ($me->isDoctor() && \App\Support\Prescriptions::canRead())
-                @php $rxOpen = $me->doctorProfile ? \App\Models\PrescriptionRequest::where('doctor_id', $me->doctorProfile->id)->where('status', 'pending')->count() : 0; @endphp
-                <a href="{{ route('admin.rx-requests') }}" class="side-link {{ request()->routeIs('admin.rx-requests') ? 'side-link-active' : '' }}">
-                    <x-icon name="pill" class="h-5 w-5" /> طلبات الاستقبال @if ($rxOpen)<span class="ms-auto rounded-full bg-rose-500 px-2 text-[10px] font-black text-white">{{ $rxOpen }}</span>@endif
                 </a>
             @endif
             <div class="px-3 pb-1 pt-3 text-[10px] font-black uppercase tracking-wider text-slate-400">حسابي</div>
@@ -116,9 +87,9 @@
         <div class="shrink-0 border-t border-slate-200/70 p-4 dark:border-navy-800">
             <div class="flex items-center gap-3">
                 @if ($me->avatar_url)
-                    <img src="{{ $me->avatar_url }}" alt="" class="h-10 w-10 shrink-0 rounded-xl object-cover ring-1 ring-slate-200 dark:ring-navy-700">
+                    <img src="{{ $me->avatar_url }}" alt="" class="h-10 w-10 shrink-0 rounded-full object-cover">
                 @else
-                    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-cyan-500 text-sm font-black text-white">{{ mb_substr($me->name, 0, 1) }}</span>
+                    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-cyan-500 text-sm font-black text-white">{{ mb_substr($me->name, 0, 1) }}</span>
                 @endif
                 <div class="min-w-0 flex-1 leading-tight">
                     <div class="truncate text-sm font-extrabold text-slate-900 dark:text-white">{{ $me->name }}</div>
@@ -133,19 +104,22 @@
             </div>
         </div>
     </aside>
-    <div id="sidebarOverlay" class="fixed inset-0 z-40 hidden bg-navy-950/60 backdrop-blur-sm lg:hidden"></div>
+    <div id="sidebarOverlay" class="fixed inset-0 z-40 hidden bg-navy-950/60 lg:hidden"></div>
 
     {{-- المحتوى --}}
     <div class="flex min-w-0 flex-1 flex-col">
-        <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200/80 bg-white/85 px-4 backdrop-blur-lg sm:px-6">
+        <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200/80 bg-white/95 px-4 sm:px-6">
             <button id="sidebarToggle" class="icon-btn lg:hidden" aria-label="القايمة"><x-icon name="menu" class="h-6 w-6" /></button>
             <h1 class="text-lg font-black text-slate-900 dark:text-white">@yield('title', 'لوحة التحكم')</h1>
+            @unless (auth('staff')->user()->isDoctor())
             <form method="GET" action="{{ route('admin.dashboard') }}" role="search" class="ms-auto hidden w-56 md:block lg:w-72">
                 <input type="hidden" name="all" value="1">
                 <label for="quickSearch" class="sr-only">بحث سريع</label>
                 <input id="quickSearch" name="q" type="search" maxlength="60" class="input !py-2 text-sm" placeholder="بحث: كود / اسم / رقم كامل" autocomplete="off">
             </form>
-            <div class="flex items-center gap-2 max-md:ms-auto">
+            @endunless
+            {{-- الدكتور ماعندوش صندوق بحث، فالمجموعة بتتزحزح للشمال بنفس ترتيب باقي الأدوار --}}
+            <div class="flex items-center gap-2 max-md:ms-auto {{ auth('staff')->user()->isDoctor() ? 'md:ms-auto' : '' }}">
                 @php $unreadCount = $me->unreadNotifications()->count(); @endphp
                 <a href="{{ route('admin.notifications.index') }}" class="icon-btn relative" aria-label="الإشعارات">
                     <x-icon name="bell" class="h-5 w-5" />
@@ -154,8 +128,8 @@
                     @endif
                 </a>
                 <button id="themeToggle" class="icon-btn" aria-label="تبديل الوضع الداكن">
-                    <span id="themeIconMoon"><x-icon name="moon" class="h-5 w-5" /></span>
-                    <span id="themeIconSun" class="hidden"><x-icon name="sun" class="h-5 w-5" /></span>
+                    <span id="themeIconMoon" data-theme-moon><x-icon name="moon" class="h-5 w-5" /></span>
+                    <span id="themeIconSun" data-theme-sun class="hidden"><x-icon name="sun" class="h-5 w-5" /></span>
                 </button>
                 <a href="{{ route('home') }}" target="_blank" class="btn btn-ghost btn-sm hidden sm:inline-flex"><x-icon name="home" class="h-4 w-4" /> الموقع</a>
                 <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">{{ $me->role_label }}</span>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'en' ? 'ltr' : 'rtl' }}">
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -21,6 +21,10 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <title>@yield('title', config('clinic.name'))</title>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
+        // الوضع الداكن المحفوظ قبل الرسم (بدون وميض)
+        try { if (localStorage.getItem('clinic-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="flex min-h-screen flex-col">
@@ -28,7 +32,7 @@
     <div class="bg-amber-400 px-3 py-1.5 text-center text-xs font-bold text-amber-950" data-demo-bar>{{ __('نسخة تجريبية: كل البيانات وهمية وبتتصفّر كل يوم. دخول الإدارة: owner / secretary / doctor وكلمة السر password123') }}</div>
 @endif
 
-    <header class="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-lg">
+    <header class="sticky top-0 z-40 border-b border-slate-200/70 bg-white/95">
         <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
             <a href="{{ route('home') }}" class="flex items-center gap-2.5">
                 @if ($logoUrl = \App\Models\Setting::logoUrl())
@@ -55,6 +59,10 @@
             </nav>
 
             <div class="hidden items-center gap-2 lg:flex">
+                <button id="themeToggle" type="button" class="icon-btn" aria-label="تبديل الوضع الداكن">
+                        <span id="themeIconMoon" data-theme-moon><x-icon name="moon" class="h-5 w-5" /></span>
+                        <span id="themeIconSun" data-theme-sun class="hidden"><x-icon name="sun" class="h-5 w-5" /></span>
+                    </button>
                 @auth('web')
                     <a href="{{ route('account.index') }}" class="btn btn-secondary btn-sm">
                         <x-icon name="user" class="h-4 w-4" /> {{ __('حسابي') }}
@@ -68,10 +76,15 @@
                 @endauth
             </div>
 
-            <a href="{{ route('lang', app()->getLocale() === 'en' ? 'ar' : 'en') }}" class="rounded-lg px-2.5 py-1.5 text-xs font-extrabold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100" hreflang="{{ app()->getLocale() === 'en' ? 'ar' : 'en' }}" data-lang-switch>{{ app()->getLocale() === 'en' ? 'عربي' : 'EN' }}</a>
+            <div class="flex items-center gap-1 lg:hidden">
+            <button id="themeToggle2" type="button" class="icon-btn" aria-label="تبديل الوضع الداكن">
+                <span data-theme-moon><x-icon name="moon" class="h-5 w-5" /></span>
+                <span data-theme-sun class="hidden"><x-icon name="sun" class="h-5 w-5" /></span>
+            </button>
             <button id="navToggle" class="icon-btn lg:hidden" aria-label="{{ __('القائمة') }}">
                 <x-icon name="menu" class="h-6 w-6" />
             </button>
+            </div>
         </div>
 
         <div id="navMenu" class="hidden border-t border-slate-100 bg-white px-4 py-3 lg:hidden">
@@ -104,7 +117,7 @@
             <div class="sm:col-span-2 lg:col-span-1">
                 <div class="flex items-center gap-2.5">
                     @if ($logoUrl = \App\Models\Setting::logoUrl())
-                        <img src="{{ $logoUrl }}" alt="" class="h-10 w-10 rounded-2xl bg-white/90 object-contain p-1 ring-1 ring-white/15">
+                        <img src="{{ $logoUrl }}" alt="" class="h-10 w-10 rounded-2xl bg-white/95 object-contain p-1 ring-1 ring-white/15">
                     @else
                         <span class="grid h-10 w-10 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/15">
                             <x-icon name="building" class="h-5 w-5" />
@@ -150,7 +163,7 @@
     </script>
 @unless (View::hasSection('inplace') || request()->routeIs('booking.*'))
     <div class="h-14 sm:hidden" aria-hidden="true"></div>
-    <nav class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 gap-2 border-t border-slate-200 bg-white/95 p-2 backdrop-blur sm:hidden" aria-label="{{ __('إجراءات سريعة') }}" data-mobile-bar>
+    <nav class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 gap-2 border-t border-slate-200 bg-white/95 p-2 sm:hidden" aria-label="{{ __('إجراءات سريعة') }}" data-mobile-bar>
         <a href="{{ route('booking.create') }}" class="btn btn-primary btn-sm justify-center"><x-icon name="calendar" class="h-4 w-4" /> {{ __('احجز') }}</a>
         <a href="tel:{{ config('clinic.phone') }}" class="btn btn-secondary btn-sm justify-center"><x-icon name="phone" class="h-4 w-4" /> {{ __('اتصل') }}</a>
         <a href="https://wa.me/{{ config('clinic.whatsapp') }}" rel="noopener" class="btn btn-secondary btn-sm justify-center"><x-icon name="whatsapp" class="h-4 w-4" /> {{ __('واتساب') }}</a>

@@ -22,7 +22,7 @@
     @endguest
 
     {{-- شريط التقدّم: بيتلوّن حسب اللي اختاره المريض (aria-live للقارئ) --}}
-    <ol class="sticky top-16 z-20 mt-6 grid grid-cols-4 gap-1 rounded-2xl bg-white/90 p-2 text-center text-[11px] font-bold text-slate-400 shadow-sm ring-1 ring-slate-200 backdrop-blur sm:text-xs" id="bookingSteps" aria-label="{{ __('خطوات الحجز') }}">
+    <ol class="sticky top-16 z-20 mt-6 grid grid-cols-4 gap-1 rounded-2xl bg-white/95 p-2 text-center text-[11px] font-bold text-slate-400 shadow-sm ring-1 ring-slate-200 sm:text-xs" id="bookingSteps" aria-label="{{ __('خطوات الحجز') }}">
         @foreach (['الدكتور', 'اليوم', 'الوقت', 'بياناتك'] as $i => $s)
             <li data-step="{{ $i }}" class="rounded-xl px-1 py-1.5 transition"><span class="step-n me-1 inline-grid h-5 w-5 place-items-center rounded-full bg-slate-100 text-[10px]">{{ $i + 1 }}</span>{{ $s }}</li>
         @endforeach
@@ -54,9 +54,9 @@
                             @checked(old('doctor_id', $selectedDoctor) == $doctor->id)>
                         <div class="flex items-center gap-3 rounded-2xl border-2 border-slate-200 p-3.5 transition peer-checked:border-brand-600 peer-checked:bg-brand-50/60 peer-checked:shadow-md peer-checked:shadow-brand-600/10 hover:border-brand-300">
                             @if ($doctor->photo_url)
-                                <img src="{{ $doctor->photo_url }}" alt="" loading="lazy" class="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-slate-200">
+                                <img src="{{ $doctor->photo_url }}" alt="" loading="lazy" class="h-12 w-12 shrink-0 rounded-full object-cover">
                             @else
-                                <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-lg font-black text-white" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</span>
+                                <span class="grid h-12 w-12 shrink-0 place-items-center rounded-full text-lg font-black text-white" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</span>
                             @endif
                             <span>
                                 <span class="block font-bold text-slate-900">{{ $doctor->name }}</span>
@@ -149,8 +149,7 @@
             </div>
         </div>
 
-        {{-- الدفع حاليًا كاش عند الزيارة بس — اختيار طرق الدفع متعطّل (v7) والكود موجود للمستقبل --}}
-        <input type="hidden" name="payment_method" value="cash">
+        {{-- الدفع كاش عند الزيارة بس --}}
         <p class="flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-sm font-bold text-slate-600 dark:bg-slate-800/60 dark:text-slate-300"><x-icon name="wallet" class="h-4.5 w-4.5 text-emerald-600" /> {{ __('الدفع كاش في العيادة عند الزيارة.') }}</p>
 
         <div>
@@ -182,6 +181,7 @@
         return r ? r.value : null;
     }
 
+    let slotsCtl = null; // نلغي طلب المواعيد القديم لو المريض غيّر اختياره بسرعة
     async function loadSlots(keepTime = false) {
         const doctor = selectedDoctor();
         const date = dateInput.value;
@@ -189,8 +189,12 @@
         if (!doctor || !date) return;
 
         box.innerHTML = '<div class="skeleton h-9 w-24"></div>'.repeat(6);
-        const res = await fetch(`${slotsUrl}?doctor_id=${doctor}&date=${date}`, { headers: { Accept: 'application/json' } });
-        const { slots } = await res.json();
+        slotsCtl?.abort(); slotsCtl = new AbortController();
+        let slots;
+        try {
+            const res = await fetch(`${slotsUrl}?doctor_id=${doctor}&date=${date}`, { headers: { Accept: 'application/json' }, signal: slotsCtl.signal });
+            ({ slots } = await res.json());
+        } catch (err) { if (err.name !== 'AbortError') box.textContent = 'حصلت مشكلة في تحميل المواعيد. حاول تاني.'; return; }
 
         if (!slots.length) {
             box.innerHTML = '<span class="flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-3 font-semibold text-amber-800 ring-1 ring-amber-200">مفيش مواعيد متاحة في اليوم ده، جرّب يوم تاني.</span>';

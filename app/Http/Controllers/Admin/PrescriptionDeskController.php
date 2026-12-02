@@ -8,6 +8,7 @@ use App\Models\Prescription;
 use App\Models\PrescriptionDelivery;
 use App\Models\PrescriptionRequest;
 use App\Models\Setting;
+use App\Notifications\PrescriptionRequestedForDoctor;
 use App\Support\Audit;
 use App\Support\Prescriptions;
 use App\Support\WhatsApp;
@@ -133,6 +134,15 @@ class PrescriptionDeskController extends Controller
         ]);
         Audit::log('prescription.requested', $a, $user, $a->code);
 
+        // مفيش صندوق للدكتور: الطلب بيوصله إشعار في الجرس وبيعمل الروشتة من صفحة الحجز
+        if ($doctorUser = $a->doctor?->account) {
+            try {
+                $doctorUser->notify(new PrescriptionRequestedForDoctor($a, PrescriptionRequest::REASONS[$data['reason_code']] ?? ''));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
         return back()->with('ok', 'اتبعت الطلب للدكتور.');
     }
 
@@ -145,29 +155,6 @@ class PrescriptionDeskController extends Controller
         Audit::log('prescription.request_cancelled', $rxRequest->appointment, $user, $rxRequest->appointment->code);
 
         return back()->with('ok', 'اتلغى الطلب.');
-    }
-
-    /** صندوق طلبات الاستقبال للدكتور (طلباته هو بس). */
-    public function inbox(Request $request)
-    {
-        $user = $request->user();
-        abort_unless($user->isDoctor() && $user->doctorProfile, 403);
-        $rows = PrescriptionRequest::with('appointment')->where('doctor_id', $user->doctorProfile->id)
-            ->orderByRaw("case when status='pending' then 0 else 1 end")->latest('id')->limit(50)->get();
-
-        return view('admin.rx-requests', ['rows' => $rows]);
-    }
-
-    public function decline(Request $request, PrescriptionRequest $rxRequest)
-    {
-        $user = $request->user();
-        abort_unless($user->isDoctor() && $user->doctorProfile && $rxRequest->doctor_id === $user->doctorProfile->id, 404);
-        abort_unless($rxRequest->status === 'pending', 404);
-        $data = $request->validate(['decline_code' => 'required|in:'.implode(',', array_keys(PrescriptionRequest::DECLINES))]);
-        $rxRequest->update(['status' => 'declined', 'decline_code' => $data['decline_code'], 'resolved_by' => $user->id, 'resolved_at' => now()]);
-        Audit::log('prescription.request_declined', $rxRequest->appointment, $user, $rxRequest->appointment->code);
-
-        return back()->with('ok', 'اتسجّل الاعتذار.');
     }
 
     private function same(string $a, string $b): bool

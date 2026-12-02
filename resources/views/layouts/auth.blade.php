@@ -7,9 +7,13 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <title>@yield('title', 'تسجيل الدخول') - {{ config('clinic.name') }}</title>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
+        // الوضع الداكن المحفوظ قبل الرسم (بدون وميض)
+        try { if (localStorage.getItem('clinic-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-slate-50">
+<body class="min-h-screen bg-slate-50 dark:bg-navy-950">
 @if (config('clinic.demo'))
     <div class="bg-amber-400 px-3 py-1.5 text-center text-xs font-bold text-amber-950" data-demo-bar>نسخة تجريبية: كل البيانات وهمية وبتتصفّر كل يوم. دخول الإدارة: owner / secretary / doctor وكلمة السر password123</div>
 @endif

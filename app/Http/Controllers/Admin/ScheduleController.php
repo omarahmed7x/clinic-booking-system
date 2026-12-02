@@ -9,7 +9,10 @@ use App\Models\DoctorException;
 use App\Models\DoctorLeave;
 use App\Models\WorkingHour;
 use App\Support\Audit;
+use App\Support\Vacations;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /**
  * جدول الدكتور الإضافي: استراحات، إجازات، أيام استثنائية.
@@ -23,17 +26,66 @@ class ScheduleController extends Controller
         abort_unless($u->isAdminLevel() || ($u->isDoctor() && $doctor->user_id === $u->id), 403);
     }
 
+    /** القفل بيمنع الدكتور من الكتابة في جدوله (الإدارة دايمًا مسموح لها) */
+    private function authorizeWrite(Request $request, Doctor $doctor): void
+    {
+        $this->authorizeDoctor($request, $doctor);
+        $u = $request->user();
+        abort_if($u->isDoctor() && Vacations::scheduleLocked($doctor), 403, 'جدولك مقفول من الإدارة. كلّم إدارة العيادة لو محتاج تعديل.');
+    }
+
     public function show(Request $request, Doctor $doctor)
     {
         $this->authorizeDoctor($request, $doctor);
-        $doctor->load(['breaks', 'leaves' => fn ($q) => $q->whereDate('date', '>=', today())->orderBy('date'), 'exceptions' => fn ($q) => $q->whereDate('date', '>=', today())->orderBy('date')]);
+        $u = $request->user();
+        $locked = $u->isDoctor() && Vacations::scheduleLocked($doctor);
+        $doctor->load(['breaks', 'workingHours', 'leaves' => fn ($q) => $q->whereDate('date', '>=', today())->orderBy('date'), 'exceptions' => fn ($q) => $q->whereDate('date', '>=', today())->orderBy('date')]);
 
-        return view('admin.schedule', ['doctor' => $doctor, 'days' => WorkingHour::DAYS]);
+        return view('admin.schedule', [
+            'doctor' => $doctor,
+            'days' => WorkingHour::DAYS,
+            'locked' => $locked,
+            'canEdit' => $u->isAdminLevel() || ! $locked,
+            'selfPage' => $u->isDoctor(),
+        ]);
+    }
+
+    /** تعديل ساعات الأسبوع من نفس الصفحة (الدكتور لجدوله، والإدارة لأي دكتور) */
+    public function updateHours(Request $request, Doctor $doctor)
+    {
+        $this->authorizeWrite($request, $doctor);
+        $request->validate([
+            'hours' => 'required|array',
+            'hours.*.start_time' => 'nullable|date_format:H:i',
+            'hours.*.end_time' => 'nullable|date_format:H:i',
+        ]);
+        foreach (array_keys(WorkingHour::DAYS) as $day) {
+            $row = $request->input("hours.$day", []);
+            $off = ! empty($row['is_off']) || empty($row['start_time']) || empty($row['end_time'])
+                || $row['end_time'] <= $row['start_time'];
+            WorkingHour::updateOrCreate(
+                ['doctor_id' => $doctor->id, 'weekday' => $day],
+                ['start_time' => $off ? null : $row['start_time'], 'end_time' => $off ? null : $row['end_time'], 'is_off' => $off]
+            );
+        }
+        Audit::log('schedule.changed', $doctor);
+
+        return back()->with('ok', 'تم حفظ ساعات العمل');
+    }
+
+    /** قفل/فتح جدول الدكتور، المالك والمدير بس */
+    public function toggleLock(Request $request, Doctor $doctor)
+    {
+        abort_unless($request->user()->isAdminLevel(), 403);
+        $doctor->update(['schedule_locked' => ! $doctor->schedule_locked]);
+        Audit::log('schedule.lock', $doctor);
+
+        return back()->with('ok', $doctor->schedule_locked ? 'تم قفل جدول '.$doctor->name.'. الدكتور مش هيقدر يعدّله' : 'تم فتح جدول '.$doctor->name.'. الدكتور يقدر يعدّل جدوله');
     }
 
     public function addBreak(Request $request, Doctor $doctor)
     {
-        $this->authorizeDoctor($request, $doctor);
+        $this->authorizeWrite($request, $doctor);
         $d = $request->validate([
             'weekdays' => 'required|array|min:1',
             'weekdays.*' => 'integer|between:0,6',
@@ -56,7 +108,7 @@ class ScheduleController extends Controller
 
     public function deleteBreak(Request $request, Doctor $doctor, DoctorBreak $break)
     {
-        $this->authorizeDoctor($request, $doctor);
+        $this->authorizeWrite($request, $doctor);
         abort_unless($break->doctor_id === $doctor->id, 404);
         $break->delete();
         Audit::log('schedule.changed', $doctor);
@@ -66,20 +118,42 @@ class ScheduleController extends Controller
 
     public function addLeave(Request $request, Doctor $doctor)
     {
-        $this->authorizeDoctor($request, $doctor);
-        $d = $request->validate(['date' => 'required|date_format:Y-m-d|after_or_equal:today', 'reason' => 'nullable|string|max:120']);
-        DoctorLeave::updateOrCreate(['doctor_id' => $doctor->id, 'date' => $d['date']], ['reason' => $d['reason'] ?? null]);
+        $this->authorizeWrite($request, $doctor);
+        $d = $request->validate([
+            'date' => 'required|date_format:Y-m-d|after_or_equal:today',
+            'date_to' => 'nullable|date_format:Y-m-d|after_or_equal:date',
+            'reason' => 'nullable|string|max:120',
+        ], ['date_to.after_or_equal' => 'آخر يوم لازم يكون بعد أول يوم أو نفس اليوم.']);
+        $from = Carbon::parse($d['date']);
+        $to = Carbon::parse($d['date_to'] ?? $d['date']);
+        abort_if($from->diffInDays($to) > 60, 422, 'أقصى مدة إجازة في طلب واحد 61 يوم.');
+        $dates = [];
+        for ($c = $from->copy(); $c->lte($to); $c->addDay()) {
+            $dates[] = $c->toDateString();
+        }
+
+        // قواعد الإجازات (الدكتور بيتقيّد، المالك والمدير لا)
+        if ($msg = Vacations::violation($doctor, $dates, $request->user())) {
+            throw ValidationException::withMessages(['date' => $msg]);
+        }
+        foreach ($dates as $day) {
+            DoctorLeave::updateOrCreate(['doctor_id' => $doctor->id, 'date' => $day], ['reason' => $d['reason'] ?? null, 'created_by_role' => $request->user()->role]);
+        }
         Audit::log('schedule.changed', $doctor);
 
-        // لو فيه حجوزات موجودة في يوم الإجازة نحذّر الموظف، مش بنلغيها تلقائيًا
-        $n = $doctor->appointments()->whereDate('date', $d['date'])->whereIn('status', ['pending', 'confirmed'])->count();
+        // لو فيه حجوزات موجودة في أيام الإجازة نحذّر الموظف، مش بنلغيها تلقائيًا
+        $n = $doctor->appointments()->where(function ($w) use ($dates) {
+            foreach ($dates as $day) {
+                $w->orWhereDate('date', $day);
+            }
+        })->whereIn('status', $request->user()->isDoctor() ? ['confirmed'] : ['pending', 'confirmed'])->count();
 
-        return back()->with($n ? 'info' : 'ok', $n ? "تمت إضافة الإجازة. تنبيه: فيه {$n} حجز موجود في اليوم ده، لازم تغيّر ميعادهم أو تلغيهم." : 'تمت إضافة الإجازة');
+        return back()->with($n ? 'info' : 'ok', $n ? "تمت إضافة الإجازة. تنبيه: فيه {$n} حجز موجود في الأيام دي، لازم تغيّر ميعادهم أو تلغيهم." : 'تمت إضافة الإجازة');
     }
 
     public function deleteLeave(Request $request, Doctor $doctor, DoctorLeave $leave)
     {
-        $this->authorizeDoctor($request, $doctor);
+        $this->authorizeWrite($request, $doctor);
         abort_unless($leave->doctor_id === $doctor->id, 404);
         $leave->delete();
         Audit::log('schedule.changed', $doctor);
@@ -89,7 +163,7 @@ class ScheduleController extends Controller
 
     public function addException(Request $request, Doctor $doctor)
     {
-        $this->authorizeDoctor($request, $doctor);
+        $this->authorizeWrite($request, $doctor);
         $d = $request->validate([
             'date' => 'required|date_format:Y-m-d|after_or_equal:today',
             'start_time' => 'required|date_format:H:i',
@@ -103,7 +177,7 @@ class ScheduleController extends Controller
 
     public function deleteException(Request $request, Doctor $doctor, DoctorException $exception)
     {
-        $this->authorizeDoctor($request, $doctor);
+        $this->authorizeWrite($request, $doctor);
         abort_unless($exception->doctor_id === $doctor->id, 404);
         $exception->delete();
         Audit::log('schedule.changed', $doctor);

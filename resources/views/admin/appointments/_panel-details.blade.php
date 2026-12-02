@@ -7,49 +7,25 @@
 @endphp
 <div>
         <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3 dark:border-navy-700">
+            @unless (auth('staff')->user()->isDoctor())
             <div>
                 <div class="text-xs text-slate-400">كود الحجز</div>
                 <div class="font-mono text-lg font-black" dir="ltr">{{ $a->code }}</div>
             </div>
+            @endunless
             <span data-status-cell>@include('partials.status-badge', ['status' => $a->status, 'label' => $a->status_label])</span>
         </div>
         <div class="modal-body mt-3 space-y-4">
             <div class="grid grid-cols-2 gap-2.5">
                 <div class="{{ $cell }}"><div class="text-[10px] font-bold text-slate-400">المريض</div><div class="mt-0.5 break-words text-[13px] font-extrabold">{{ $a->patient_name }}</div></div>
-                <div class="{{ $cell }}"><div class="text-[10px] font-bold text-slate-400">الموبايل</div><div class="mt-0.5 text-[13px] font-extrabold" dir="ltr" style="text-align:right">{{ $a->patient_phone }}</div></div>
+                @unless (auth('staff')->user()->isDoctor())<div class="{{ $cell }}"><div class="text-[10px] font-bold text-slate-400">الموبايل</div><div class="mt-0.5 text-[13px] font-extrabold" dir="ltr" style="text-align:right">{{ $a->patient_phone }}</div></div>@endunless
                 <div class="{{ $cell }}"><div class="text-[10px] font-bold text-slate-400">الدكتور</div><div class="mt-0.5 text-[13px] font-extrabold">{{ $a->doctor->name }}</div></div>
                 <div class="{{ $cell }}"><div class="text-[10px] font-bold text-slate-400">الخدمة</div><div class="mt-0.5 text-[13px] font-extrabold">{{ $a->service?->name ?? 'كشف عادي' }}</div></div>
                 <div class="{{ $cell }} col-span-2"><div class="text-[10px] font-bold text-slate-400">الموعد</div><div class="mt-0.5 text-[13px] font-extrabold" data-when-cell>{{ $a->date_label }} <span class="text-brand-700">{{ $a->time_label }}</span></div></div>
                 <div class="{{ $cell }}"><div class="text-[10px] font-bold text-slate-400">نوع الحجز</div><div class="mt-0.5 text-[13px] font-extrabold">{{ $a->user_id ? 'حجز بحساب' : 'حجز بدون حساب' }}</div></div>
-                <div class="{{ $cell }}"><div class="text-[10px] font-bold text-slate-400">طريقة الدفع</div><div class="mt-0.5 text-[13px] font-extrabold">{{ $a->payment_method_label }}</div></div>
             </div>
 
-            <div class="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center ring-1 ring-slate-200/60 dark:bg-navy-800 dark:ring-navy-700">
-                <div><div class="text-[10px] font-bold text-slate-400">المطلوب</div><div class="mt-0.5 text-[13px] font-black">{{ $a->amount_due }} {{ $currency }}</div></div>
-                <div><div class="text-[10px] font-bold text-slate-400">المدفوع</div><div class="mt-0.5 text-[13px] font-black text-emerald-700">{{ $a->paid }}</div></div>
-                <div><div class="text-[10px] font-bold text-slate-400">المتبقي</div><div class="mt-0.5 text-[13px] font-black {{ $a->remaining > 0 ? 'text-rose-600' : 'text-emerald-700' }}">{{ $a->remaining }}</div></div>
-            </div>
-
-            @if ($a->payments->isNotEmpty())
-                <div>
-                    <div class="mb-1.5 text-[11px] font-extrabold text-slate-400">سجل المدفوعات</div>
-                    <div class="overflow-hidden rounded-xl ring-1 ring-slate-200/70 dark:ring-navy-700">
-                        <table class="w-full text-[12px]">
-                            <thead><tr class="bg-slate-50 text-slate-500 dark:bg-navy-800"><th class="px-3 py-2 text-start font-bold">المبلغ</th><th class="px-3 py-2 text-start font-bold">الطريقة</th><th class="px-3 py-2 text-start font-bold">استلمها</th><th class="px-3 py-2 text-start font-bold">التاريخ</th></tr></thead>
-                            <tbody class="divide-y divide-slate-100 dark:divide-navy-800">
-                                @foreach ($a->payments->sortByDesc('id') as $p)
-                                    <tr>
-                                        <td class="px-3 py-2 font-extrabold">{{ $p->amount }} {{ $currency }}</td>
-                                        <td class="px-3 py-2">{{ $p->method ?? '—' }}</td>
-                                        <td class="px-3 py-2 text-slate-500">{{ $p->receiver?->name ?? '—' }}</td>
-                                        <td class="px-3 py-2 text-slate-500">{{ $p->created_at?->format('Y/m/d H:i') ?? '—' }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            @endif
+            <p class="flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-[12px] font-bold text-slate-600 ring-1 ring-slate-200/60 dark:bg-navy-800 dark:text-slate-300 dark:ring-navy-700"><x-icon name="wallet" class="h-4 w-4 shrink-0" /> الدفع كاش في العيادة عند الزيارة</p>
 
             @if ($a->notes)
                 <div class="{{ $cell }}"><div class="text-[10px] font-bold text-slate-400">ملاحظات المريض</div><div class="mt-1 whitespace-pre-line text-[13px] leading-6">{{ $a->notes }}</div></div>
@@ -90,7 +66,7 @@
         @php
             // زرار الروشتة في نافذة التفاصيل — للدكتور صاحب الحجز (مؤكد/تم الكشف) وللمالك عرض-فقط بالإعداد
             $meModal = auth('staff')->user();
-            $rxAllowedModal = \App\Support\Prescriptions::canRead() && (($meModal->isDoctor() && $a->doctor->user_id === $meModal->id && in_array($a->status, ['confirmed', 'completed'], true))
+            $rxAllowedModal = \App\Support\Prescriptions::canRead() && (($meModal->isDoctor() && $a->doctor->user_id === $meModal->id && $a->status === 'completed')
                 || ($meModal->isOwner() && \App\Models\Setting::get('owner_can_view_prescriptions', '0') === '1'));
         @endphp
         <div class="mt-4 flex gap-2 border-t border-slate-100 pt-3 dark:border-navy-700">

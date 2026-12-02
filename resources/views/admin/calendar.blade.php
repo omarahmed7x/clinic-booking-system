@@ -25,6 +25,7 @@
         return '<a href="'.e(route('admin.appointments.show', $a)).'" title="'.e($a->patient_name.' — '.$a->status_label).'" class="block truncate rounded-lg px-2 py-1 text-[11px] font-bold ring-1 '.e($chipStyle[$a->status] ?? $chipStyle['pending']).$dim.'">'
             .'<span class="font-mono" dir="ltr">'.e(substr($a->start_time, 0, 5)).'</span> '.e($a->patient_name).'</a>';
     };
+    $leaveChip = fn ($l) => '<div class="block truncate rounded-lg bg-violet-100 px-2 py-1 text-[11px] font-bold text-violet-800 ring-1 ring-violet-300 dark:bg-violet-500/15 dark:text-violet-200 dark:ring-violet-500/40" title="إجازة" data-leave>إجازة: '.e($l->doctor->name).'</div>';
 @endphp
 
 <div class="flex flex-wrap items-center justify-between gap-3">
@@ -60,6 +61,7 @@
     {{-- عرض اليوم: قائمة مرتبة بالساعة --}}
     @php $dayList = $byDate[$anchor->toDateString()] ?? collect(); @endphp
     <div class="card mt-5 !p-0 overflow-hidden">
+        @foreach (($leavesByDate[$anchor->toDateString()] ?? collect()) as $l)<div class="border-b border-violet-200 p-2">{!! $leaveChip($l) !!}</div>@endforeach
         @forelse ($dayList as $a)
             <a href="{{ route('admin.appointments.show', $a) }}" class="flex items-center gap-3 border-b border-slate-100 px-4 py-3 transition last:border-0 hover:bg-slate-50 dark:border-navy-800 dark:hover:bg-navy-800/60">
                 <span class="w-16 shrink-0 text-center font-mono text-sm font-black text-brand-700 dark:text-brand-300" dir="ltr">{{ \App\Models\Appointment::arTime($a->start_time) }}</span>
@@ -90,6 +92,7 @@
                     <a href="{{ $calUrl(['view' => 'day', 'date' => $d->toDateString()]) }}" class="text-xs font-bold {{ $isToday ? 'text-brand-700 dark:text-brand-300' : 'text-slate-400' }}">{{ $d->format('j/n') }}</a>
                 </div>
                 <div class="space-y-1.5">
+                    @foreach (($leavesByDate[$d->toDateString()] ?? collect()) as $l){!! $leaveChip($l) !!}@endforeach
                     @forelse ($list as $a)
                         {!! $chip($a) !!}
                     @empty
@@ -119,6 +122,7 @@
                 <div class="min-h-[4.5rem] rounded-xl p-1.5 ring-1 sm:min-h-[6rem] {{ $d->isToday() ? 'bg-brand-50 ring-brand-300 dark:bg-brand-500/10 dark:ring-brand-500/40' : ($inMonth ? 'bg-white ring-slate-200/80 dark:bg-navy-900 dark:ring-navy-700' : 'bg-slate-50 ring-slate-100 dark:bg-navy-950 dark:ring-navy-800') }}" data-cal-day="{{ $d->toDateString() }}">
                     <a href="{{ $calUrl(['view' => 'day', 'date' => $d->toDateString()]) }}" class="mb-1 block text-end text-[11px] font-black {{ $inMonth ? 'text-slate-700 dark:text-slate-200' : 'text-slate-300 dark:text-slate-600' }}">{{ $d->day }}</a>
                     <div class="space-y-1">
+                        @foreach (($leavesByDate[$d->toDateString()] ?? collect())->take(2) as $l){!! $leaveChip($l) !!}@endforeach
                         @foreach ($list->take(2) as $a)
                             {!! $chip($a) !!}
                         @endforeach

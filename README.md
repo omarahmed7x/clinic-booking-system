@@ -10,9 +10,9 @@
 
 **Features**
 - Public booking without an account, nearest-slot cards, doctor pages, order tracking by booking code (code only) and treatment tracking (code + phone).
-- Staff panel: Today screen, calendar, reception booking, waitlist, reminders (manual wa.me links), reports, CSV export, audit log, backups, 2FA.
+- Staff panel: bookings, calendar, reception booking, doctors/specialties/services/staff, reports, CSV export, settings (incl. doctor vacations), 2FA. Doctors never see patient phone numbers or contact details. (Today screen, waitlist, reminders page, backups page, system status and activity log pages were removed per the owner's instruction relayed by the assistant; online payment methods and paid/remaining tracking were removed too, payment is cash at the visit only; the backup command, scheduler and audit logging stay in the background.)
 - Optional prescriptions module with three control layers (env kill switch, clinic mode, per-doctor permission), reception delivery help and request flow. Private images are never cached.
-- Demo mode (`DEMO_MODE=true`): banner, fake data reset daily. English UI for the public site and booking flow (switch in the header). The admin panel is Arabic only.
+- Demo mode (`DEMO_MODE=true`): banner, fake data reset daily. The app is Arabic only (the English UI was removed on the owner's request); this English summary is repo documentation only.
 
 **Quick start (5 minutes)**
 ```bash
@@ -38,16 +38,16 @@ flowchart LR
 **Roles**
 | Role | Can do |
 |---|---|
-| Owner | Everything, backups, system status, audit log, prescription mode |
+| Owner | Everything in the panel, prescription mode (backups and audit logging run in the background) |
 | Admin | Doctors, services, staff, reports, settings |
-| Secretary | Today screen, bookings, waitlist, reception prescription desk (status only, never content) |
+| Secretary | Bookings, reception booking, reception prescription desk (status only, never content) |
 | Doctor | Own appointments, schedule, prescriptions (if permitted) |
 | Patient | Own bookings, history, cancel or reschedule |
 
 **Limitations (honest list)**
 - Tested on SQLite and MariaDB 11. MySQL 8 and a real Windows/Laragon install are not tested.
 - No payment gateway, no automatic WhatsApp sending, no multi-clinic (SaaS) support.
-- English UI is partial: public site and booking journey only. Admin is Arabic.
+- The UI is Arabic only.
 - Legal texts (consent, privacy) are drafts for a lawyer to review. The prescriptions module needs legal review before real patients.
 - Docker setup and the service worker were not exercised on every browser.
 
@@ -69,7 +69,7 @@ See `docs/deploy-checklist.md` for hosting steps and `CHANGELOG.md` for history.
 - **تتبع الحجز** من صفحة `/track` بكود الحجز (الحالة + الدكتور + الموعد بس) — محاولات محدودة ضد التخمين.
 - **تتبع العلاج** من صفحة `/track/medications` بكود الحجز + رقم الموبايل (الاتنين مع بعض — بيانات طبية).
 - موافقة إجبارية على سياسة الخصوصية (`/privacy`) قبل الحجز، وتأكيد موبايل الزائر بكود OTP لو العيادة فعّلته.
-- رفع إثبات تحويل (رقم مرجع و/أو صورة إيصال) لحجوزات إنستاباي/محفظة.
+- الدفع كاش في العيادة عند الزيارة فقط (من غير أي طرق دفع إلكترونية أو تتبّع مدفوع/متبقي).
 
 **للمريض المسجّل:**
 - حجز بحسابه، متابعة حجوزاته وإشعاراته وسجل كشوفاته **وروشتاته**، إلغاء أو تغيير الميعاد ضمن قواعد العيادة.
@@ -80,8 +80,8 @@ See `docs/deploy-checklist.md` for hosting steps and `CHANGELOG.md` for history.
 - تقويم يوم/أسبوع/شهر مع فلترة بالطبيب وتلوين بالحالة.
 - قائمة انتظار لكل دكتور: إضافة مريض، منع تكرار الرقم لنفس الدكتور، وتحويل العنصر لحجز فعلي مربوط به.
 - إدارة أطباء وتخصصات وخدمات وجداول عمل واستراحات وإجازات وأيام استثنائية.
-- مدفوعات كاش/إنستاباي/محفظة **يدوية التسجيل** (مفيش بوابة إلكترونية) مع المدفوع والمتبقي لكل حجز.
-- تقارير إيرادات وحالات وأداء أطباء ومرضى جدد/راجعين وتصدير CSV.
+- (اتشال) تتبّع المدفوعات: الدفع كاش عند الزيارة ومفيش مدفوع/متبقي في الواجهة (الجدول والأعمدة باقية في قاعدة البيانات بدون استخدام).
+- تقرير واحد: عدد الكشوفات المكتملة («تم الكشف») لكل دكتور في الشهر (بمنتقي شهر) وتصدير CSV، أعداد بس بدون مبالغ.
 - جرس إشعارات داخلي للموظفين عند أي حجز جديد.
 - إعدادات العيادة (الاسم، اللوجو، الواتساب، قواعد الإلغاء وتغيير الميعاد، قالب رسالة التذكير).
 - سجل نشاط كامل لكل عملية حساسة.
@@ -205,16 +205,13 @@ php artisan view:cache
 ```
 وتأكد من: `APP_ENV=production`، `APP_DEBUG=false`، صلاحيات كتابة على `storage/` و `bootstrap/cache/`، وتفعيل HTTPS.
 
-## 16. النسخ الاحتياطي والاستعادة
+## 16. النسخ الاحتياطي
 
-من `/admin/backups` (صاحب العيادة فقط):
-- **إنشاء نسخة**: ملف `json.gz` فيه كل جداول قاعدة البيانات، من غير `mysqldump` أو أي برنامج خارجي. القراءة بتتعمل على دفعات (chunk) والكتابة على الملف المضغوط مباشرة، فاستهلاك الذاكرة ثابت مهما كبرت القاعدة. البيانات المشفرة بتتخزن مشفرة وترجع سليمة.
-- **تضمين الملفات المرفوعة**: checkbox في صفحة النسخ (أو إعداد دائم للنسخة المجدولة) بيطلع ملف `zip` فيه قاعدة البيانات + الإيصالات والصور واللوجو — بـ ZipArchive المدمج في PHP، مفيش مكتبات خارجية. عند الاستعادة ارفع ملف قاعدة البيانات (`json.gz`) اللي جوه الـ zip.
-- **نسخة تلقائية يومية** 3:00 ص بالـ scheduler (قسم 12أ) مع **تنضيف تلقائي**: النسخ الأقدم من مدة الاحتفاظ (افتراضي 14 يوم، من الإعدادات) بتتمسح مع الاحتفاظ بآخر 3 نسخ مهما كان.
-- **تحميل/مسح** النسخ من نفس الصفحة.
-- **استعادة**: رفع ملف نسخة + تأكيد مكتوب، والنظام بياخد **نسخة أمان تلقائية** من الوضع الحالي قبل الاستبدال، والاستعادة كلها في معاملة واحدة.
-- **نقل النسخة بره السيرفر (مهم):** النسخ جوه `storage/app/backups` على نفس السيرفر — لو السيرفر ضاع، ضاعت. نزّل النسخة من صفحة النسخ بشكل دوري على جهازك، أو انسخ الفولدر على درايف تاني/تخزين سحابي (مجلد مشترك، rsync، أو رفع يدوي).
-- كل عمليات النسخ والتحميل والاستعادة والمسح متسجلة في سجل النشاط.
+صفحة النسخ الاحتياطي (`/admin/backups`) اتشالت بطلب صاحب العيادة. اللي فضل شغّال في الخلفية:
+- **نسخة تلقائية يومية** 3:00 ص بالـ scheduler (`clinic:backup --prune`) مع تنضيف النسخ الأقدم من مدة الاحتفاظ (إعداد `backup_retention_days`).
+- **نسخة يدوية من سطر الأوامر**: `php artisan clinic:backup` (و`--verify` للتأكد إن النسخة بتتفتح)، والنسخ في `storage/app/backups`.
+- قرص خارجي اختياري (`BACKUP_REMOTE_DISK`، أي S3 متوافق).
+- **مهم:** النسخ على نفس السيرفر، فانقلها بره السيرفر بشكل دوري. ومفيش شاشة استعادة دلوقتي: الاستعادة بتتم بمساعدة مطوّر (كلاس `App\Support\DatabaseBackup` لسه موجود).
 
 ## 17. تشغيل الاختبارات
 
@@ -239,7 +236,7 @@ DB_CONNECTION=mysql DB_DATABASE=clinic_test php artisan test
 - **ملاحظة قانونية:** بيانات الروشتة بيانات صحية حساسة حسب قانون حماية البيانات الشخصية المصري رقم 151 لسنة 2020. قبل الاستخدام الفعلي راجع مستشار قانوني على إجراءات العيادة ونص سياسة الخصوصية.
 - صيدلية، معامل، عمليات، تنويم، تأمين طبي، أقسام داخلية.
 - اشتراكات SaaS أو تعدد عيادات مستقلة.
-- **بوابة دفع إلكترونية**: الدفع كاش في العيادة، وتسجيل إنستاباي/المحفظة يدوي من الموظف بعد مراجعة إثبات التحويل.
+- **بوابة دفع إلكترونية**: لا يوجد، الدفع كاش في العيادة عند الزيارة فقط.
 - **إرسال واتساب تلقائي**: أزرار الواتساب بتفتح رسالة جاهزة والإرسال بيد الموظف. إشعارات المريض صاحب الحساب داخلية في حسابه، وحجز الزائر مالوش إشعار تلقائي.
 - إرسال الرسائل الحقيقي (SMS/واتساب تلقائي): مزوّد الرسائل الحالي تسجيل في اللوج بس (شوف قسم 12ب).
 

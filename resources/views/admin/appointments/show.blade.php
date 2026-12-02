@@ -1,15 +1,14 @@
 @extends('layouts.admin')
-@section('title', 'حجز '.$a->code)
+@section('title', auth('staff')->user()->isDoctor() ? 'تفاصيل الحجز' : 'حجز '.$a->code)
 
 @section('content')
 @php
     $me = auth('staff')->user();
-    $canPay = ! $me->isDoctor() && ! in_array($a->status, ['cancelled', 'rejected'], true);
     $canReschedule = in_array($a->status, ['pending', 'confirmed'], true) && $a->isUpcoming();
     // الروشتة: للدكتور صاحب الحجز (كتابة) وللمالك (عرض لو الإعداد متفعل) — السكرتير والمدير ممنوع
     $rx = \App\Models\Prescription::latestFor($a->id);
-    $canRxWrite = \App\Support\Prescriptions::canWrite($me) && $me->isDoctor() && $a->doctor->user_id === $me->id && in_array($a->status, ['confirmed', 'completed'], true);
-    $canRxView = \App\Support\Prescriptions::canRead() && ($me->isDoctor() && $a->doctor->user_id === $me->id || $me->isOwner() && \App\Models\Setting::get('owner_can_view_prescriptions', '0') === '1');
+    $canRxWrite = \App\Support\Prescriptions::canWrite($me) && $me->isDoctor() && $a->doctor->user_id === $me->id && $a->status === 'completed';
+    $canRxView = \App\Support\Prescriptions::canRead() && ($me->isDoctor() && $a->doctor->user_id === $me->id && $a->status === 'completed' || $me->isOwner() && \App\Models\Setting::get('owner_can_view_prescriptions', '0') === '1');
     $actorLabels = ['patient' => 'المريض', 'staff' => 'الموظفين', 'owner' => 'الإدارة', 'system' => 'النظام'];
 @endphp
 
@@ -20,15 +19,17 @@
         {{-- بيانات الحجز --}}
         <div class="card">
             <div class="flex flex-wrap items-start justify-between gap-3">
+                @unless ($me->isDoctor())
                 <div>
                     <div class="text-xs text-slate-400">كود الحجز</div>
                     <div class="font-mono text-xl font-black" dir="ltr">{{ $a->code }}</div>
                 </div>
+                @endunless
                 <span data-status-cell>@include('partials.status-badge', ['status' => $a->status, 'label' => $a->status_label])</span>
             </div>
             <dl class="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
                 <div><dt class="text-xs text-slate-400">المريض</dt><dd class="font-bold">{{ $a->patient_name }}</dd></div>
-                <div><dt class="text-xs text-slate-400">الموبايل</dt><dd><a dir="ltr" class="font-semibold text-brand-700" href="{{ \App\Support\WhatsApp::telUrl($a->patient_phone) }}">{{ $a->patient_phone }}</a></dd></div>
+                @unless (auth('staff')->user()->isDoctor())<div><dt class="text-xs text-slate-400">الموبايل</dt><dd><a dir="ltr" class="font-semibold text-brand-700" href="{{ \App\Support\WhatsApp::telUrl($a->patient_phone) }}">{{ $a->patient_phone }}</a></dd></div>@endunless
                 <div><dt class="text-xs text-slate-400">النوع</dt><dd class="font-semibold">{{ $a->user_id ? 'حجز بحساب' : 'حجز بدون حساب' }}</dd></div>
                 <div><dt class="text-xs text-slate-400">الدكتور</dt><dd class="font-bold">{{ $a->doctor->name }}</dd></div>
                 <div><dt class="text-xs text-slate-400">الخدمة</dt><dd class="font-semibold">{{ $a->service?->name ?? 'كشف عادي' }}</dd></div>
@@ -76,49 +77,10 @@
         </div>
     </div>
 
-    {{-- المدفوعات --}}
+    {{-- الدفع: كاش في العيادة عند الزيارة بس (من غير أي تتبّع) --}}
     <div class="card h-fit">
         <h2 class="mb-3 flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="wallet" class="h-5 w-5 text-emerald-600" /> الدفع</h2>
-        <p class="mb-3 rounded-xl bg-slate-50 p-2.5 text-xs leading-6 text-slate-600">طريقة الدفع المختارة: <b>{{ $a->payment_method_label }}</b>
-            @if ($a->payment_reference)<br>رقم المرجع: <b dir="ltr">{{ $a->payment_reference }}</b>@endif
-            @if ($a->payment_receipt_path)<br><a href="{{ route('admin.appointments.receipt', $a) }}" target="_blank" class="font-bold text-brand-700 underline">عرض إيصال التحويل</a>@endif
-        </p>
-        <dl class="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center text-sm">
-            <div><dt class="text-xs text-slate-400">المطلوب</dt><dd class="font-black text-slate-900">{{ $a->amount_due }}</dd></div>
-            <div><dt class="text-xs text-slate-400">المدفوع</dt><dd class="font-black text-emerald-700">{{ $a->paid }}</dd></div>
-            <div><dt class="text-xs text-slate-400">المتبقي</dt><dd class="font-black {{ $a->remaining > 0 ? 'text-rose-600' : 'text-emerald-700' }}">{{ $a->remaining }}</dd></div>
-        </dl>
-        <p class="mt-1 text-center text-xs text-slate-400">{{ \App\Models\Setting::get('currency', 'جنيه') }}</p>
-
-        <ul class="mt-3 space-y-2">
-            @forelse ($a->payments as $p)
-                <li class="flex items-center justify-between rounded-xl border border-slate-100 px-3 py-2 text-sm">
-                    <span class="font-bold">{{ $p->amount }}</span>
-                    <span class="text-xs text-slate-500">{{ $p->receiver?->name ?? '—' }}</span>
-                    <span class="font-mono text-xs text-slate-400" dir="ltr">{{ $p->created_at->format('m-d H:i') }}</span>
-                </li>
-            @empty
-                <li class="text-sm text-slate-400">مفيش دفعات مسجلة.</li>
-            @endforelse
-        </ul>
-
-        @if ($canPay && $a->remaining > 0)
-            <form method="POST" action="{{ route('admin.appointments.payments.store', $a) }}" class="mt-3 space-y-2">
-                @csrf
-                <div class="flex gap-2">
-                    <input type="number" name="amount" min="1" max="{{ $a->remaining }}" value="{{ $a->remaining }}" class="input" required>
-                    <select name="method" class="input !w-auto">
-                        <option value="cash">كاش</option>
-                        <option value="instapay" @selected($a->payment_method === 'instapay')>إنستاباي</option>
-                        <option value="wallet" @selected($a->payment_method === 'wallet')>محفظة</option>
-                    </select>
-                </div>
-                <button class="btn btn-primary btn-sm w-full"><x-icon name="check" class="h-4 w-4" /> تسجيل التحصيل</button>
-            </form>
-            @error('amount')<p class="err">{{ $message }}</p>@enderror
-        @elseif ($me->isDoctor())
-            <p class="mt-3 text-xs text-slate-400">تسجيل الدفع متاح للاستقبال والإدارة بس.</p>
-        @endif
+        <p class="rounded-xl bg-slate-50 p-3 text-sm font-bold leading-6 text-slate-600">الدفع كاش في العيادة عند الزيارة.</p>
     </div>
 </div>
 @include('admin._shared-modals')

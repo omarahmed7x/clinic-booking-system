@@ -22,9 +22,9 @@
                 <div class="card card-hover flex flex-col" data-doctor-card data-q="{{ $doctor->name }} {{ $doctor->specialty }}">
                     <div class="flex items-center gap-4">
                         @if ($doctor->photo_url)
-                            <img src="{{ $doctor->photo_url }}" alt="" loading="lazy" class="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-lg ring-1 ring-slate-200">
+                            <img src="{{ $doctor->photo_url }}" alt="" loading="lazy" class="h-14 w-14 shrink-0 rounded-full object-cover shadow-lg">
                         @else
-                            <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-xl font-black text-white shadow-lg" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</span>
+                            <span class="grid h-14 w-14 shrink-0 place-items-center rounded-full text-xl font-black text-white shadow-lg" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</span>
                         @endif
                         <div>
                             <h3 class="font-extrabold text-slate-900"><a href="{{ route('doctors.show', $doctor) }}" class="hover:text-brand-700">{{ $doctor->name }}</a></h3>

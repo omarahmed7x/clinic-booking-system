@@ -38,7 +38,7 @@ class RescheduleController extends Controller
         $this->notify($appointment);
 
         if ($request->expectsJson()) {
-            $a = $appointment->fresh(['doctor', 'service', 'payments']);
+            $a = $appointment->fresh(['doctor', 'service']);
 
             return response()->json([
                 'ok' => true,

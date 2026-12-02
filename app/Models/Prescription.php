@@ -9,6 +9,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** روشتة مريض مربوطة بحجز. التعديل بعد النشر بينشئ نسخة جديدة (version) وبيحافظ على القديم. */
 class Prescription extends Model
 {
+    protected static function booted(): void
+    {
+        static::addGlobalScope('notArchived', fn ($q) => $q->whereNull('prescriptions.archived_at'));
+    }
+
     protected $fillable = ['appointment_id', 'doctor_id', 'diagnosis', 'instructions', 'follow_up_date', 'status', 'version', 'published_at', 'attachment_path', 'attachment_mime', 'attachment_name'];
 
     protected $casts = [

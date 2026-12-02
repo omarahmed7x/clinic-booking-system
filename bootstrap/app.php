@@ -6,7 +6,6 @@ use App\Http\Middleware\EnsurePrescriptions;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureStaff;
 use App\Http\Middleware\SecurityHeaders;
-use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -27,7 +26,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'prescriptions' => EnsurePrescriptions::class,
         ]);
         $middleware->appendToGroup('web', SecurityHeaders::class);
-        $middleware->appendToGroup('web', SetLocale::class);
         // لو غير مسجّل دخول: الإدارة لصفحة دخولها والمرضى لصفحة دخولهم
         $middleware->redirectGuestsTo(fn (Request $r) => $r->is('admin*') ? route('admin.login') : route('login'));
         $middleware->redirectUsersTo(fn (Request $r) => $r->is('admin*') ? route('admin.dashboard') : route('account.index'));

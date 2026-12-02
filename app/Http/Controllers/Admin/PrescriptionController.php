@@ -7,10 +7,14 @@ use App\Models\Appointment;
 use App\Models\Prescription;
 use App\Models\PrescriptionRequest;
 use App\Models\Setting;
+use App\Models\User;
+use App\Notifications\PrescriptionUpdatedForReception;
 use App\Support\Audit;
 use App\Support\PrescriptionAttachment;
 use App\Support\Prescriptions;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * الروشتة: الدكتور بس اللي يكتب ويعدّل وينشر، وعلى حجوزاته هو بس.
@@ -27,8 +31,8 @@ class PrescriptionController extends Controller
         if ($user->isDoctor()) {
             // دكتور الحجز نفسه بس — حجز دكتور تاني 404
             abort_unless($appointment->doctor->user_id === $user->id, 404);
-            // الكتابة مسموحة بس لما الحجز مؤكد أو تم الكشف
-            abort_unless(in_array($appointment->status, [Appointment::CONFIRMED, Appointment::COMPLETED], true), 403);
+            // الروشتة للدكتور بعد «تم الكشف» بس (مش قبل: لا معلق ولا مؤكد)
+            abort_unless($appointment->status === Appointment::COMPLETED, 403);
 
             return [$appointment, Prescriptions::canWrite($user)];
         }
@@ -85,6 +89,7 @@ class PrescriptionController extends Controller
         if ($data['action'] === 'publish' && ! $hasItems && ! ($current?->hasAttachment() ?? false)) {
             return back()->withInput()->withErrors(['items' => 'ضيف دواء واحد على الأقل أو ارفع صورة الروشتة قبل النشر.']);
         }
+        $wasPublished = $current?->isPublished() ?? false; // تعديل روشتة منشورة؟
         $p = $current ? $current->editableDraft() : new Prescription(['version' => 1]);
         $p->fill([
             'appointment_id' => $appointment->id,
@@ -113,10 +118,21 @@ class PrescriptionController extends Controller
                 ->update(['status' => 'fulfilled', 'resolved_by' => $request->user()->id, 'resolved_at' => now()]);
         }
 
+        // الدكتور عدّل روشتة منشورة: إشعار للاستقبال (من غير محتوى طبي) عشان يبلّغ المريض
+        if ($data['action'] === 'publish' && $wasPublished) {
+            try {
+                Notification::send(User::where('role', User::SECRETARY)->where('is_active', true)->get(), new PrescriptionUpdatedForReception($appointment));
+                Audit::log('prescription.updated_notice', $appointment, null, $appointment->code.' v'.$p->version);
+            } catch (\Throwable $e) {
+                Log::warning('Rx-updated notification failed: '.$e->getMessage());
+            }
+        }
+
         Audit::log($data['action'] === 'publish' ? 'prescription.published' : 'prescription.saved', $appointment, null, $appointment->code.' v'.$p->version);
 
         return redirect()->route('admin.appointments.prescription', $appointment)
-            ->with('ok', $data['action'] === 'publish' ? 'اتنشرت الروشتة — المريض يقدر يشوفها دلوقتي.' : 'اتحفظت المسودة.');
+            ->with('ok', $data['action'] === 'publish' ? 'اتنشرت الروشتة — المريض يقدر يشوفها دلوقتي.' : 'اتحفظت المسودة.')
+            ->with('rx_published', $data['action'] === 'publish');
     }
 
     /** نسخة الروشتة اللي هيتعلّق عليها المرفق: آخر مسودة أو نسخة جديدة فوق المنشور */

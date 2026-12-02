@@ -10,9 +10,9 @@
         <div class="card">
             <div class="flex items-center gap-3">
                 @if ($d->photo_url)
-                    <img src="{{ $d->photo_url }}" alt="" loading="lazy" class="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-slate-200">
+                    <img src="{{ $d->photo_url }}" alt="" loading="lazy" class="h-12 w-12 shrink-0 rounded-full object-cover">
                 @else
-                    <div class="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-lg font-extrabold text-white" style="background: {{ $d->color }}">{{ $d->initial }}</div>
+                    <div class="grid h-12 w-12 shrink-0 place-items-center rounded-full text-lg font-extrabold text-white" style="background: {{ $d->color }}">{{ $d->initial }}</div>
                 @endif
                 <div class="min-w-0 flex-1">
                     <div class="truncate font-extrabold">{{ $d->name }}</div>

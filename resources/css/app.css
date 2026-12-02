@@ -241,6 +241,16 @@ html.dark .to-cyan-50 { --tw-gradient-to: rgb(21 94 117 / .18) var(--tw-gradient
 [data-menu] { position: relative; }
 .menu-panel { position: absolute; inset-inline-end: 0; top: calc(100% + .35rem); z-index: 40; min-width: 12.5rem; padding: .35rem; border-radius: 1rem; background: #fff; box-shadow: 0 12px 32px -8px rgb(15 23 42 / .25); border: 1px solid rgb(226 232 240); }
 .menu-panel.hidden { display: none; }
+.menu-panel.up { top: auto; bottom: calc(100% + .35rem); }
+/* تلميحات: hover + focus + تاتش (رقم المريض على أيقونة الاتصال مثلًا) */
+[data-tip] { position: relative; }
+[data-tip]:hover::after, [data-tip]:focus-visible::after, [data-tip][data-tip-open]::after {
+    content: attr(data-tip); position: absolute; bottom: calc(100% + .4rem); left: 50%; transform: translateX(-50%);
+    z-index: 60; white-space: nowrap; direction: ltr; pointer-events: none;
+    background: #0f172a; color: #fff; font-size: .75rem; font-weight: 800; letter-spacing: .01em;
+    padding: .3rem .55rem; border-radius: .5rem; box-shadow: 0 8px 20px -8px rgb(15 23 42 / .5);
+}
+html.dark [data-tip]:hover::after, html.dark [data-tip]:focus-visible::after, html.dark [data-tip][data-tip-open]::after { background: #e2e8f0; color: #0f172a; }
 .menu-item { display: flex; width: 100%; align-items: center; gap: .6rem; padding: .6rem .75rem; border-radius: .7rem; font-size: .8rem; font-weight: 700; text-align: start; cursor: pointer; background: transparent; transition: background .15s; }
 .menu-item:hover { background: rgb(241 245 249); }
 html.dark .menu-panel { background: #121b2e; border-color: #24304a; }
@@ -306,7 +316,7 @@ html.dark .table-base thead th { background: rgb(20 35 74 / .5); color: #8fa3c4;
 
 
 /* كرت تسجيل الدخول زجاجي */
-.login-glass { backdrop-filter: blur(14px); background: rgb(255 255 255 / .97); }
+.login-glass { background: rgb(255 255 255 / .97); } /* من غير blur: أخف على الموبايلات الضعيفة */
 
 /* زرار اختيار الملف بشكل موحد وعربي */
 input[type='file'] { @apply w-full max-w-full text-sm text-slate-500; }
@@ -340,3 +350,40 @@ html:not(.dark) .badge.text-rose-600, html:not(.dark) .badge.text-rose-700 { col
     .card { box-shadow: none !important; border: 1px solid #cbd5e1; break-inside: avoid; }
     body { background: #fff !important; }
 }
+
+/* أقسام طويلة تحت الـ fold: متترسمش لحد ما تقرب */
+footer#contact { content-visibility: auto; contain-intrinsic-size: auto 420px; }
+
+/* ===== workstream 4: تحسينات الواجهة العامة ===== */
+/* الهيدر ثابت والـ scroll الأفقي للجداول ما يكسرش الصفحة */
+html { scroll-padding-top: 5rem; }
+body { overflow-x: clip; }
+.admin-body header { position: sticky; top: 0; z-index: 30; }
+.table-base thead th { position: sticky; top: 0; z-index: 1; }
+.overflow-x-auto { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+/* ألوان الحالات موحّدة: نص أغمق على الفاتح، فاتح على الداكن */
+.badge { white-space: nowrap; line-height: 1.1; }
+/* الجداول على الموبايل: خط أصغر وبادينج أقل بدل قص المحتوى */
+@media (max-width: 640px) {
+    .table-base thead th, .table-base tbody td { padding: .55rem .6rem; font-size: .78rem; }
+    .modal-card { max-height: 92vh; }
+    main .card { padding: 1rem; }
+}
+/* الصفحات العامة في الدارك: الفوتر والقوائم المنسدلة وروابط الهيدر */
+html.dark header nav a:hover, html.dark #navMenu a:hover { background: rgb(255 255 255 / .06); color: #fff; }
+html.dark #navMenu { background: #0d1734; border-color: #1c3160; }
+html.dark .hover\:bg-slate-100:hover { background: rgb(255 255 255 / .06); }
+html.dark .bg-white\/95, html.dark .bg-white\/70 { background-color: rgb(13 23 52 / .92); }
+html.dark .text-slate-500 { color: #94a3b8; }
+html.dark .pill-tab { color: #cbd5e1; }
+html.dark .login-glass { background: rgb(13 23 52 / .97); }
+html.dark .text-brand-900 { color: #dbe7ff; }
+html.dark .text-brand-800 { color: #bfd4ff; }
+html.dark .text-brand-600 { color: #7aa5ff; }
+
+/* ===== مودال: سكرول واحد جوّه المودال بس، الصفحة متقفلة، العنوان ثابت ===== */
+html.modal-open { overflow: hidden; padding-inline-end: var(--sbw, 0px); }
+.modal-backdrop { overflow: hidden; }
+.modal-card { max-height: calc(100dvh - 2rem); overflow-y: auto; margin: auto; }
+.modal-bar { position: sticky; top: 0; z-index: 3; margin: -1.25rem -1.25rem .75rem; padding: .75rem 1.25rem; background: #fff; border-bottom: 1px solid rgb(226 232 240 / .8); }
+html.dark .modal-bar { background: var(--color-navy-900); border-color: var(--color-navy-700); }

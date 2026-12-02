@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>إيصال حجز {{ $a->code }}</title>
+<title>تذكرة حجز {{ $a->code }}</title>
 <style>
     * { box-sizing: border-box; }
     body { font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; background: #f1f5f9; color: #0f172a; display: grid; place-items: center; min-height: 100vh; }
@@ -24,7 +24,7 @@
 <div>
     <div class="slip">
         <div class="clinic">{{ $clinic }}</div>
-        <div class="sub">إيصال ميعاد</div>
+        <div class="sub">تذكرة ميعاد</div>
         <div class="code">{{ $a->code }}</div>
         <dl>
             <div class="row"><dt>المريض</dt><dd>{{ $a->patient_name }}</dd></div>

@@ -5,12 +5,16 @@
     $upcoming = in_array($a->status, ['pending', 'confirmed'], true) && $a->isUpcoming();
 
     // زرار روشتة واضح في القائمة — للدكتور صاحب الحجز (مؤكد/تم الكشف) وللمالك عرض-فقط بالإعداد
-    $rxAllowed = \App\Support\Prescriptions::canRead() && (($me->isDoctor() && $a->doctor->user_id === $me->id && in_array($a->status, ['confirmed', 'completed'], true))
+    $rxAllowed = \App\Support\Prescriptions::canRead() && (($me->isDoctor() && $a->doctor->user_id === $me->id && $a->status === 'completed')
         || ($isOwner && \App\Models\Setting::get('owner_can_view_prescriptions', '0') === '1'));
 
     // Rx-2: الاستقبال بيشوف حالة الروشتة بس (مفيش محتوى) + إرسال تعليمات الاستلام / طلب من الدكتور
     $rxDesk = \App\Support\Prescriptions::canRead() && ! $me->isDoctor() && in_array($a->status, ['confirmed', 'completed'], true);
     $rxPending = $rxDesk && in_array($a->id, \App\Models\PrescriptionRequest::pendingAppointmentIds(), true);
+
+    // مسار 4: بعد «تم الكشف» الدكتور صاحب الحجز يلاقي زرار كتابة/رفع الروشتة وتعديلها قدامه مباشرة (الكتابة للدكتور بس، ومقفولة لو الوحدة مش on أو الدكتور مسحوب منه التصريح)
+    $rxQuick = $me->isDoctor() && $a->doctor->user_id === $me->id && $a->status === 'completed' && \App\Support\Prescriptions::canWrite($me);
+    $rxExists = $rxQuick && \App\Models\Prescription::latestFor($a->id) !== null;
 
     // الزرار الأساسي حسب الحالة
     $primary = null;
@@ -33,16 +37,17 @@
     } elseif ($a->canTransitionTo('cancelled')) {
         $menu[] = ['m-cancel-'.$a->id, 'إلغاء الحجز', 'x', 'text-rose-600'];
     }
-    $contactable = in_array($a->status, ['pending', 'confirmed', 'completed', 'no_show'], true);
+    // الدكتور ممنوع يشوف أو يتواصل مع المريض برا العيادة (قرار المالك): مفيش تواصل ولا واتساب ولا اتصال للدكتور
+    $contactable = ! $me->isDoctor() && in_array($a->status, ['pending', 'confirmed', 'completed', 'no_show'], true);
 @endphp
 @php
     $inPage = $inPage ?? false;
     $act = function (string $act, string $to, string $title, string $label, string $variant) use ($a) {
         $hint = match (true) {
-            $act === 'complete' => 'بيتحسب في إيراد التقارير بعد تسجيل الدفع.',
+            $act === 'complete' => 'بيتسجل إنه اتكشف عليه.',
             $act === 'no-show' => 'الميعاد مش بيفضى تلقائيًا في نفس اليوم.',
             (bool) $a->user_id => 'المريض هيستلم إشعار في حسابه'.($act === 'confirm' ? ' بالتأكيد.' : ($act === 'reject' ? ' بالرفض، والميعاد بيفضى.' : ' بالإلغاء، والميعاد بيفضى.')),
-            default => 'المريض حجز كزائر من غير حساب، فمش هيوصله إشعار تلقائي. بعد الإجراء ابعتله رسالة جاهزة على واتساب من زرار «تواصل».',
+            default => 'المريض حجز كزائر من غير حساب، فمش هيوصله إشعار تلقائي. بعد الإجراء ابعتله رسالة جاهزة على واتساب من أيقونة الواتساب.',
         };
 
         return 'data-act data-act-url="'.e(route('admin.appointments.transition', [$a, $act])).'" data-act-title="'.e($title).'؟" data-act-label="'.e($label).'" data-act-variant="'.$variant.'" data-act-hint="'.e($hint).'" data-act-summary="'.e($a->patient_name.' · '.$a->date_label.' '.$a->time_label).'"';
@@ -55,25 +60,34 @@
                 ? ['confirm', 'تأكيد الحجز', 'تأكيد', 'check']
                 : ['complete', 'تسجيل إنه تم الكشف', 'تم الكشف', 'clipboard-check'];
         @endphp
-        <button type="button" class="btn btn-primary btn-sm" {!! $act($pAct, '', $pTitle, $pLabel, 'primary') !!}>
-            <x-icon name="{{ $pIcon }}" class="h-4 w-4" /> {{ $pLabel }}
-        </button>
+        @if ($pAct === 'complete' && $me->isDoctor() && now()->lt($a->completableAt()))
+            {{-- الدكتور: «تم الكشف» مقفول لحد 10 دقايق بعد ميعاد الكشف (السيرفر بيرفض كمان) --}}
+            <button type="button" class="btn btn-secondary btn-sm" disabled aria-disabled="true" title="متاح الساعة {{ $a->completableAt()->format('H:i') }}" data-complete-locked>
+                <x-icon name="clock" class="h-4 w-4" /> تم الكشف · من {{ $a->completableAt()->format('H:i') }}
+            </button>
+        @else
+            <button type="button" class="btn btn-primary btn-sm" {!! $act($pAct, '', $pTitle, $pLabel, 'primary') !!}>
+                <x-icon name="{{ $pIcon }}" class="h-4 w-4" /> {{ $pLabel }}
+            </button>
+        @endif
+    @endif
+    @if ($rxQuick)
+        @if ($rxExists)
+            <a href="{{ route('admin.appointments.prescription', $a) }}" class="btn btn-primary btn-sm" data-rx-edit><x-icon name="pencil" class="h-4 w-4" /> تعديل الروشتة</a>
+        @else
+            <a href="{{ route('admin.appointments.prescription', $a) }}" class="btn btn-primary btn-sm" data-rx-quick><x-icon name="pill" class="h-4 w-4" /> كتابة / رفع روشتة</a>
+        @endif
+    @endif
+    @if ($rxExists && $a->status === 'completed' && ! $a->closed_by_doctor_at)
+        <form method="POST" action="{{ route('admin.appointments.close-case', $a) }}" data-confirm="تقفل الحالة وتخرج من قائمتك؟ لسه هتفضل ظاهرة للاستقبال والإدارة." data-confirm-title="إغلاق الحالة">
+            @csrf @method('PATCH')
+            <button class="btn btn-secondary btn-sm" data-close-case><x-icon name="check-circle" class="h-4 w-4" /> إغلاق الحالة</button>
+        </form>
     @endif
     @if ($contactable)
-        <div class="relative" data-menu>
-            <button type="button" class="btn btn-secondary btn-sm" aria-haspopup="menu" aria-expanded="false" data-menu-toggle>
-                <x-icon name="whatsapp" class="h-4 w-4" /> تواصل
-            </button>
-            <div class="menu-panel hidden" role="menu">
-                @if ($a->status === 'confirmed')
-                    <a role="menuitem" class="menu-item" target="_blank" rel="noopener noreferrer" href="{{ \App\Support\WhatsApp::chatUrl($a, \App\Support\WhatsApp::confirmMessage($a)) }}"><x-icon name="check-circle" class="h-4 w-4" /> واتساب: رسالة تأكيد</a>
-                    <a role="menuitem" class="menu-item" target="_blank" rel="noopener noreferrer" href="{{ \App\Support\WhatsApp::chatUrl($a, \App\Support\WhatsApp::reminderMessage($a)) }}"><x-icon name="bell" class="h-4 w-4" /> واتساب: تذكير واتساب بالميعاد</a>
-                @endif
-                <a role="menuitem" class="menu-item" target="_blank" rel="noopener noreferrer" href="{{ \App\Support\WhatsApp::chatUrl($a) }}"><x-icon name="whatsapp" class="h-4 w-4" /> واتساب: رسالة عامة</a>
-                <a role="menuitem" class="menu-item" href="{{ \App\Support\WhatsApp::telUrl($a->patient_phone) }}"><x-icon name="phone" class="h-4 w-4" /> اتصال</a>
-                <p class="px-3 pb-1 pt-1.5 text-[11px] leading-5 text-slate-400">واتساب بيتفتح برسالة جاهزة والإرسال بيدك، مش تلقائي.</p>
-            </div>
-        </div>
+        {{-- تواصل: أيقونتين بس (واتساب برسالة جاهزة + اتصال) بدل قائمة منسدلة --}}
+        <a href="{{ \App\Support\WhatsApp::chatUrl($a) }}" target="_blank" rel="noopener noreferrer" class="icon-btn !h-9 !w-9 text-emerald-600" data-tip="واتساب: رسالة جاهزة" aria-label="واتساب برسالة جاهزة"><x-icon name="whatsapp" class="h-5 w-5" /></a>
+        <a href="{{ \App\Support\WhatsApp::telUrl($a->patient_phone) }}" class="icon-btn !h-9 !w-9 text-brand-600" data-tip="{{ $a->patient_phone }}" data-tip-show title="{{ $a->patient_phone }}" aria-label="اتصال بالمريض: {{ $a->patient_phone }}"><x-icon name="phone" class="h-5 w-5" /></a>
     @endif
     <div class="relative" data-menu>
         <button type="button" class="btn btn-secondary btn-sm" aria-haspopup="menu" aria-expanded="false" data-menu-toggle>

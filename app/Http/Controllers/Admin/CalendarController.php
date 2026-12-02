@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Doctor;
+use App\Models\DoctorLeave;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -35,7 +36,14 @@ class CalendarController extends Controller
             $query->where('doctor_id', $request->integer('doctor'));
         }
 
+        $leaves = DoctorLeave::with('doctor:id,name,user_id')
+            ->whereDate('date', '>=', $from->toDateString())->whereDate('date', '<=', $to->toDateString())
+            ->when($request->filled('doctor'), fn ($q) => $q->where('doctor_id', $request->integer('doctor')))
+            ->when($request->user()->isDoctor(), fn ($q) => $q->whereHas('doctor', fn ($w) => $w->where('user_id', $request->user()->id)))
+            ->get()->groupBy(fn ($l) => $l->date->toDateString());
+
         return view('admin.calendar', [
+            'leavesByDate' => $leaves,
             'view' => $view,
             'anchor' => $anchor,
             'from' => $from,

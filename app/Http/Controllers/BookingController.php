@@ -13,7 +13,6 @@ use App\Models\User;
 use App\Models\WorkingHour;
 use App\Notifications\NewAppointmentForStaff;
 use App\Services\Messaging\StaffAlerts;
-use App\Services\Payments\PaymentMethods;
 use App\Services\SlotService;
 use App\Support\Audit;
 use App\Support\Otp;
@@ -25,7 +24,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 
@@ -166,7 +164,6 @@ class BookingController extends Controller
                     'notes' => $data['notes'] ?? null,
                     'amount_due' => (int) $doctor->fee,
                     'payment_method' => 'cash',
-                    'payment_reference' => null,
                     'date' => $data['date'],
                     'start_time' => $start->format('H:i:s'),
                     'end_time' => $start->copy()->addMinutes($doctor->slot_minutes)->format('H:i:s'),
@@ -198,9 +195,6 @@ class BookingController extends Controller
         // إشعار داخلي للموظفين بالحجز الجديد (قاعدة بيانات بس). فشله ما يوقفش الحجز.
         try {
             $recipients = User::whereIn('role', [User::OWNER, User::ADMIN, User::SECRETARY])->get();
-            if ($appointment->doctor?->user_id) {
-                $recipients->push(User::find($appointment->doctor->user_id));
-            }
             Notification::send($recipients->filter()->unique('id'), new NewAppointmentForStaff($appointment->load('doctor')));
         } catch (\Throwable $e) {
             Log::warning('Staff new-appointment notification failed: '.$e->getMessage());
@@ -297,44 +291,5 @@ class BookingController extends Controller
             .'عايز أأكد الحجز.';
 
         return 'https://wa.me/'.config('clinic.whatsapp').'?text='.rawurlencode($text);
-    }
-
-    /**
-     * المريض (أو الزائر برابط موقّع) يرفع إثبات تحويل: رقم مرجع و/أو صورة إيصال.
-     * الإيصال بيتخزن في قرص خاص (مش public) وميشوفهوش غير الموظفين.
-     */
-    public function paymentProof(Request $request, string $code)
-    {
-        $appointment = Appointment::where('code', strtoupper($code))->firstOrFail();
-        $isOwner = Auth::guard('web')->check() && $appointment->user_id === Auth::guard('web')->id();
-        abort_unless($isOwner || $request->hasValidSignature(), 403);
-
-        $gateway = PaymentMethods::find((string) $appointment->payment_method);
-        abort_unless($gateway && $gateway->acceptsProof(), 422);
-
-        $data = $request->validate([
-            'payment_reference' => 'nullable|string|max:100',
-            'receipt' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:3072'],
-        ], [
-            'receipt.mimes' => 'الإيصال لازم يكون صورة (JPG/PNG/WebP) أو PDF.',
-            'receipt.max' => 'حجم الإيصال لازم يكون أقل من 3 ميجا.',
-        ]);
-        if (empty($data['payment_reference']) && ! $request->hasFile('receipt')) {
-            return back()->withErrors(['payment_reference' => 'اكتب رقم المرجع أو ارفع صورة الإيصال.']);
-        }
-
-        if ($request->hasFile('receipt')) {
-            if ($appointment->payment_receipt_path) {
-                Storage::disk('local')->delete($appointment->payment_receipt_path);
-            }
-            $appointment->payment_receipt_path = $request->file('receipt')->store('receipts', 'local');
-        }
-        if (! empty($data['payment_reference'])) {
-            $appointment->payment_reference = $data['payment_reference'];
-        }
-        $appointment->save();
-        Audit::log('appointment.proof', $appointment);
-
-        return back()->with('ok', 'وصلنا إثبات التحويل — العيادة هتراجعه وتأكد حجزك.');
     }
 }

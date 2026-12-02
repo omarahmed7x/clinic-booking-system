@@ -52,7 +52,7 @@
     <p class="text-sm text-slate-500">صاحب العيادة بس هو اللي بيضيف أو بيغيّر صور الموظفين والأطباء.</p>
     <div class="flex flex-wrap items-center gap-4">
         @if ($member->avatar_url)
-            <img src="{{ $member->avatar_url }}" alt="" class="h-20 w-20 rounded-2xl object-cover ring-1 ring-slate-200">
+            <img src="{{ $member->avatar_url }}" alt="" class="h-20 w-20 rounded-full object-cover">
         @else
             <span class="grid h-20 w-20 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-cyan-500 text-2xl font-black text-white">{{ mb_substr($member->name, 0, 1) }}</span>
         @endif

@@ -15,6 +15,8 @@ Schedule::command('clinic:send-reminders')->everyFifteenMinutes()->withoutOverla
 // نسخة احتياطية يومية + تنضيف القديم حسب مدة الاحتفاظ في الإعدادات
 Schedule::command('clinic:rx-expire')->dailyAt('04:00')->withoutOverlapping();
 Schedule::command('clinic:backup --prune')->dailyAt('03:00')->withoutOverlapping();
+// سياسة الاحتفاظ بالبيانات: بعد النسخة الاحتياطية، ومقفولة لحد ما المالك يفعّلها
+Schedule::command('clinic:retention')->dailyAt('03:30')->withoutOverlapping();
 // الـ queue: بيشتغل من الـ scheduler كل دقيقة من غير daemon (مناسب للاستضافة الرخيصة). الإيميل وTelegram بيتبعتوا منه.
 Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping();
 // نبضة الـ scheduler: صفحة حالة النظام بتقرأها عشان تقولك لو الـ cron واقف

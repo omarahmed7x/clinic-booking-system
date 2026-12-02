@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class DoctorLeave extends Model
 {
@@ -12,5 +13,11 @@ class DoctorLeave extends Model
 
     protected $casts = ['date' => 'date'];
 
-    protected $fillable = ['doctor_id', 'date', 'reason'];
+    /** @return BelongsTo<Doctor, $this> */
+    public function doctor(): BelongsTo
+    {
+        return $this->belongsTo(Doctor::class);
+    }
+
+    protected $fillable = ['doctor_id', 'date', 'reason', 'created_by_role'];
 }

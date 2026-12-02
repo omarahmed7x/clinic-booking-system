@@ -5,82 +5,71 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Doctor;
-use App\Models\Payment;
 use App\Support\Audit;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
-/** تقارير (صاحب العيادة/المدير). الإيراد = الكاش المسجّل فعلًا في المدفوعات، مش الحجوزات المؤكدة. */
+/**
+ * تقرير واحد (صاحب العيادة/المدير): عدد الكشوفات المكتملة («تم الكشف») لكل دكتور في شهر.
+ * أعداد بس، من غير أي مبالغ أو إيراد (الدفع كاش في العيادة ومش بيتتبّع في النظام).
+ */
 class ReportController extends Controller
 {
-    private function range(Request $request): array
+    /** الشهر المطلوب بصيغة Y-m (الافتراضي الشهر الحالي). */
+    private function month(Request $request): Carbon
     {
-        $r = $request->validate([
-            'from' => 'nullable|date_format:Y-m-d', 'to' => 'nullable|date_format:Y-m-d|after_or_equal:from',
-            'doctor' => 'nullable|integer',
-        ]);
-        $from = $r['from'] ?? Carbon::today()->startOfMonth()->toDateString();
-        $to = $r['to'] ?? Carbon::today()->toDateString();
+        $r = $request->validate(['month' => 'nullable|date_format:Y-m']);
 
-        return [$from, $to, $r['doctor'] ?? null];
+        return Carbon::createFromFormat('Y-m-d', ($r['month'] ?? today()->format('Y-m')).'-01')->startOfDay();
     }
 
-    private function base(string $from, string $to, ?int $doctor)
+    /** @return Collection<int, \stdClass> */
+    private function rows(Carbon $m)
     {
-        return Appointment::query()->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)
-            ->when($doctor, fn ($q) => $q->where('doctor_id', $doctor));
+        $counts = Appointment::query()->where('status', Appointment::COMPLETED)
+            ->whereDate('date', '>=', $m->toDateString())->whereDate('date', '<=', $m->copy()->endOfMonth()->toDateString())
+            ->selectRaw('doctor_id, count(*) as c')->groupBy('doctor_id')->pluck('c', 'doctor_id');
+
+        return Doctor::orderBy('name')->get(['id', 'name', 'specialty'])
+            ->map(function ($d) use ($counts): \stdClass {
+                $row = new \stdClass;
+                $row->name = (string) $d->name;
+                $row->specialty = (string) $d->specialty;
+                $row->done = (int) ($counts[$d->id] ?? 0);
+
+                return $row;
+            })
+            ->sortByDesc('done')->values();
     }
 
     public function index(Request $request)
     {
-        [$from, $to, $doctor] = $this->range($request);
-        $base = fn () => $this->base($from, $to, $doctor);
-
-        $byStatus = $base()->selectRaw('status, count(*) as c')->groupBy('status')->pluck('c', 'status');
-        $byDoctor = $base()->join('doctors', 'doctors.id', '=', 'appointments.doctor_id')
-            ->selectRaw('doctors.name as name, count(*) as total, sum(case when appointments.status = ? then 1 else 0 end) as done, sum(case when appointments.status in (?, ?) then 1 else 0 end) as cancelled, sum(case when appointments.status = ? then 1 else 0 end) as no_show', ['completed', 'cancelled', 'rejected', 'no_show'])
-            ->groupBy('doctors.id', 'doctors.name')->orderByDesc('total')->get();
-        $bySpecialty = $base()->join('doctors', 'doctors.id', '=', 'appointments.doctor_id')
-            ->selectRaw('doctors.specialty as name, count(*) as total')->groupBy('doctors.specialty')->orderByDesc('total')->get();
-        $byService = $base()->leftJoin('services', 'services.id', '=', 'appointments.service_id')
-            ->selectRaw("COALESCE(services.name, 'كشف عادي') as name, count(*) as total")->groupBy('services.name')->orderByDesc('total')->get();
-
-        // مرضى جداد ولا راجعين: المريض (ببصمة موبايله) جديد لو مفيش له أي حجز قبل بداية الفترة
-        $inRange = $base()->whereNotNull('patient_phone_hmac')->distinct()->pluck('patient_phone_hmac');
-        $hadBefore = Appointment::whereNotNull('patient_phone_hmac')->whereDate('date', '<', $from)
-            ->when($doctor, fn ($q) => $q->where('doctor_id', $doctor))
-            ->distinct()->pluck('patient_phone_hmac')->flip();
-        $returningPatients = $inRange->filter(fn ($h) => $hadBefore->has($h))->count();
-        $newPatients = $inRange->count() - $returningPatients;
-
-        $pay = Payment::query()->whereDate('created_at', '>=', $from)->whereDate('created_at', '<=', $to)
-            ->when($doctor, fn ($q) => $q->whereIn('appointment_id', Appointment::where('doctor_id', $doctor)->select('id')));
+        $m = $this->month($request);
+        $rows = $this->rows($m);
 
         return view('admin.reports', [
-            'from' => $from, 'to' => $to, 'doctorId' => $doctor, 'doctors' => Doctor::orderBy('name')->get(),
-            'total' => $base()->count(), 'byStatus' => $byStatus, 'byDoctor' => $byDoctor, 'bySpecialty' => $bySpecialty,
-            'revenue' => (int) (clone $pay)->sum('amount'), 'paymentsCount' => (clone $pay)->count(),
-            'due' => (int) $base()->whereNotIn('status', Appointment::FREES_SLOT)->sum('amount_due'),
-            'byService' => $byService, 'newPatients' => $newPatients, 'returningPatients' => $returningPatients,
+            'month' => $m->format('Y-m'), 'monthLabel' => $m->locale('ar')->isoFormat('MMMM YYYY'),
+            'rows' => $rows, 'total' => $rows->sum('done'),
         ]);
     }
 
-    /** CSV بترميز UTF-8 مع BOM: بيتفتح في Excel مباشرة. (مش ملف xlsx حقيقي.) */
+    /** CSV بترميز UTF-8 مع BOM: بيتفتح في Excel مباشرة. */
     public function export(Request $request)
     {
-        [$from, $to, $doctor] = $this->range($request);
+        $m = $this->month($request);
         Audit::log('report.exported');
         $safe = fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'".$v : (string) $v;
+        $rows = $this->rows($m);
 
-        return response()->streamDownload(function () use ($from, $to, $doctor, $safe) {
+        return response()->streamDownload(function () use ($rows, $safe) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['الكود', 'التاريخ', 'الساعة', 'الدكتور', 'التخصص', 'الحالة', 'المطلوب', 'المدفوع كاش', 'المتبقي']);
-            $this->base($from, $to, $doctor)->with(['doctor', 'payments'])->orderBy('date')->orderBy('start_time')->lazyById(200)->each(function ($a) use ($out, $safe) {
-                fputcsv($out, [$a->code, $a->date->toDateString(), substr($a->start_time, 0, 5), $safe($a->doctor->name), $safe($a->doctor->specialty),
-                    $a->status_label, $a->amount_due, $a->paid, in_array($a->status, Appointment::FREES_SLOT, true) ? 0 : $a->remaining]);
-            });
+            fputcsv($out, ['الدكتور', 'التخصص', 'عدد الكشوفات (تم الكشف)']);
+            foreach ($rows as $r) {
+                fputcsv($out, [$safe($r->name), $safe($r->specialty), $r->done]);
+            }
             fclose($out);
-        }, "report-{$from}-to-{$to}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }, 'visits-'.$m->format('Y-m').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

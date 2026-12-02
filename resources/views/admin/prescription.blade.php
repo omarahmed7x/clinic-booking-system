@@ -1,5 +1,5 @@
 @extends('layouts.admin')
-@section('title', 'روشتة حجز '.$a->code)
+@section('title', auth('staff')->user()->isDoctor() ? 'روشتة: '.$a->patient_name : 'روشتة حجز '.$a->code)
 
 @section('content')
 <div class="mx-auto max-w-3xl space-y-4">
@@ -12,6 +12,16 @@
             </div>
         @endif
     </div>
+
+    @if ($p && session('rx_published'))
+        <div class="card flex flex-wrap items-center justify-between gap-3 bg-emerald-50 ring-1 ring-emerald-200" role="status" data-rx-success>
+            <div class="text-sm font-black text-emerald-800"><x-icon name="check-circle" class="inline h-5 w-5" /> اتنشرت الروشتة بنجاح. تقدر تحمّلها أو تطبعها دلوقتي.</div>
+            <div class="flex gap-2">
+                <button type="button" data-rx-download="sheet" class="btn btn-primary btn-sm"><x-icon name="download" class="h-4 w-4" /> تحميل صورة</button>
+                <button type="button" data-print class="btn btn-secondary btn-sm"><x-icon name="print" class="h-4 w-4" /> طباعة / PDF</button>
+            </div>
+        </div>
+    @endif
 
     @if ($p)
         <script type="application/json" id="rx-data-sheet" nonce="{{ request()->attributes->get('csp_nonce') }}">{!! json_encode([
@@ -31,8 +41,13 @@
     <div class="card" id="prescriptionSheet">
         <div class="flex flex-wrap items-start justify-between gap-3 border-b border-dashed border-slate-200 pb-4 dark:border-navy-700">
             <div>
-                <div class="text-xs text-slate-400">روشتة — حجز رقم</div>
-                <div class="font-mono text-xl font-black" dir="ltr">{{ $a->code }}</div>
+                @if (auth('staff')->user()->isDoctor())
+                    <div class="text-xs text-slate-400">روشتة المريض</div>
+                    <div class="text-xl font-black">{{ $a->patient_name }}</div>
+                @else
+                    <div class="text-xs text-slate-400">روشتة — حجز رقم</div>
+                    <div class="font-mono text-xl font-black" dir="ltr">{{ $a->code }}</div>
+                @endif
             </div>
             <div class="text-sm">
                 <div><span class="text-slate-400">المريض:</span> <b>{{ $a->patient_name }}</b></div>
@@ -72,6 +87,13 @@
                             <button type="button" id="addItem" class="btn btn-secondary btn-sm"><x-icon name="plus" class="h-4 w-4" /> أضف دواء</button>
                         @endif
                     </div>
+                    @if ($canWrite)
+                        <div class="mb-2 flex flex-wrap gap-1.5" data-rx-chips aria-label="اختصارات سريعة">
+                            @foreach ([['instructions', 'بعد الأكل'], ['instructions', 'قبل الأكل'], ['frequency', 'مرة يوميًا'], ['frequency', 'مرتين يوميًا'], ['frequency', '3 مرات يوميًا'], ['duration', '5 أيام'], ['duration', '7 أيام'], ['duration', '10 أيام']] as [$f, $t])
+                                <button type="button" class="chip" data-chip-field="{{ $f }}" data-chip-text="{{ $t }}">{{ $t }}</button>
+                            @endforeach
+                        </div>
+                    @endif
                     @error('items')<p class="err">{{ $message }}</p>@enderror
                     <div id="items" class="space-y-2.5">
                         @php $rows = old('items') ?? ($p ? $p->items->map(fn ($i) => ['drug_name' => $i->drug_name, 'dose' => $i->dose, 'frequency' => $i->frequency, 'duration' => $i->duration, 'instructions' => $i->instructions])->all() : [['drug_name' => '', 'dose' => '', 'frequency' => '', 'duration' => '', 'instructions' => '']]); @endphp
@@ -172,6 +194,14 @@
         box.appendChild(row);
         renumber();
     });
+    // اختصارات سريعة: بتملا الخانة المناسبة في آخر صف كنت واقف فيه
+    let lastRow = null;
+    box.addEventListener('focusin', (e) => { lastRow = e.target.closest('.item-row') || lastRow; });
+    document.querySelectorAll('[data-chip-field]').forEach((chip) => chip.addEventListener('click', () => {
+        const row = lastRow || box.querySelector('.item-row:last-child');
+        const inp = row && row.querySelector('input[name$="[' + chip.dataset.chipField + ']"]');
+        if (inp) { inp.value = chip.dataset.chipText; inp.focus(); }
+    }));
     box.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-remove-item]');
         if (!btn) return;

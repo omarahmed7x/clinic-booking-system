@@ -9,9 +9,9 @@
         <p class="text-sm text-slate-500">بتظهر في اللوحة، ولو دكتور بتظهر في كارتك على الموقع.</p>
         <div class="flex items-center gap-4">
             @if ($me->avatar_url)
-                <img src="{{ $me->avatar_url }}" alt="" class="h-16 w-16 rounded-2xl object-cover ring-1 ring-slate-200">
+                <img src="{{ $me->avatar_url }}" alt="" class="h-16 w-16 rounded-full object-cover">
             @else
-                <span class="grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-cyan-500 text-xl font-black text-white">{{ mb_substr($me->name, 0, 1) }}</span>
+                <span class="grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-cyan-500 text-xl font-black text-white">{{ mb_substr($me->name, 0, 1) }}</span>
             @endif
             @if ($me->isOwner())
             <form method="POST" action="{{ route('admin.avatar.update') }}" enctype="multipart/form-data" class="flex flex-col gap-2">
