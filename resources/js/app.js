@@ -189,34 +189,26 @@ window.addEventListener('pageshow', (ev) => {
 });
 
 // ---------- توست ----------
-const TOAST_ICONS = {
-    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0 text-emerald-400"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.8-5.2"/></svg>',
-    error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0"><circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6M15 9l-6 6"/></svg>',
-    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0 text-sky-300"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg>',
-};
-// kind: 'ok' | 'error' | 'info' (true = error للتوافق مع النداءات القديمة)
-function toast(message, kind = 'ok') {
-    if (kind === true) kind = 'error';
-    if (kind === false) kind = 'ok';
+function toast(message, isError = false) {
     let holder = document.getElementById('toasts');
     if (!holder) {
         holder = document.createElement('div');
         holder.id = 'toasts';
-        holder.setAttribute('aria-live', 'polite');
         document.body.appendChild(holder);
     }
     const t = document.createElement('div');
-    t.className = 'toast' + (kind === 'error' ? ' toast-error' : '');
-    t.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+    t.className = 'toast' + (isError ? ' toast-error' : '');
+    t.setAttribute('role', 'status');
     const icon = document.createElement('span');
-    icon.innerHTML = TOAST_ICONS[kind] || TOAST_ICONS.ok;
+    icon.innerHTML = isError
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0"><circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6M15 9l-6 6"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0 text-emerald-400"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.8-5.2"/></svg>';
     const txt = document.createElement('span');
     txt.textContent = message;
     t.appendChild(icon);
     t.appendChild(txt);
     holder.appendChild(t);
-    const life = kind === 'error' ? 5000 : 3200;
-    setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 350); }, life);
+    setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 350); }, 3200);
 }
 
 // ---------- إجراءات أجاكس: تحديث الصف في مكانه + توست (بدون إعادة تحميل) ----------
@@ -269,91 +261,6 @@ document.addEventListener('submit', async (e) => {
         sb?.querySelector('.spinner')?.remove();
     }
 });
-
-// ---------- قاعدة "نفس الصفحة": أي فورم POST جوه المحتوى بيتنفذ في مكانه ----------
-// بنبعت الفورم بـ fetch ونتبع الـ redirect ونبدّل محتوى الصفحة بس، ونطلّع الفلاش/الأخطاء كتوست.
-// استثناءات: data-native (تحميل ملفات، استعادة نسخة)، وصفحات فيها سكربتات خاصة (بنرجع للتحميل العادي).
-const appMain = () => document.getElementById('app-main');
-document.addEventListener('submit', async (e) => {
-    const form = e.target;
-    if (e.defaultPrevented || !form || form.tagName !== 'FORM') return;
-    const main = appMain();
-    const pageBody = form.closest('[data-page-body]');
-    if (!main || !(main.contains(form) || pageBody) || form.hasAttribute('data-ajax') || form.hasAttribute('data-native')) return;
-    if ((form.getAttribute('method') || 'get').toLowerCase() !== 'post') return;
-    e.preventDefault();
-    const sb = e.submitter || form.querySelector('button:not([type="button"])');
-    sb?.setAttribute('aria-busy', 'true');
-    if (sb) sb.disabled = false;
-    const body = new FormData(form);
-    if (e.submitter && e.submitter.name) body.set(e.submitter.name, e.submitter.value);
-    try {
-        const res = await fetch(form.action, { method: 'POST', body, headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' }, credentials: 'same-origin' });
-        const ctype = res.headers.get('content-type') || '';
-        if (res.status === 419) { toast('الجلسة خلصت. حدّث الصفحة وجرّب تاني.', 'error'); return; }
-        if (!ctype.includes('text/html')) { toast(res.ok ? 'تم بنجاح' : 'حصلت مشكلة، حاول تاني.', res.ok ? 'ok' : 'error'); return; }
-        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
-        const next = doc.getElementById('app-main');
-        if (!next || next.querySelector('script:not([type="application/json"])') || res.status >= 500) {
-            if (res.status >= 500) toast('حصلت مشكلة في السيرفر، حاول تاني.', 'error');
-            else window.location.assign(res.url);
-            return;
-        }
-        doc.querySelectorAll('[data-flash-toast]').forEach((el, i) => setTimeout(() => toast(el.getAttribute('data-flash-toast'), el.getAttribute('data-flash-kind') || 'ok'), 120 * i));
-        if (pageBody) {
-            const same = new URL(res.url).pathname === new URL(pageBody.dataset.pageUrl, location.origin).pathname;
-            if (same) { fillPage(pageBody, next); return; } // أخطاء فاليديشن: النموذج يفضل مفتوح
-            if (doc.querySelector('[data-flash-kind="error"]')) return; // رفض من السيرفر: النموذج يفضل مفتوح بمدخلاته والتوست بيشرح السبب
-            document.getElementById('m-page').classList.add('hidden');
-            const fresh = await fetch(location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' }, credentials: 'same-origin' });
-            const d2 = new DOMParser().parseFromString(await fresh.text(), 'text/html');
-            if (d2.getElementById('app-main')) main.innerHTML = d2.getElementById('app-main').innerHTML;
-            return;
-        }
-        main.innerHTML = next.innerHTML;
-        if (res.url && new URL(res.url).pathname !== location.pathname) history.pushState({ inplace: 1 }, '', res.url);
-        document.title = doc.title || document.title;
-        document.dispatchEvent(new CustomEvent('clinic:content-swapped'));
-        document.querySelectorAll('.modal-backdrop:not(#m-act):not(#m-panel)').forEach(() => {});
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    } catch (err) {
-        toast('مفيش اتصال بالسيرفر، حاول تاني.', 'error');
-    } finally {
-        sb?.removeAttribute('aria-busy');
-    }
-});
-// ---------- نافذة النماذج: إضافة/تعديل دكتور، خدمة، تخصص، موظف ----------
-const PAGE_FORM_RE = /^\/admin\/((doctors|services|specialties|staff)\/(create|\d+\/edit)|appointments\/\d+\/rx-desk)$/;
-function fillPage(body, next) {
-    const clone = next.cloneNode(true);
-    clone.querySelectorAll('[data-flash-toast]').forEach((n) => n.remove());
-    body.innerHTML = '<button type="button" class="btn btn-ghost btn-sm mb-2" data-modal-close>إغلاق</button>' + clone.innerHTML;
-    body.querySelectorAll('a[href]').forEach((a) => { if (/رجوع|إلغاء/.test(a.textContent)) { a.setAttribute('data-modal-close', ''); a.setAttribute('href', '#'); } });
-    document.dispatchEvent(new CustomEvent('clinic:content-swapped'));
-}
-document.addEventListener('click', async (e) => {
-    const a = e.target.closest('#app-main a[href]');
-    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return;
-    let u;
-    try { u = new URL(a.href, location.origin); } catch (err) { return; }
-    if (u.origin !== location.origin || !PAGE_FORM_RE.test(u.pathname)) return;
-    e.preventDefault();
-    const m = document.getElementById('m-page');
-    const body = m && m.querySelector('[data-page-body]');
-    if (!body) { location.assign(a.href); return; }
-    try {
-        const res = await fetch(u.href, { headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' }, credentials: 'same-origin' });
-        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
-        const next = doc.getElementById('app-main');
-        if (!res.ok || !next || next.querySelector('script:not([type="application/json"])')) { location.assign(a.href); return; }
-        body.dataset.pageUrl = u.pathname;
-        fillPage(body, next);
-        m.classList.remove('hidden');
-    } catch (err) {
-        toast('مقدرناش نفتح النموذج. حاول تاني.', 'error');
-    }
-});
-window.addEventListener('popstate', (ev) => { if (ev.state && ev.state.inplace) location.reload(); });
 
 // ---------- تحميل المواعيد المتاحة (مشترك: صفحة الحجز + تغيير الميعاد + المودال) ----------
 async function loadSlotsInto(root) {
@@ -506,7 +413,7 @@ document.querySelectorAll('[data-holidays]').forEach((wrap) => {
 
 // رسائل الفلاش (نجاح/معلومة) بتظهر كتوست داخل التطبيق
 document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('[data-flash-toast]').forEach((el, i) => setTimeout(() => toast(el.getAttribute('data-flash-toast'), el.getAttribute('data-flash-kind') || 'ok'), 150 * i));
+    document.querySelectorAll('[data-flash-toast]').forEach((el, i) => setTimeout(() => toast(el.getAttribute('data-flash-toast')), 150 * i));
 });
 
 // ---------- v8: بحث لحظي في فلاتر اللوحة ----------

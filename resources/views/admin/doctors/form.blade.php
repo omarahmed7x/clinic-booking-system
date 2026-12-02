@@ -9,18 +9,18 @@
     @if ($doctor->exists) @method('PUT') @endif
 
     <div class="card grid gap-4 sm:grid-cols-2">
-        <div><label class="label" for="f-name">الاسم</label><input id="f-name" name="name" class="input" value="{{ old('name', $doctor->name) }}" required>@error('name')<p class="err">{{ $message }}</p>@enderror</div>
-        <div><label class="label" for="f-specialty-id">التخصص</label>
-            <select id="f-specialty-id" name="specialty_id" class="input" required>
+        <div><label class="label">الاسم</label><input name="name" class="input" value="{{ old('name', $doctor->name) }}" required>@error('name')<p class="err">{{ $message }}</p>@enderror</div>
+        <div><label class="label">التخصص</label>
+            <select name="specialty_id" class="input" required>
                 <option value="">اختار التخصص</option>
                 @foreach (\App\Models\Specialty::activeCached() as $sp)<option value="{{ $sp->id }}" @selected(old('specialty_id', $doctor->specialty_id) == $sp->id)>{{ $sp->name }}</option>@endforeach
             </select>@error('specialty_id')<p class="err">{{ $message }}</p>@enderror</div>
-        <div class="sm:col-span-2"><label class="label" for="f-bio">نبذة</label><textarea id="f-bio" name="bio" rows="3" class="input">{{ old('bio', $doctor->bio) }}</textarea></div>
-        <div><label class="label" for="f-fee">سعر الكشف ({{ \App\Models\Setting::get('currency', 'جنيه') }})</label><input type="number" min="0" id="f-fee" name="fee" class="input" value="{{ old('fee', $doctor->fee ?? 0) }}" required></div>
-        <div><label class="label" for="f-slot-minutes">مدة الموعد (دقيقة)</label><input type="number" min="10" max="120" id="f-slot-minutes" name="slot_minutes" class="input" value="{{ old('slot_minutes', $doctor->slot_minutes) }}" required></div>
-        <div><label class="label" for="f-max-per-day">أقصى عدد حجوزات في اليوم (اختياري)</label><input type="number" min="1" max="200" id="f-max-per-day" name="max_per_day" class="input" value="{{ old('max_per_day', $doctor->max_per_day) }}">@error('max_per_day')<p class="err">{{ $message }}</p>@enderror</div>
-        <div><label class="label" for="f-sort-order">ترتيب الظهور (الأصغر الأول)</label><input type="number" min="0" max="9999" id="f-sort-order" name="sort_order" class="input" value="{{ old('sort_order', $doctor->sort_order ?? 0) }}">@error('sort_order')<p class="err">{{ $message }}</p>@enderror</div>
-        <div><label class="label" for="f-color">لون الأفاتار</label><input type="color" id="f-color" name="color" class="h-11 w-24 cursor-pointer rounded-lg border border-slate-300 bg-white" value="{{ old('color', $doctor->color) }}"></div>
+        <div class="sm:col-span-2"><label class="label">نبذة</label><textarea name="bio" rows="3" class="input">{{ old('bio', $doctor->bio) }}</textarea></div>
+        <div><label class="label">سعر الكشف ({{ \App\Models\Setting::get('currency', 'جنيه') }})</label><input type="number" min="0" name="fee" class="input" value="{{ old('fee', $doctor->fee ?? 0) }}" required></div>
+        <div><label class="label">مدة الموعد (دقيقة)</label><input type="number" min="10" max="120" name="slot_minutes" class="input" value="{{ old('slot_minutes', $doctor->slot_minutes) }}" required></div>
+        <div><label class="label">أقصى عدد حجوزات في اليوم (اختياري)</label><input type="number" min="1" max="200" name="max_per_day" class="input" value="{{ old('max_per_day', $doctor->max_per_day) }}">@error('max_per_day')<p class="err">{{ $message }}</p>@enderror</div>
+        <div><label class="label">ترتيب الظهور (الأصغر الأول)</label><input type="number" min="0" max="9999" name="sort_order" class="input" value="{{ old('sort_order', $doctor->sort_order ?? 0) }}">@error('sort_order')<p class="err">{{ $message }}</p>@enderror</div>
+        <div><label class="label">لون الأفاتار</label><input type="color" name="color" class="h-11 w-24 cursor-pointer rounded-lg border border-slate-300 bg-white" value="{{ old('color', $doctor->color) }}"></div>
         <div class="flex flex-col justify-end gap-2">
             <label class="flex items-center gap-2 font-semibold"><input type="checkbox" name="is_active" value="1" class="h-5 w-5 accent-brand-600" @checked(old('is_active', $doctor->is_active))> ظاهر في الموقع</label>
             <label class="flex items-center gap-2 font-semibold"><input type="checkbox" name="is_featured" value="1" class="h-5 w-5 accent-brand-600" @checked(old('is_featured', $doctor->is_featured ?? true))> مميز في الصفحة الرئيسية</label>
@@ -40,17 +40,17 @@
             <p class="mb-3 text-sm text-slate-500">{{ $doctor->exists ? 'الدكتور ده ملوش حساب — تقدر تنشئله حساب من هنا.' : 'الدكتور بيدخل بيه يشوف حجوزاته وجدوله من /admin.' }}</p>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
-                    <label class="label" for="f-username">اسم المستخدم</label>
-                    <input id="f-username" name="username" dir="ltr" autocapitalize="none" class="input" value="{{ old('username') }}" @required(! $doctor->exists)>
+                    <label class="label">اسم المستخدم</label>
+                    <input name="username" dir="ltr" autocapitalize="none" class="input" value="{{ old('username') }}" @required(! $doctor->exists)>
                     <p class="mt-1 text-xs text-slate-500">حروف إنجليزية أو أرقام، من 3 لـ 30 حرف، بدون مسافات.</p>
                     @error('username')<p class="err">{{ $message }}</p>@enderror</div>
                 <div class="hidden sm:block"></div>
                 <div>
-                    <label class="label" for="f-password">كلمة السر</label>
-                    <input id="f-password" name="password" type="password" dir="ltr" autocomplete="new-password" class="input" @required(! $doctor->exists)>
+                    <label class="label">كلمة السر</label>
+                    <input name="password" type="password" dir="ltr" autocomplete="new-password" class="input" @required(! $doctor->exists)>
                     <p class="mt-1 text-xs text-slate-500">12 حرف على الأقل، فيها حروف وأرقام.</p>
                     @error('password')<p class="err">{{ $message }}</p>@enderror</div>
-                <div><label class="label" for="f-password-confirmation">تأكيد كلمة السر</label><input id="f-password-confirmation" name="password_confirmation" type="password" dir="ltr" autocomplete="new-password" class="input"></div>
+                <div><label class="label">تأكيد كلمة السر</label><input name="password_confirmation" type="password" dir="ltr" autocomplete="new-password" class="input"></div>
             </div>
         @endif
     </div>

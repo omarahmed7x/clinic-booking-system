@@ -14,8 +14,8 @@
                 data-reschedule data-slots-url="{{ route('booking.slots') }}" data-doctor-id="{{ $a->doctor_id }}">
                 @csrf @method('PUT')
                 <div>
-                    <label class="label" for="f-date">اليوم الجديد</label>
-                    <input type="date" id="f-date" name="date" data-slot-date class="input" min="{{ today()->toDateString() }}" value="{{ $a->date->toDateString() }}" required>
+                    <label class="label">اليوم الجديد</label>
+                    <input type="date" name="date" data-slot-date class="input" min="{{ today()->toDateString() }}" value="{{ $a->date->toDateString() }}" required>
                 </div>
                 <div>
                     <label class="label">اختار الميعاد الجديد</label>

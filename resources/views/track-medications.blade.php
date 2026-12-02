@@ -15,7 +15,7 @@
         @error('track')<p class="rounded-xl bg-rose-50 p-3 text-sm font-bold text-rose-700 ring-1 ring-rose-200">{{ $message }}</p>@enderror
         <div>
             <label class="label" for="code">كود الحجز</label>
-            <input id="code" name="code" value="{{ old('code', $prefillCode ?? '') }}" dir="ltr" class="input text-center font-mono tracking-widest" placeholder="ABC123" autocomplete="off">
+            <input id="code" name="code" value="{{ old('code') }}" dir="ltr" class="input text-center font-mono tracking-widest" placeholder="ABC123" autocomplete="off">
             @error('code')<p class="err">{{ $message }}</p>@enderror
         </div>
         <div>

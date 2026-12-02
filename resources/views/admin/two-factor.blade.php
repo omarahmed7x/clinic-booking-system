@@ -40,8 +40,8 @@
             <form method="POST" action="{{ route('admin.2fa.enable') }}" class="space-y-3 border-t border-slate-100 pt-4">
                 @csrf
                 <div>
-                    <label class="label" for="f-code">اكتب الكود الحالي من التطبيق عشان نتأكد إنه ظبط</label>
-                    <input id="f-code" name="code" inputmode="numeric" dir="ltr" autocomplete="one-time-code" class="input text-center font-mono text-xl tracking-[0.3em]" maxlength="10" required>
+                    <label class="label">اكتب الكود الحالي من التطبيق عشان نتأكد إنه ظبط</label>
+                    <input name="code" inputmode="numeric" dir="ltr" autocomplete="one-time-code" class="input text-center font-mono text-xl tracking-[0.3em]" maxlength="10" required>
                     @error('code')<p class="err">{{ $message }}</p>@enderror
                 </div>
                 <button class="btn btn-primary"><x-icon name="check" class="h-5 w-5" /> تفعيل التحقق بخطوتين</button>
@@ -52,8 +52,8 @@
                 <form method="POST" action="{{ route('admin.2fa.recovery') }}" class="mt-3 flex flex-wrap items-end gap-2">
                     @csrf
                     <div class="flex-1">
-                        <label class="label" for="f-password">اكتب كلمة سر حسابك لتجديد الاكواد (القديمة هتتلغي)</label>
-                        <input type="password" id="f-password" name="password" dir="ltr" autocomplete="current-password" class="input" required>
+                        <label class="label">اكتب كلمة سر حسابك لتجديد الاكواد (القديمة هتتلغي)</label>
+                        <input type="password" name="password" dir="ltr" autocomplete="current-password" class="input" required>
                         @error('regen_password')<p class="err">{{ $message }}</p>@enderror
                     </div>
                     <button class="btn btn-secondary">تجديد الاكواد</button>
@@ -62,8 +62,8 @@
             <form method="POST" action="{{ route('admin.2fa.disable') }}" class="space-y-3 border-t border-slate-100 pt-4">
                 @csrf
                 <div>
-                    <label class="label" for="f-password">لإيقاف التحقق بخطوتين اكتب كلمة سر حسابك</label>
-                    <input type="password" id="f-password" name="password" dir="ltr" autocomplete="current-password" class="input" required>
+                    <label class="label">لإيقاف التحقق بخطوتين اكتب كلمة سر حسابك</label>
+                    <input type="password" name="password" dir="ltr" autocomplete="current-password" class="input" required>
                     @error('password')<p class="err">{{ $message }}</p>@enderror
                 </div>
                 <button class="btn btn-danger" data-confirm="إيقاف التحقق بخطوتين؟ حسابك هيبقى أقل أمانًا."><x-icon name="ban" class="h-5 w-5" /> إيقاف</button>

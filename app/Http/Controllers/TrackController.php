@@ -9,7 +9,6 @@ use App\Support\Audit;
 use App\Support\PhoneHash;
 use App\Support\PrescriptionAttachment;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 
 /**
@@ -44,12 +43,9 @@ class TrackController extends Controller
         return view('track', ['results' => collect([$appointment])]);
     }
 
-    public function medicationsForm(Request $request)
+    public function medicationsForm()
     {
-        // الرابط بيعبّي الكود بس (من غير أي بيانات طبية)
-        $code = preg_replace('/[^A-Za-z0-9]/', '', (string) $request->query('code', ''));
-
-        return view('track-medications', ['prefillCode' => strtoupper(substr($code, 0, 20))]);
+        return view('track-medications');
     }
 
     /**
@@ -67,20 +63,12 @@ class TrackController extends Controller
             'phone.regex' => 'اكتب رقم موبايل مصري صحيح (مثال: 01012345678)',
         ]);
 
-        // قفل مستقل لكل كود حجز: 10 محاولات فاشلة في الساعة (الوثيقة 9.3)
-        $lockKey = 'meds-fail:'.sha1(strtoupper(trim($data['code'])));
-        if (RateLimiter::tooManyAttempts($lockKey, 10)) {
-            return back()->withInput()->withErrors(['track' => 'محاولات كتير. جرّب بعد شوية أو كلّم العيادة.']);
-        }
-
         $appointment = Appointment::with(['doctor:id,name'])
             ->where('code', strtoupper(trim($data['code'])))
             ->where('patient_phone_hmac', PhoneHash::hash(RegisterController::normalizePhone($data['phone'])))
             ->first();
 
         if (! $appointment) {
-            RateLimiter::hit($lockKey, 3600);
-
             // رسالة واحدة عامة: مايكشفش الكود صح والموبايل غلط ولا العكس
             return back()->withInput()->withErrors(['track' => 'مفيش حجز مطابق للبيانات دي. اتأكد من الكود والرقم وحاول تاني.']);
         }

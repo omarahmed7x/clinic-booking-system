@@ -103,13 +103,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('bookings', [Admin\ReceptionBookingController::class, 'store'])->middleware(['role:owner,admin,secretary', 'throttle:20,1,t93'])->name('bookings.store');
         Route::patch('appointments/{appointment}/staff-notes', [Admin\DashboardController::class, 'staffNotes'])->name('appointments.staff-notes');
         // الروشتة: الدكتور (على حجوزاته) أو المالك عرض-فقط بالإعداد — الفحص التفصيلي جوه الكنترولر
-        // Rx-2: مكتب الروشتات للاستقبال (حالة فقط) + طلبات الدكتور
-        Route::get('appointments/{appointment}/rx-desk', [Admin\PrescriptionDeskController::class, 'show'])->middleware(['prescriptions:read', 'throttle:60,1,t141'])->name('appointments.rx-desk');
-        Route::post('appointments/{appointment}/rx-desk/deliver', [Admin\PrescriptionDeskController::class, 'deliver'])->middleware(['prescriptions:read', 'throttle:20,1,t142'])->name('appointments.rx-desk.deliver');
-        Route::post('appointments/{appointment}/rx-desk/request', [Admin\PrescriptionDeskController::class, 'requestRx'])->middleware(['prescriptions:write', 'throttle:10,1,t143'])->name('appointments.rx-desk.request');
-        Route::post('rx-requests/{rxRequest}/cancel', [Admin\PrescriptionDeskController::class, 'cancelRequest'])->middleware('throttle:20,1,t144')->name('rx-requests.cancel');
-        Route::get('rx-requests', [Admin\PrescriptionDeskController::class, 'inbox'])->middleware(['prescriptions:read', 'throttle:60,1,t145'])->name('rx-requests');
-        Route::post('rx-requests/{rxRequest}/decline', [Admin\PrescriptionDeskController::class, 'decline'])->middleware(['prescriptions:write', 'throttle:20,1,t146'])->name('rx-requests.decline');
         Route::get('appointments/{appointment}/prescription', [Admin\PrescriptionController::class, 'edit'])->middleware('prescriptions:read')->name('appointments.prescription');
         Route::post('appointments/{appointment}/prescription', [Admin\PrescriptionController::class, 'store'])->middleware(['prescriptions:write', 'throttle:20,1,t129'])->name('appointments.prescription.store');
         // صورة روشتة بخط اليد: رفع/مسح للدكتور، وعرض لنفس المسموح لهم بالروشتة

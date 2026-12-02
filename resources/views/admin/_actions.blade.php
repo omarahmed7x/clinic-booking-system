@@ -8,10 +8,6 @@
     $rxAllowed = \App\Support\Prescriptions::canRead() && (($me->isDoctor() && $a->doctor->user_id === $me->id && in_array($a->status, ['confirmed', 'completed'], true))
         || ($isOwner && \App\Models\Setting::get('owner_can_view_prescriptions', '0') === '1'));
 
-    // Rx-2: الاستقبال بيشوف حالة الروشتة بس (مفيش محتوى) + إرسال تعليمات الاستلام / طلب من الدكتور
-    $rxDesk = \App\Support\Prescriptions::canRead() && ! $me->isDoctor() && in_array($a->status, ['confirmed', 'completed'], true);
-    $rxPending = $rxDesk && in_array($a->id, \App\Models\PrescriptionRequest::pendingAppointmentIds(), true);
-
     // الزرار الأساسي حسب الحالة
     $primary = null;
     if ($a->canTransitionTo('confirmed')) {
@@ -85,9 +81,6 @@
             @endunless
             @if ($rxAllowed)
                 <a role="menuitem" class="menu-item" href="{{ route('admin.appointments.prescription', $a) }}"><x-icon name="pill" class="h-4 w-4" /> الروشتة</a>
-            @endif
-            @if ($rxDesk)
-                <a role="menuitem" class="menu-item" href="{{ route('admin.appointments.rx-desk', $a) }}"><x-icon name="pill" class="h-4 w-4" /> الروشتة (استلام){!! $rxPending ? '<span class="ms-auto rounded-full bg-amber-100 px-2 text-[10px] font-black text-amber-800">طلب مفتوح</span>' : '' !!}</a>
             @endif
             @if ($upcoming)
                 <button type="button" role="menuitem" class="menu-item" data-panel data-panel-url="{{ route('admin.appointments.panel', [$a, 'reschedule']) }}"><x-icon name="calendar" class="h-4 w-4" /> تغيير الميعاد</button>
