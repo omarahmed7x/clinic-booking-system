@@ -9,6 +9,7 @@ use App\Models\Doctor;
 use App\Models\Service;
 use App\Services\SlotService;
 use App\Support\Audit;
+use App\Support\DoctorAlerts;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -86,6 +87,9 @@ class ReceptionBookingController extends Controller
             'actor_type' => 'staff', 'actor_id' => $staff->id, 'created_at' => now(),
         ]);
         Audit::log('booking.reception_create', $appointment, null, 'code '.$appointment->code);
+
+        // تنبيه الدكتور بحالة جديدة اتسجلت له (لو الدكتور هو اللي سجّلها مش هيتبعت له)
+        DoctorAlerts::newCase($appointment, $staff->id);
 
         return redirect()->route('admin.dashboard', ['date' => $data['date']])
             ->with('ok', 'اتحجز واتأكد الميعاد رقم '.$appointment->code);

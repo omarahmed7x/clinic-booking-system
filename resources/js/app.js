@@ -179,7 +179,7 @@ document.addEventListener('click', (e) => {
             else if (e.key === 'Enter') { e.preventDefault(); const a = list.querySelector('.is-active'); if (a) pick(Number(a.dataset.i)); }
             else if (e.key === 'Escape') { close(); btn.focus(); }
         });
-        document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close(); });
+        document.addEventListener('click', (e) => { const path = e.composedPath ? e.composedPath() : []; if (!path.includes(wrap) && !wrap.contains(e.target)) close(); });
         build();
     };
     const run = () => document.querySelectorAll('select').forEach(enhance);
@@ -218,7 +218,9 @@ document.addEventListener('click', (e) => {
 // ---------- منتقي تاريخ/شهر/وقت عربي حديث (مع رجوع للعنصر الأصلي لو الجافاسكريبت مقفول) ----------
 (function () {
     const AR_M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-    const AR_D = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+    const AR_D = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    // سهم اتجاهي كـSVG: في RTL «السابق» على اليمين وبيشاور يمين، و«التالي» على الشمال وبيشاور شمال
+    const chev = (dir) => '<svg class="dp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (dir === 'prev' ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6') + '"/></svg>';
     const FMT24 = document.body.dataset.timeFormat === '24';
     const pad = (n) => String(n).padStart(2, '0');
     const iso = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -278,8 +280,8 @@ document.addEventListener('click', (e) => {
                 const today = new Date();
                 const first = view.getDay();
                 const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
-                let html = '<div class="dp-head"><button type="button" class="dp-nav" data-mv="1" aria-label="الشهر اللي فات">›</button><span class="dp-title">' + AR_M[view.getMonth()] + ' ' + view.getFullYear() + '</span><button type="button" class="dp-nav" data-mv="-1" aria-label="الشهر اللي جاي">‹</button></div>';
-                html += '<div class="dp-grid dp-days">' + AR_D.map((d) => '<span class="dp-dow">' + d.slice(0, 3) + '</span>').join('');
+                let html = '<div class="dp-head"><button type="button" class="dp-nav" data-mv="-1" aria-label="الشهر اللي فات" title="الشهر اللي فات">' + chev('prev') + '</button><span class="dp-title">' + AR_M[view.getMonth()] + ' ' + view.getFullYear() + '</span><button type="button" class="dp-nav" data-mv="1" aria-label="الشهر اللي جاي" title="الشهر اللي جاي">' + chev('next') + '</button></div>';
+                html += '<div class="dp-grid dp-days">' + AR_D.map((d) => '<span class="dp-dow">' + d + '</span>').join('');
                 for (let i = 0; i < first; i++) html += '<span></span>';
                 for (let d = 1; d <= days; d++) {
                     const dt = new Date(view.getFullYear(), view.getMonth(), d);
@@ -302,7 +304,7 @@ document.addEventListener('click', (e) => {
             const cur = parse((inp.value || '') + '-01') || new Date();
             let year = cur.getFullYear();
             const render = () => {
-                let html = '<div class="dp-head"><button type="button" class="dp-nav" data-y="1" aria-label="السنة اللي فاتت">›</button><span class="dp-title">' + year + '</span><button type="button" class="dp-nav" data-y="-1" aria-label="السنة الجاية">‹</button></div><div class="dp-grid dp-months">';
+                let html = '<div class="dp-head"><button type="button" class="dp-nav" data-y="-1" aria-label="السنة اللي فاتت" title="السنة اللي فاتت">' + chev('prev') + '</button><span class="dp-title">' + year + '</span><button type="button" class="dp-nav" data-y="1" aria-label="السنة الجاية" title="السنة الجاية">' + chev('next') + '</button></div><div class="dp-grid dp-months">';
                 AR_M.forEach((m, i) => {
                     const v = year + '-' + pad(i + 1);
                     html += '<button type="button" class="dp-cell' + (inp.value === v ? ' is-sel' : '') + '" data-m="' + v + '">' + m + '</button>';
@@ -336,10 +338,24 @@ document.addEventListener('click', (e) => {
             render();
         };
 
+        // البوب أب بيتثبت جوه الشاشة: لو خرج من الشمال/اليمين بيتزح، ولو مفيش مساحة تحت بيفتح لفوق
+        const fit = () => {
+            p.style.transform = '';
+            p.classList.remove('dp-up');
+            const r = p.getBoundingClientRect();
+            const pad = 8;
+            if (r.bottom > window.innerHeight - pad && r.top - r.height - 12 > pad) p.classList.add('dp-up');
+            const r2 = p.getBoundingClientRect();
+            let dx = 0;
+            if (r2.left < pad) dx = pad - r2.left;
+            else if (r2.right > window.innerWidth - pad) dx = (window.innerWidth - pad) - r2.right;
+            if (dx) p.style.transform = 'translateX(' + Math.round(dx) + 'px)';
+        };
         const open = () => {
             sync();
             if (kind === 'month') drawMonth(); else if (kind === 'time') drawTime(); else drawDate();
             p.hidden = false; wrap.classList.add('is-open'); btn.setAttribute('aria-expanded', 'true');
+            fit();
         };
         btn.addEventListener('click', () => (p.hidden ? open() : close()));
         btn.addEventListener('keydown', (e) => {
@@ -347,7 +363,7 @@ document.addEventListener('click', (e) => {
             else if (e.key === 'Escape') close();
         });
         p.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); btn.focus(); } });
-        document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close(); });
+        document.addEventListener('click', (e) => { const path = e.composedPath ? e.composedPath() : []; if (!path.includes(wrap) && !wrap.contains(e.target)) close(); });
         sync();
     };
 

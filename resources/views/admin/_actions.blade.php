@@ -16,11 +16,14 @@
     $rxQuick = $me->isDoctor() && $a->doctor->user_id === $me->id && $a->status === 'completed' && \App\Support\Prescriptions::canWrite($me);
     $rxExists = $rxQuick && \App\Models\Prescription::latestFor($a->id) !== null;
 
+    // «تم الكشف» للمالك أو الدكتور صاحب الحالة بس (الاستقبال والمدير مالهمش الزرار خالص)
+    $canComplete = $isOwner || ($me->isDoctor() && $a->doctor?->user_id === $me->id);
+
     // الزرار الأساسي حسب الحالة
     $primary = null;
     if ($a->canTransitionTo('confirmed')) {
         $primary = ['m-confirm-'.$a->id, 'تأكيد الحجز', 'check', 'primary'];
-    } elseif ($a->canTransitionTo('completed')) {
+    } elseif ($a->canTransitionTo('completed') && $canComplete) {
         $primary = ['m-complete-'.$a->id, 'تم الكشف', 'clipboard-check', 'primary'];
     }
 

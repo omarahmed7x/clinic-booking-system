@@ -13,6 +13,7 @@ use App\Notifications\AppointmentStatusChanged;
 use App\Services\Messaging\EmailChannel;
 use App\Services\ReminderService;
 use App\Support\Audit;
+use App\Support\DoctorAlerts;
 use App\Support\PhoneHash;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -142,6 +143,12 @@ class DashboardController extends Controller
         abort_unless(Appointment::visibleTo($staff)->whereKey($appointment->id)->exists(), 404);
         abort_if($staff->isDoctor() && $action === 'reject', 403);
 
+        // «تم الكشف» للمالك أو الدكتور صاحب الحجز بس — الاستقبال والمدير ممنوعين (الواجهة + السيرفر)
+        if ($action === 'complete') {
+            $ownsCase = $staff->isDoctor() && $appointment->doctor?->user_id === $staff->id;
+            abort_unless($staff->isOwner() || $ownsCase, 403, 'تسجيل «تم الكشف» متاح للمالك أو الدكتور صاحب الحالة بس.');
+        }
+
         // الدكتور مايسجّلش «تم الكشف» قبل ميعاد الكشف بـ 10 دقايق (الموظفين التانيين من غير قيد)
         if ($staff->isDoctor() && $action === 'complete' && now()->lt($appointment->completableAt())) {
             $msg = 'مينفعش تسجّل «تم الكشف» دلوقتي. هتقدر بعد الساعة '.$appointment->completableAt()->format('H:i').' (بعد ميعاد الكشف بـ '.Appointment::DOCTOR_COMPLETE_AFTER_MINUTES.' دقايق).';
@@ -161,6 +168,11 @@ class DashboardController extends Controller
             return back()->with('info', $msg);
         }
         Audit::log('appointment.'.$to, $appointment);
+
+        // حالة جديدة للدكتور: لما الحجز يتأكد (مش على كل حجز، ومش للدكتور اللي أكّد بنفسه)
+        if ($to === Appointment::CONFIRMED) {
+            DoctorAlerts::newCase($appointment, $staff->id);
+        }
 
         $sent = in_array($to, [Appointment::CONFIRMED, Appointment::REJECTED, Appointment::CANCELLED], true)
             ? $this->notifyPatient($appointment, $to) : null;

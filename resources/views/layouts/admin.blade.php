@@ -139,8 +139,9 @@
                                 <a href="{{ route('admin.notifications.open', $n->id) }}" class="flex items-start gap-2.5 border-b border-slate-100 px-3 py-2.5 transition last:border-0 hover:bg-slate-50 dark:border-navy-800 dark:hover:bg-navy-800/60 {{ $n->unread() ? 'bg-brand-50/60 dark:bg-brand-500/5' : '' }}">
                                     <span class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full {{ $n->unread() ? 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300' : 'bg-slate-100 text-slate-400 dark:bg-navy-800 dark:text-slate-500' }}"><x-icon name="bell" class="h-4 w-4" /></span>
                                     <span class="min-w-0 flex-1">
-                                        <span class="block truncate text-sm font-bold text-slate-900 dark:text-white">{{ $n->data['title'] ?? 'إشعار' }}</span>
-                                        <span class="block text-xs text-slate-500 dark:text-slate-400">{{ \Illuminate\Support\Str::limit($n->data['body'] ?? '', 70) }}</span>
+                                        @php($bellText = \App\Support\BellText::for($n, $me))
+                                        <span class="block truncate text-sm font-bold text-slate-900 dark:text-white">{{ $bellText['title'] }}</span>
+                                        <span class="block text-xs text-slate-500 dark:text-slate-400">{{ \Illuminate\Support\Str::limit($bellText['body'], 70) }}</span>
                                         <span class="mt-0.5 block text-[11px] text-slate-400 dark:text-slate-500">{{ $n->created_at->locale('ar')->diffForHumans() }}</span>
                                     </span>
                                     @if ($n->unread())<span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand-500" aria-label="جديد"></span>@endif

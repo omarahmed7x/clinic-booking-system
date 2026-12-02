@@ -7,7 +7,7 @@ use Illuminate\Notifications\Notification;
 
 /**
  * إشعار داخلي للدكتور لما الاستقبال يطلب منه روشتة.
- * من غير محتوى طبي ومن غير رقم المريض: الاسم + كود الحجز + سبب الطلب.
+ * من غير أي بيانات مريض ومن غير كود الحجز: اليوم والوقت واسم الدكتور بس.
  */
 class PrescriptionRequestedForDoctor extends Notification
 {
@@ -25,8 +25,8 @@ class PrescriptionRequestedForDoctor extends Notification
         return [
             'appointment_id' => $a->id,
             'kind' => 'prescription_requested',
-            'title' => 'الاستقبال طلب روشتة: '.$a->patient_name,
-            'body' => "كود الحجز {$a->code}، السبب: {$this->reasonLabel}. افتح الحجز واكتب الروشتة.",
+            'title' => 'حالة جديدة عندك',
+            'body' => 'يوم '.$a->date_label.' الساعة '.$a->time_label.' — '.$a->doctor->displayName(),
         ];
     }
 }

@@ -1,4 +1,5 @@
 @extends('layouts.auth')
+@section('inline_errors', true)
 @section('title', 'نسيت كلمة السر')
 
 @section('form')

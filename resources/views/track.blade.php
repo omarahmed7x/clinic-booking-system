@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('inline_errors', true)
 @section('noindex', '1')
 @section('title', 'تتبع حجزك - '.config('clinic.name'))
 
