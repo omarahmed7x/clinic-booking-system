@@ -15,7 +15,7 @@
                     <div class="grid h-12 w-12 shrink-0 place-items-center rounded-full text-lg font-extrabold text-white" style="background: {{ $d->color }}">{{ $d->initial }}</div>
                 @endif
                 <div class="min-w-0 flex-1">
-                    <div class="truncate font-extrabold">{{ $d->name }}</div>
+                    <div class="truncate font-extrabold">{{ $d->displayName() }}</div>
                     <div class="text-xs text-slate-500">{{ $d->specialty }}</div>
                 </div>
                 <div class="flex flex-col items-end gap-1">

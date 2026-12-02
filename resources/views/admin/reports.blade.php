@@ -38,7 +38,7 @@
             <label class="label" for="f-doctor">الدكتور</label>
             <select id="f-doctor" name="doctor" class="input" data-auto>
                 <option value="">كل الأطباء</option>
-                @foreach ($doctors as $d)<option value="{{ $d->id }}" @selected($doctorId === $d->id)>{{ $d->name }}</option>@endforeach
+                @foreach ($doctors as $d)<option value="{{ $d->id }}" @selected($doctorId === $d->id)>{{ $d->displayName() }}</option>@endforeach
             </select>
         </div>
         <div class="min-w-0">
@@ -52,7 +52,6 @@
             <label class="label">مدى مخصص <span class="font-normal text-slate-400">(اختياري)</span></label>
             <div class="flex flex-wrap items-center gap-1.5">
                 <input type="date" name="from" class="input min-w-0 flex-1 !px-2" value="{{ request('from') }}" data-auto aria-label="من يوم">
-                <span class="text-xs font-bold text-slate-400">لـ</span>
                 <input type="date" name="to" class="input min-w-0 flex-1 !px-2" value="{{ request('to') }}" data-auto aria-label="لحد يوم">
             </div>
         </div>

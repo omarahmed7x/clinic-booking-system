@@ -109,7 +109,8 @@ class DatabaseSeeder extends Seeder
             ['جلسات علاج طبيعي', 'جلسات تأهيل وعلاج طبيعي بإشراف متخصص.', 200, 'bone'],
         ];
         foreach ($services as [$name, $desc, $price, $icon]) {
-            Service::updateOrCreate(['name' => $name], ['description' => $desc, 'price' => $price, 'icon' => $icon, 'is_active' => true]);
+            // «كشف جديد» سعره لكل دكتور، فمفيش له سعر ثابت
+            Service::updateOrCreate(['name' => $name], ['description' => $desc, 'price' => $price, 'icon' => $icon, 'is_active' => true, 'is_checkup' => $name === 'كشف جديد']);
         }
 
         // حجوزات تجريبية (بتتولّد على الأيام الجاية)

@@ -20,12 +20,12 @@
     <div class="card mt-4">
         <div class="flex items-center gap-4">
             @if ($doctor->photo_url)
-                <img src="{{ $doctor->photo_url }}" alt="{{ $doctor->name }}" class="h-20 w-20 shrink-0 rounded-full object-cover shadow-lg">
+                <img src="{{ $doctor->photo_url }}" alt="{{ $doctor->displayName() }}" class="h-20 w-20 shrink-0 rounded-full object-cover shadow-lg">
             @else
                 <span class="grid h-20 w-20 shrink-0 place-items-center rounded-full text-3xl font-black text-white shadow-lg" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</span>
             @endif
             <div>
-                <h1 class="text-2xl font-black text-slate-900">{{ $doctor->name }}</h1>
+                <h1 class="text-2xl font-black text-slate-900">{{ $doctor->displayName() }}</h1>
                 <p class="font-semibold text-brand-600">{{ $doctor->specialty }}</p>
                 <p class="mt-1 text-sm font-extrabold text-slate-700">{{ $doctor->fee }} {{ __('جنيه') }} <span class="text-xs font-semibold text-slate-400">{{ __('/ كشف') }}</span></p>
             </div>
@@ -40,9 +40,9 @@
         @endif
         @if ($doctor->is_active && $doctor->accepting_bookings)
             @if ($next)
-                <a href="{{ route('booking.create', ['doctor' => $doctor->id]) }}" class="btn btn-primary mt-4 w-full">احجز مع {{ $doctor->name }}</a>
+                <a href="{{ route('booking.create', ['doctor' => $doctor->id]) }}" class="btn btn-primary mt-4 w-full">احجز مع {{ $doctor->displayName() }}</a>
             @else
-                <span class="btn btn-primary mt-4 w-full cursor-not-allowed opacity-50" aria-disabled="true">احجز مع {{ $doctor->name }}</span>
+                <span class="btn btn-primary mt-4 w-full cursor-not-allowed opacity-50" aria-disabled="true">احجز مع {{ $doctor->displayName() }}</span>
             @endif
         @endif
     </div>

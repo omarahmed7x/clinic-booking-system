@@ -63,11 +63,11 @@
 <form method="GET" class="card mt-3 flex flex-wrap items-center gap-3 !p-4" data-filter-form>
     <div class="relative min-w-[15rem] flex-1">
         <span class="pointer-events-none absolute inset-y-0 start-0 grid w-10 place-items-center text-slate-400"><x-icon name="search" class="h-5 w-5" /></span>
-        <input name="q" id="dashSearch" value="{{ request('q') }}" placeholder="بحث: اسم / موبايل كامل / كود — أو دوس /" class="input ps-10" data-live-search>
+        <input name="q" id="dashSearch" value="{{ request('q') }}" placeholder="بحث: اسم / موبايل / كود" class="input ps-10" data-live-search>
     </div>
     <select name="doctor" aria-label="الدكتور" class="input !w-auto min-w-[9rem] flex-1 sm:flex-none">
         <option value="">كل الأطباء</option>
-        @foreach ($doctors as $d)<option value="{{ $d->id }}" @selected(request('doctor') == $d->id)>{{ $d->name }}</option>@endforeach
+        @foreach ($doctors as $d)<option value="{{ $d->id }}" @selected(request('doctor') == $d->id)>{{ $d->displayName() }}</option>@endforeach
     </select>
     <select name="status" aria-label="الحالة" class="input !w-auto min-w-[9rem] flex-1 sm:flex-none">
         <option value="">كل الحالات</option>

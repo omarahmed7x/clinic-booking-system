@@ -87,9 +87,8 @@
                     <input type="hidden" name="hours[{{ $wd }}][is_off]" value="1" class="off-flag" @disabled(! $off)>
                     <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-black text-slate-500 dark:bg-navy-700 dark:text-slate-300" data-off-badge @if (! $off) hidden @endif>مقفول</span>
                     <div class="flex flex-1 items-center gap-1.5">
-                        <input type="time" name="hours[{{ $wd }}][start_time]" value="{{ $from }}" class="input day-start !w-auto flex-1 !px-2 text-center" dir="ltr" @disabled($off)>
-                        <span class="text-xs font-bold text-slate-400">لـ</span>
-                        <input type="time" name="hours[{{ $wd }}][end_time]" value="{{ $to }}" class="input day-end !w-auto flex-1 !px-2 text-center" dir="ltr" @disabled($off)>
+                        <input type="time" name="hours[{{ $wd }}][start_time]" value="{{ $from }}" class="input day-start !w-auto flex-1 !px-2 text-center" dir="ltr" aria-label="من الوقت" @disabled($off)>
+                        <input type="time" name="hours[{{ $wd }}][end_time]" value="{{ $to }}" class="input day-end !w-auto flex-1 !px-2 text-center" dir="ltr" aria-label="لحد الوقت" @disabled($off)>
                     </div>
                     <button type="button" class="btn btn-ghost btn-sm copy-day !px-2" aria-label="طبّق مواعيد {{ $label }} على الأيام التانية" title="طبّق على الأيام التانية"><x-icon name="copy" class="h-4 w-4" /><span class="text-[11px] font-bold">طبّق على الأيام التانية</span></button>
                 </div>
@@ -135,11 +134,11 @@
             <div class="grid gap-3 sm:grid-cols-[1fr_1fr_1.4fr_auto] sm:items-end">
                 <div>
                     <label class="label" for="leave-date">اليوم</label>
-                    <input type="date" id="leave-date" name="date" class="input" min="{{ today()->toDateString() }}" value="{{ old('date') }}" required>
+                    <input type="date" id="leave-date" name="date" class="input" min="{{ today()->toDateString() }}" value="{{ old('date') }}" aria-label="من يوم" required>
                 </div>
                 <div>
                     <label class="label" for="leave-date-to">لحد يوم <span class="font-normal text-slate-400">(اختياري)</span></label>
-                    <input type="date" id="leave-date-to" name="date_to" class="input" min="{{ today()->toDateString() }}" value="{{ old('date_to') }}">
+                    <input type="date" id="leave-date-to" name="date_to" class="input" min="{{ today()->toDateString() }}" value="{{ old('date_to') }}" aria-label="لحد يوم">
                 </div>
                 <div>
                     <label class="label" for="leave-reason">السبب <span class="font-normal text-slate-400">(اختياري)</span></label>
@@ -207,9 +206,8 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <span class="text-xs font-bold text-slate-400">من</span>
-                    <input type="time" name="start_time" value="{{ old('start_time') }}" class="input !w-auto flex-1 !px-3 text-center" dir="ltr" required>
-                    <span class="text-xs font-bold text-slate-400">لـ</span>
-                    <input type="time" name="end_time" value="{{ old('end_time') }}" class="input !w-auto flex-1 !px-3 text-center" dir="ltr" required>
+                    <input type="time" name="start_time" value="{{ old('start_time') }}" class="input !w-auto flex-1 !px-3 text-center" dir="ltr" aria-label="من الوقت" required>
+                    <input type="time" name="end_time" value="{{ old('end_time') }}" class="input !w-auto flex-1 !px-3 text-center" dir="ltr" aria-label="لحد الوقت" required>
                 </div>
                 @error('end_time')<p class="err">{{ $message }}</p>@enderror
                 <button class="btn btn-primary btn-sm w-full"><x-icon name="plus" class="h-4 w-4" /> إضافة استراحة</button>
@@ -234,9 +232,8 @@
                 <div><label class="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">اليوم</label><input type="date" name="date" class="input" min="{{ today()->toDateString() }}" required>@error('date')<p class="err">{{ $message }}</p>@enderror</div>
                 <div class="flex items-center gap-2">
                     <span class="text-xs font-bold text-slate-400">من</span>
-                    <input type="time" name="start_time" value="{{ old('start_time') }}" class="input !w-auto flex-1 !px-3 text-center" dir="ltr" required>
-                    <span class="text-xs font-bold text-slate-400">لـ</span>
-                    <input type="time" name="end_time" value="{{ old('end_time') }}" class="input !w-auto flex-1 !px-3 text-center" dir="ltr" required>
+                    <input type="time" name="start_time" value="{{ old('start_time') }}" class="input !w-auto flex-1 !px-3 text-center" dir="ltr" aria-label="من الوقت" required>
+                    <input type="time" name="end_time" value="{{ old('end_time') }}" class="input !w-auto flex-1 !px-3 text-center" dir="ltr" aria-label="لحد الوقت" required>
                 </div>
                 @error('end_time')<p class="err">{{ $message }}</p>@enderror
                 <button class="btn btn-primary btn-sm w-full"><x-icon name="plus" class="h-4 w-4" /> إضافة يوم استثنائي</button>

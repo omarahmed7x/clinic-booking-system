@@ -42,6 +42,7 @@ class SettingsController extends Controller
             'schedule_lock_all' => 'sometimes|boolean',
             'doctors_edit_hours' => 'sometimes|boolean',
             'clinic_share_percent' => 'sometimes|required|integer|min:0|max:100',
+            'time_format' => 'sometimes|required|in:12,24',
             'backup_include_uploads' => 'nullable|boolean',
             'privacy_policy' => 'nullable|string|max:5000',
             'closed_weekdays' => 'nullable|array',
@@ -64,7 +65,7 @@ class SettingsController extends Controller
         $this->saveRetention($request);
 
         // إعدادات الإجازات للمالك فقط (المدير مايقدرش يعدّلها حتى بطلب مباشر)
-        $ownerOnly = ['vacation_max_days', 'vacation_monthly_cap', 'vacation_overlap_scope', 'vacation_self_enabled', 'schedule_lock_all', 'clinic_share_percent', 'doctors_edit_hours', 'vacation_self_enabled'];
+        $ownerOnly = ['vacation_max_days', 'vacation_monthly_cap', 'vacation_overlap_scope', 'vacation_self_enabled', 'schedule_lock_all', 'clinic_share_percent', 'doctors_edit_hours', 'vacation_self_enabled', 'time_format'];
         if (! $request->user()->isOwner()) {
             $d = array_diff_key($d, array_flip($ownerOnly));
         }

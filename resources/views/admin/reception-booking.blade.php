@@ -26,7 +26,7 @@
                     <label class="label" for="doctor_id">الدكتور</label>
                     <select id="doctor_id" name="doctor_id" class="input" required>
                         <option value="">اختار الدكتور</option>
-                        @foreach ($doctors as $d)<option value="{{ $d->id }}" data-fee="{{ $d->fee }}" @selected(old('doctor_id', null) == $d->id)>{{ $d->name }} — {{ $d->fee }} جنيه</option>@endforeach
+                        @foreach ($doctors as $d)<option value="{{ $d->id }}" data-fee="{{ $d->fee }}" @selected(old('doctor_id', null) == $d->id)>{{ $d->displayName() }} — {{ $d->fee }} جنيه</option>@endforeach
                     </select>
                     @error('doctor_id')<p class="err">{{ $message }}</p>@enderror
                 </div>

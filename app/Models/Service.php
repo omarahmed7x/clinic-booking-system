@@ -6,9 +6,15 @@ use Illuminate\Database\Eloquent\Model;
 
 class Service extends Model
 {
-    protected $fillable = ['name', 'description', 'price', 'icon', 'is_active'];
+    protected $fillable = ['name', 'description', 'price', 'icon', 'is_active', 'is_checkup'];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'is_checkup' => 'boolean'];
+
+    /** «كشف جديد»: سعره لكل دكتور من سعر كشفه، مش سعر واحد للخدمة */
+    public function isCheckup(): bool
+    {
+        return (bool) $this->is_checkup;
+    }
 
     /**
      * أيقونات الخدمات (SVG حقيقية من components/icon.blade.php).

@@ -70,7 +70,7 @@
     {{-- ساعات العمل: تبديل لكل يوم + نسخ لكل الأيام --}}
     <div class="card">
         <h2 class="mb-1 text-lg font-extrabold">ساعات العمل الأسبوعية</h2>
-        <p class="mb-4 text-sm text-slate-500">فعّل اليوم وحدد من/إلى. زرار "نسخ لكل الأيام" بيطبّق مواعيد اليوم ده على باقي الأسبوع.</p>
+        <p class="mb-4 text-sm text-slate-500">فعّل اليوم وحدد من وقت لحد وقت. زرار "نسخ لكل الأيام" بيطبّق مواعيد اليوم ده على باقي الأسبوع.</p>
         <div class="space-y-2.5">
             @foreach (\App\Models\WorkingHour::DAYS as $day => $label)
                 @php $h = old("hours.$day", $hours[$day]); $off = ! empty($h['is_off']); @endphp
@@ -82,10 +82,8 @@
                     </label>
                     <input type="hidden" name="hours[{{ $day }}][is_off]" value="1" class="off-flag" @disabled(! $off)>
                     <div class="flex items-center gap-2">
-                        <span class="text-xs font-bold text-slate-400">من</span>
-                        <input type="time" name="hours[{{ $day }}][start_time]" value="{{ $h['start_time'] ?? '' }}" class="input day-start !w-auto !px-3 text-center" dir="ltr" @disabled($off)>
-                        <span class="text-xs font-bold text-slate-400">إلى</span>
-                        <input type="time" name="hours[{{ $day }}][end_time]" value="{{ $h['end_time'] ?? '' }}" class="input day-end !w-auto !px-3 text-center" dir="ltr" @disabled($off)>
+                        <input type="time" name="hours[{{ $day }}][start_time]" value="{{ $h['start_time'] ?? '' }}" class="input day-start !w-auto !px-3 text-center" dir="ltr" aria-label="من الوقت" @disabled($off)>
+                        <input type="time" name="hours[{{ $day }}][end_time]" value="{{ $h['end_time'] ?? '' }}" class="input day-end !w-auto !px-3 text-center" dir="ltr" aria-label="لحد الوقت" @disabled($off)>
                     </div>
                     <button type="button" class="btn btn-ghost btn-sm ms-auto copy-day" data-tip="نسخ لكل الأيام" aria-label="نسخ مواعيد {{ $label }} لكل الأيام"><x-icon name="copy" class="h-4 w-4" /> نسخ لكل الأيام</button>
                 </div>

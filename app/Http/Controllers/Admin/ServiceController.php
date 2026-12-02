@@ -49,16 +49,25 @@ class ServiceController extends Controller
         return back()->with('ok', 'تم حذف الخدمة');
     }
 
+    /** الخدمة دي «كشف جديد»؟ (سعرها لكل دكتور) */
+    private function isCheckupRequest(Request $request): bool
+    {
+        $service = $request->route('service');
+
+        return $service instanceof Service && $service->isCheckup();
+    }
+
     private function validated(Request $request): array
     {
         $data = $request->validate([
             'name' => 'required|string|max:100',
             'description' => 'nullable|string|max:500',
-            'price' => 'nullable|integer|min:0',
+            'price' => ['nullable', 'integer', 'min:1', Rule::requiredIf(fn () => ! $this->isCheckupRequest($request))],
             'icon' => ['required', Rule::in(array_keys(Service::ICONS))],
         ]);
         $data['is_active'] = $request->boolean('is_active');
-        $data['price'] = (int) ($data['price'] ?? 0); // السعر الحقيقي بيتحدد من كشف الدكتور
+        // «كشف جديد» سعره لكل دكتور (مفيش سعر ثابت)، وأي خدمة تانية سعرها واحد بيتحدد هنا
+        $data['price'] = $this->isCheckupRequest($request) ? 0 : (int) $data['price'];
 
         return $data;
     }

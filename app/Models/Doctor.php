@@ -8,6 +8,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Doctor extends Model
 {
+    /** اسم الدكتور للعرض في الواجهة: «د. الاسم» دائمًا */
+    public function displayName(): string
+    {
+        $name = trim((string) $this->name);
+
+        return str_starts_with($name, 'د.') ? $name : 'د. '.$name;
+    }
+
     protected $fillable = ['name', 'specialty', 'bio', 'user_id', 'fee', 'slot_minutes', 'color', 'is_active', 'accepting_bookings', 'specialty_id', 'max_per_day', 'is_featured', 'sort_order', 'can_prescribe', 'schedule_locked', 'clinic_percent'];
 
     protected $casts = ['is_active' => 'boolean', 'is_featured' => 'boolean', 'can_prescribe' => 'boolean', 'schedule_locked' => 'boolean', 'clinic_percent' => 'integer', 'sort_order' => 'integer'];

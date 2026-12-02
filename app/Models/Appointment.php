@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\SlotService;
 use App\Support\PhoneHash;
+use App\Support\TimeFmt;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -308,11 +309,8 @@ class Appointment extends Model
     /** @return string وقت بصيغة 12 ساعة بالعربي مثل: 10:30 ص */
     public static function arTime(string $time): string
     {
-        [$h, $m] = array_map('intval', explode(':', $time));
-        $suffix = $h >= 12 ? 'م' : 'ص';
-        $h12 = $h % 12 === 0 ? 12 : $h % 12;
-
-        return sprintf('%d:%02d %s', $h12, $m, $suffix);
+        // الصيغة من إعداد واحد للمالك (12/24 ساعة)
+        return TimeFmt::display($time);
     }
 
     public function getTimeLabelAttribute(): string

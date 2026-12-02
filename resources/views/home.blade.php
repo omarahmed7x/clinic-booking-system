@@ -105,10 +105,10 @@
                     <span class="grid h-13 w-13 place-items-center rounded-2xl bg-gradient-to-br from-brand-50 to-cyan-50 text-brand-600 ring-1 ring-brand-100" style="height:3.25rem;width:3.25rem">
                         <x-icon :name="$service->icon" class="h-6.5 w-6.5" />
                     </span>
-                    @if ($service->price > 0)
-                        <span class="badge bg-slate-100 text-slate-600">{{ $service->price }} {{ __('جنيه') }}</span>
-                    @else
-                        <span class="badge bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100">{{ __('حسب الكشف') }}</span>
+                    @if ($service->isCheckup())
+                        <span class="badge bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100">{{ __('حسب الدكتور') }}</span>
+                    @elseif ($service->price > 0)
+                        <span class="badge bg-slate-100 text-slate-600">{{ number_format((float) $service->price, 0) }} {{ __('جنيه') }}</span>
                     @endif
                 </div>
                 <h3 class="mt-4 text-lg font-extrabold text-slate-900">{{ $service->name }}</h3>
@@ -161,7 +161,7 @@
                             <span class="grid h-14 w-14 shrink-0 place-items-center rounded-full text-xl font-black text-white shadow-lg" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</span>
                         @endif
                         <div>
-                            <h3 class="font-extrabold text-slate-900">{{ $doctor->name }}</h3>
+                            <h3 class="font-extrabold text-slate-900">{{ $doctor->displayName() }}</h3>
                             <p class="text-xs font-semibold text-brand-600">{{ $doctor->specialty }}</p>
                         </div>
                     </div>

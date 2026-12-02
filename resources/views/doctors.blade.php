@@ -19,7 +19,7 @@
         <h2 data-doctor-heading class="mb-4 mt-10 flex items-center gap-2 text-xl font-black text-slate-900"><x-icon name="grid" class="h-5 w-5 text-brand-600" /> {{ $specialty }}</h2>
         <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-doctor-group>
             @foreach ($group as $doctor)
-                <div class="card card-hover flex flex-col" data-doctor-card data-q="{{ $doctor->name }} {{ $doctor->specialty }}">
+                <div class="card card-hover flex flex-col" data-doctor-card data-q="{{ $doctor->displayName() }} {{ $doctor->specialty }}">
                     <div class="flex items-center gap-4">
                         @if ($doctor->photo_url)
                             <img src="{{ $doctor->photo_url }}" alt="" loading="lazy" class="h-14 w-14 shrink-0 rounded-full object-cover shadow-lg">
@@ -27,7 +27,7 @@
                             <span class="grid h-14 w-14 shrink-0 place-items-center rounded-full text-xl font-black text-white shadow-lg" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</span>
                         @endif
                         <div>
-                            <h3 class="font-extrabold text-slate-900"><a href="{{ route('doctors.show', $doctor) }}" class="hover:text-brand-700">{{ $doctor->name }}</a></h3>
+                            <h3 class="font-extrabold text-slate-900"><a href="{{ route('doctors.show', $doctor) }}" class="hover:text-brand-700">{{ $doctor->displayName() }}</a></h3>
                             <p class="text-xs font-semibold text-brand-600">{{ $doctor->specialty }}</p>
                         </div>
                     </div>

@@ -141,6 +141,16 @@
             @error('clinic_share_percent')<p class="err">{{ $message }}</p>@enderror
             <p class="mt-1 text-xs text-slate-500">الافتراضي 30% للعيادة و70% للدكتور. تقدر تغيّرها لكل دكتور لوحده من صفحة تعديل الدكتور. بتتحسب في التقارير على الحجوزات «تم الكشف» بس.</p>
         </div>
+        <div>
+            <label class="mb-1.5 block text-sm font-bold text-slate-700 dark:text-slate-300">صيغة الوقت في الموقع</label>
+            @php $tf = old('time_format', $s('time_format', '12')); @endphp
+            <select name="time_format" class="input !w-56">
+                <option value="12" @selected($tf === '12')>12 ساعة (2:30 م)</option>
+                <option value="24" @selected($tf === '24')>24 ساعة (14:30)</option>
+            </select>
+            @error('time_format')<p class="err">{{ $message }}</p>@enderror
+            <p class="mt-1 text-xs text-slate-500">بيتطبّق على كل الموقع: الحجز والمواعيد والتقويم والتقارير والإشعارات. الافتراضي 12 ساعة.</p>
+        </div>
         <p class="text-xs text-slate-500">لما يكون مقفول، الدكتور مبيشوفش أزرار تعديل ساعاته أو إجازاته، والإدارة هي اللي بتعدّل جدول كل دكتور من صفحة جدوله. تقدر كمان تقفل دكتور واحد بس من زرار القفل في صفحة جدوله.</p>
     </div>
     @endif

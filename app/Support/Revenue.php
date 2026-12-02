@@ -31,10 +31,13 @@ class Revenue
     /** قيمة الكشف: سعر الخدمة إن وجدت، وإلا كشف الدكتور. */
     public static function amountOf(Appointment $a): float
     {
-        // سعر الخدمة لو متسجل بقيمة فعلية، وإلا سعر كشف الدكتور (الافتراضي: لكل دكتور سعره)
-        $price = (float) ($a->service->price ?? 0);
+        // «كشف جديد» سعره لكل دكتور، وأي خدمة تانية سعرها واحد من الإعدادات
+        $service = $a->service;
+        if ($service && ! $service->isCheckup() && (float) $service->price > 0) {
+            return (float) $service->price;
+        }
 
-        return $price > 0 ? $price : (float) ($a->doctor->fee ?? 0);
+        return (float) ($a->doctor->fee ?? 0);
     }
 
     /** @return array{clinic: float, doctor: float} */

@@ -72,7 +72,7 @@ class ReportController extends Controller
             ->map(function ($d) use ($counts, $totals, $withMoney): \stdClass {
                 $row = new \stdClass;
                 $row->id = (int) $d->id;
-                $row->name = (string) $d->name;
+                $row->name = $d->displayName();
                 $row->specialty = (string) $d->specialty;
                 $row->done = (int) ($counts[$d->id] ?? 0);
                 $row->revenue = $withMoney ? (float) ($totals[$d->id] ?? 0) : 0.0;

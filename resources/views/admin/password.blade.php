@@ -25,8 +25,6 @@
                 </div>
             </form>
             <form id="avatarDelete" method="POST" action="{{ route('admin.avatar.delete') }}" data-confirm="حذف صورتك الشخصية؟">@csrf @method('DELETE')</form>
-            @else
-            <p class="rounded-xl bg-slate-50 p-3 text-xs leading-6 text-slate-500 dark:bg-navy-800">صورة الحساب بيغيّرها صاحب العيادة بس.</p>
             @endif
         </div>
     </div>

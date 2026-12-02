@@ -86,6 +86,276 @@ document.addEventListener('click', (e) => {
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) close(); });
 })();
 
+
+// ---------- قوائم منسدلة حديثة لكل select (مع رجوع للقائمة الأصلية لو الجافاسكريبت مقفول) ----------
+(function () {
+    const caret = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E";
+    const enhance = (sel) => {
+        if (sel.dataset.selDone || sel.multiple || sel.size > 1) return;
+        sel.dataset.selDone = '1';
+        const wrap = document.createElement('div');
+        wrap.className = 'sel';
+        sel.parentNode.insertBefore(wrap, sel);
+        wrap.appendChild(sel);
+        const extra = sel.className.replace('sel-native', '');
+        sel.classList.add('sel-native');
+        sel.setAttribute('tabindex', '-1');
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sel-btn ' + extra;
+        btn.setAttribute('aria-haspopup', 'listbox');
+        btn.setAttribute('aria-expanded', 'false');
+        if (sel.getAttribute('aria-label')) btn.setAttribute('aria-label', sel.getAttribute('aria-label'));
+        btn.innerHTML = '<span class="sel-label"></span><span class="sel-caret" aria-hidden="true" style="background-image:url(&quot;' + caret + '&quot;)"></span>';
+
+        const list = document.createElement('ul');
+        list.className = 'sel-list';
+        list.setAttribute('role', 'listbox');
+        list.hidden = true;
+        wrap.append(btn, list);
+        const label = btn.querySelector('.sel-label');
+
+        const sync = () => {
+            const opt = sel.options[sel.selectedIndex];
+            label.textContent = opt ? opt.textContent.trim() : '';
+            Array.from(list.children).forEach((li, i) => {
+                const on = i === sel.selectedIndex;
+                li.classList.toggle('is-on', on);
+                li.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            btn.disabled = sel.disabled;
+        };
+        const build = () => {
+            list.innerHTML = '';
+            Array.from(sel.options).forEach((opt, i) => {
+                const li = document.createElement('li');
+                li.className = 'sel-opt' + (opt.disabled ? ' is-disabled' : '');
+                li.setAttribute('role', 'option');
+                li.dataset.i = String(i);
+                li.textContent = opt.textContent.trim();
+                list.appendChild(li);
+            });
+            sync();
+        };
+        const active = (dir) => {
+            const items = Array.from(list.children).filter((li) => !li.classList.contains('is-disabled'));
+            const cur = list.querySelector('.is-active') || list.querySelector('.is-on') || items[0];
+            let idx = items.indexOf(cur);
+            idx = dir === 1 ? Math.min(items.length - 1, idx + 1) : Math.max(0, idx - 1);
+            items.forEach((li) => li.classList.remove('is-active'));
+            if (items[idx]) { items[idx].classList.add('is-active'); items[idx].scrollIntoView({ block: 'nearest' }); }
+            return items[idx];
+        };
+        const open = () => { list.hidden = false; btn.setAttribute('aria-expanded', 'true'); wrap.classList.add('is-open'); const on = list.querySelector('.is-on'); (on || list.firstElementChild)?.scrollIntoView({ block: 'nearest' }); };
+        const close = () => { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); wrap.classList.remove('is-open'); };
+        const pick = (i) => {
+            const opt = sel.options[i];
+            if (!opt || opt.disabled) return;
+            sel.selectedIndex = i;
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+            sync(); close(); btn.focus();
+        };
+
+        btn.addEventListener('click', () => (list.hidden ? open() : close()));
+        btn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); list.hidden ? open() : pick(Number(list.querySelector('.is-active')?.dataset.i ?? sel.selectedIndex)); return; }
+            if (e.key === 'Escape') { close(); return; }
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (list.hidden) {
+                    let i = sel.selectedIndex + (e.key === 'ArrowDown' ? 1 : -1);
+                    while (i >= 0 && i < sel.options.length && sel.options[i].disabled) i += e.key === 'ArrowDown' ? 1 : -1;
+                    if (i >= 0 && i < sel.options.length) pick(i);
+                } else { active(e.key === 'ArrowDown' ? 1 : -1); }
+            }
+        });
+        list.addEventListener('click', (e) => {
+            const li = e.target.closest('.sel-opt');
+            if (li && !li.classList.contains('is-disabled')) pick(Number(li.dataset.i));
+        });
+        list.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); active(e.key === 'ArrowDown' ? 1 : -1); }
+            else if (e.key === 'Enter') { e.preventDefault(); const a = list.querySelector('.is-active'); if (a) pick(Number(a.dataset.i)); }
+            else if (e.key === 'Escape') { close(); btn.focus(); }
+        });
+        document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close(); });
+        build();
+    };
+    const run = () => document.querySelectorAll('select').forEach(enhance);
+    run();
+    // قوائم بتتبني بعد كده (مودالات/فورمات) — راقب الإضافات
+    new MutationObserver(() => {
+        document.querySelectorAll('select:not([data-sel-done])').forEach(enhance);
+    }).observe(document.body, { childList: true, subtree: true });
+})();
+
+// ---------- اختيار ملف بشكل عربي مخصص ----------
+(function () {
+    const run = () => document.querySelectorAll('input[type=file]:not([data-file-done])').forEach((inp) => {
+        inp.dataset.fileDone = '1';
+        const wrap = document.createElement('div');
+        wrap.className = 'file-wrap';
+        inp.parentNode.insertBefore(wrap, inp);
+        wrap.appendChild(inp);
+        inp.classList.add('file-native');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-secondary btn-sm';
+        btn.textContent = 'اختيار ملف';
+        const name = document.createElement('span');
+        name.className = 'file-name';
+        name.textContent = 'مفيش ملف مختار';
+        wrap.append(btn, name);
+        btn.addEventListener('click', () => inp.click());
+        inp.addEventListener('change', () => { name.textContent = inp.files && inp.files[0] ? inp.files[0].name : 'مفيش ملف مختار'; });
+    });
+    run();
+    new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
+})();
+
+
+// ---------- منتقي تاريخ/شهر/وقت عربي حديث (مع رجوع للعنصر الأصلي لو الجافاسكريبت مقفول) ----------
+(function () {
+    const AR_M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    const AR_D = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+    const FMT24 = document.body.dataset.timeFormat === '24';
+    const pad = (n) => String(n).padStart(2, '0');
+    const iso = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const parse = (v) => { const p = (v || '').split('-').map(Number); return p.length === 3 && p[0] ? new Date(p[0], p[1] - 1, p[2]) : null; };
+    const label12 = (h, m) => (h % 12 === 0 ? 12 : h % 12) + ':' + pad(m) + ' ' + (h >= 12 ? 'م' : 'ص');
+
+    const pop = (wrap) => {
+        const p = document.createElement('div');
+        p.className = 'dp-pop';
+        p.hidden = true;
+        wrap.appendChild(p);
+        return p;
+    };
+
+    const build = (inp) => {
+        if (inp.dataset.dpDone) return;
+        inp.dataset.dpDone = '1';
+        const kind = inp.type; // date | month | time
+        const wrap = document.createElement('div');
+        wrap.className = 'dp';
+        inp.parentNode.insertBefore(wrap, inp);
+        wrap.appendChild(inp);
+        inp.classList.add('dp-native');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'dp-btn ' + inp.className.replace('dp-native', '');
+        if (inp.getAttribute('aria-label')) btn.setAttribute('aria-label', inp.getAttribute('aria-label'));
+        btn.innerHTML = '<span class="dp-label"></span>';
+        wrap.appendChild(btn);
+        const p = pop(wrap);
+        const label = btn.querySelector('.dp-label');
+
+        const setVal = (v) => {
+            inp.value = v;
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+            inp.dispatchEvent(new Event('change', { bubbles: true }));
+            sync();
+        };
+        const sync = () => {
+            if (kind === 'time') {
+                const t = (inp.value || '').slice(0, 5);
+                if (!t) { label.textContent = inp.getAttribute('aria-label') || 'اختار الوقت'; return; }
+                const [h, m] = t.split(':').map(Number);
+                label.textContent = FMT24 ? pad(h) + ':' + pad(m) : label12(h, m);
+                return;
+            }
+            const d = parse(kind === 'month' ? (inp.value + '-01') : inp.value);
+            label.textContent = !d ? (inp.getAttribute('aria-label') || (kind === 'month' ? 'اختار الشهر' : 'اختار التاريخ')) : (kind === 'month' ? AR_M[d.getMonth()] + ' ' + d.getFullYear() : d.getDate() + ' ' + AR_M[d.getMonth()] + ' ' + d.getFullYear());
+        };
+        const close = () => { p.hidden = true; wrap.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); };
+
+        // ---- منتقي التاريخ ----
+        const drawDate = () => {
+            const cur = parse(inp.value) || new Date();
+            let view = new Date(cur.getFullYear(), cur.getMonth(), 1);
+            const render = () => {
+                const today = new Date();
+                const first = view.getDay();
+                const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+                let html = '<div class="dp-head"><button type="button" class="dp-nav" data-mv="1" aria-label="الشهر اللي فات">›</button><span class="dp-title">' + AR_M[view.getMonth()] + ' ' + view.getFullYear() + '</span><button type="button" class="dp-nav" data-mv="-1" aria-label="الشهر اللي جاي">‹</button></div>';
+                html += '<div class="dp-grid dp-days">' + AR_D.map((d) => '<span class="dp-dow">' + d.slice(0, 3) + '</span>').join('');
+                for (let i = 0; i < first; i++) html += '<span></span>';
+                for (let d = 1; d <= days; d++) {
+                    const dt = new Date(view.getFullYear(), view.getMonth(), d);
+                    const sel = inp.value === iso(dt);
+                    const tod = iso(dt) === iso(today);
+                    html += '<button type="button" class="dp-cell' + (sel ? ' is-sel' : '') + (tod ? ' is-today' : '') + '" data-d="' + iso(dt) + '">' + d + '</button>';
+                }
+                html += '</div><div class="dp-foot"><button type="button" class="dp-link" data-clear>مسح</button><button type="button" class="dp-link" data-today>النهاردة</button></div>';
+                p.innerHTML = html;
+                p.querySelectorAll('[data-mv]').forEach((b) => b.addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() + Number(b.dataset.mv), 1); render(); }));
+                p.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { setVal(b.dataset.d); close(); btn.focus(); }));
+                p.querySelector('[data-clear]').addEventListener('click', () => { setVal(''); close(); });
+                p.querySelector('[data-today]').addEventListener('click', () => { setVal(iso(new Date())); close(); btn.focus(); });
+            };
+            render();
+        };
+
+        // ---- منتقي الشهر ----
+        const drawMonth = () => {
+            const cur = parse((inp.value || '') + '-01') || new Date();
+            let year = cur.getFullYear();
+            const render = () => {
+                let html = '<div class="dp-head"><button type="button" class="dp-nav" data-y="1" aria-label="السنة اللي فاتت">›</button><span class="dp-title">' + year + '</span><button type="button" class="dp-nav" data-y="-1" aria-label="السنة الجاية">‹</button></div><div class="dp-grid dp-months">';
+                AR_M.forEach((m, i) => {
+                    const v = year + '-' + pad(i + 1);
+                    html += '<button type="button" class="dp-cell' + (inp.value === v ? ' is-sel' : '') + '" data-m="' + v + '">' + m + '</button>';
+                });
+                html += '</div><div class="dp-foot"><button type="button" class="dp-link" data-clear>مسح</button><button type="button" class="dp-link" data-now>الشهر الحالي</button></div>';
+                p.innerHTML = html;
+                p.querySelectorAll('[data-y]').forEach((b) => b.addEventListener('click', () => { year += Number(b.dataset.y); render(); }));
+                p.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { setVal(b.dataset.m); close(); btn.focus(); }));
+                p.querySelector('[data-clear]').addEventListener('click', () => { setVal(''); close(); });
+                p.querySelector('[data-now]').addEventListener('click', () => { const n = new Date(); setVal(n.getFullYear() + '-' + pad(n.getMonth() + 1)); close(); btn.focus(); });
+            };
+            render();
+        };
+
+        // ---- منتقي الوقت ----
+        const drawTime = () => {
+            const cur = (inp.value || '09:00').slice(0, 5).split(':').map(Number);
+            let h = cur[0] || 9, m = cur[1] || 0;
+            const render = () => {
+                let html = '<div class="dp-head"><span class="dp-title">' + (FMT24 ? pad(h) + ':' + pad(m) : label12(h, m)) + '</span></div><div class="dp-time">';
+                html += '<div class="dp-col">';
+                for (let i = 0; i < 24; i++) html += '<button type="button" class="dp-cell' + (i === h ? ' is-sel' : '') + '" data-h="' + i + '">' + (FMT24 ? pad(i) : (i % 12 === 0 ? 12 : i % 12)) + '</button>';
+                html += '</div><div class="dp-col">';
+                for (let i = 0; i < 60; i += 5) html += '<button type="button" class="dp-cell' + (i === m ? ' is-sel' : '') + '" data-min="' + i + '">' + pad(i) + '</button>';
+                html += '</div></div><div class="dp-foot"><button type="button" class="dp-link" data-ok>تم</button></div>';
+                p.innerHTML = html;
+                p.querySelectorAll('[data-h]').forEach((b) => b.addEventListener('click', () => { h = Number(b.dataset.h); setVal(pad(h) + ':' + pad(m)); render(); }));
+                p.querySelectorAll('[data-min]').forEach((b) => b.addEventListener('click', () => { m = Number(b.dataset.min); setVal(pad(h) + ':' + pad(m)); render(); }));
+                p.querySelector('[data-ok]').addEventListener('click', () => { setVal(pad(h) + ':' + pad(m)); close(); btn.focus(); });
+            };
+            render();
+        };
+
+        const open = () => {
+            sync();
+            if (kind === 'month') drawMonth(); else if (kind === 'time') drawTime(); else drawDate();
+            p.hidden = false; wrap.classList.add('is-open'); btn.setAttribute('aria-expanded', 'true');
+        };
+        btn.addEventListener('click', () => (p.hidden ? open() : close()));
+        btn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); p.hidden ? open() : close(); }
+            else if (e.key === 'Escape') close();
+        });
+        p.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); btn.focus(); } });
+        document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close(); });
+        sync();
+    };
+
+    const run = () => document.querySelectorAll('input[type=date], input[type=month], input[type=time]').forEach(build);
+    run();
+    new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
+})();
+
 // ---------- نسبة العيادة: الرقم والسلايدر متزامنين ----------
 document.addEventListener('input', (e) => {
     const el = e.target;
