@@ -190,5 +190,9 @@
         <button class="btn btn-secondary mt-4 w-full" data-modal-close>قفل</button>
     </div>
 </div>
+    {{-- نافذة الإضافة/التعديل: صفحات النماذج بتتفتح هنا بدل ما المستخدم يسيب الصفحة --}}
+    <div id="m-page" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="نموذج">
+        <div class="modal-card !max-w-2xl max-h-[92vh] overflow-y-auto" data-page-body></div>
+    </div>
 </body>
 </html>

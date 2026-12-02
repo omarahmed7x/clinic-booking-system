@@ -278,7 +278,8 @@ document.addEventListener('submit', async (e) => {
     const form = e.target;
     if (e.defaultPrevented || !form || form.tagName !== 'FORM') return;
     const main = appMain();
-    if (!main || !main.contains(form) || form.hasAttribute('data-ajax') || form.hasAttribute('data-native')) return;
+    const pageBody = form.closest('[data-page-body]');
+    if (!main || !(main.contains(form) || pageBody) || form.hasAttribute('data-ajax') || form.hasAttribute('data-native')) return;
     if ((form.getAttribute('method') || 'get').toLowerCase() !== 'post') return;
     e.preventDefault();
     const sb = e.submitter || form.querySelector('button:not([type="button"])');
@@ -299,6 +300,16 @@ document.addEventListener('submit', async (e) => {
             return;
         }
         doc.querySelectorAll('[data-flash-toast]').forEach((el, i) => setTimeout(() => toast(el.getAttribute('data-flash-toast'), el.getAttribute('data-flash-kind') || 'ok'), 120 * i));
+        if (pageBody) {
+            const same = new URL(res.url).pathname === new URL(pageBody.dataset.pageUrl, location.origin).pathname;
+            if (same) { fillPage(pageBody, next); return; } // أخطاء فاليديشن: النموذج يفضل مفتوح
+            if (doc.querySelector('[data-flash-kind="error"]')) return; // رفض من السيرفر: النموذج يفضل مفتوح بمدخلاته والتوست بيشرح السبب
+            document.getElementById('m-page').classList.add('hidden');
+            const fresh = await fetch(location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' }, credentials: 'same-origin' });
+            const d2 = new DOMParser().parseFromString(await fresh.text(), 'text/html');
+            if (d2.getElementById('app-main')) main.innerHTML = d2.getElementById('app-main').innerHTML;
+            return;
+        }
         main.innerHTML = next.innerHTML;
         if (res.url && new URL(res.url).pathname !== location.pathname) history.pushState({ inplace: 1 }, '', res.url);
         document.title = doc.title || document.title;
@@ -309,6 +320,37 @@ document.addEventListener('submit', async (e) => {
         toast('مفيش اتصال بالسيرفر، حاول تاني.', 'error');
     } finally {
         sb?.removeAttribute('aria-busy');
+    }
+});
+// ---------- نافذة النماذج: إضافة/تعديل دكتور، خدمة، تخصص، موظف ----------
+const PAGE_FORM_RE = /^\/admin\/(doctors|services|specialties|staff)\/(create|\d+\/edit)$/;
+function fillPage(body, next) {
+    const clone = next.cloneNode(true);
+    clone.querySelectorAll('[data-flash-toast]').forEach((n) => n.remove());
+    body.innerHTML = '<button type="button" class="btn btn-ghost btn-sm mb-2" data-modal-close>إغلاق</button>' + clone.innerHTML;
+    body.querySelectorAll('a[href]').forEach((a) => { if (/رجوع|إلغاء/.test(a.textContent)) { a.setAttribute('data-modal-close', ''); a.setAttribute('href', '#'); } });
+    document.dispatchEvent(new CustomEvent('clinic:content-swapped'));
+}
+document.addEventListener('click', async (e) => {
+    const a = e.target.closest('#app-main a[href]');
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return;
+    let u;
+    try { u = new URL(a.href, location.origin); } catch (err) { return; }
+    if (u.origin !== location.origin || !PAGE_FORM_RE.test(u.pathname)) return;
+    e.preventDefault();
+    const m = document.getElementById('m-page');
+    const body = m && m.querySelector('[data-page-body]');
+    if (!body) { location.assign(a.href); return; }
+    try {
+        const res = await fetch(u.href, { headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' }, credentials: 'same-origin' });
+        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+        const next = doc.getElementById('app-main');
+        if (!res.ok || !next || next.querySelector('script:not([type="application/json"])')) { location.assign(a.href); return; }
+        body.dataset.pageUrl = u.pathname;
+        fillPage(body, next);
+        m.classList.remove('hidden');
+    } catch (err) {
+        toast('مقدرناش نفتح النموذج. حاول تاني.', 'error');
     }
 });
 window.addEventListener('popstate', (ev) => { if (ev.state && ev.state.inplace) location.reload(); });

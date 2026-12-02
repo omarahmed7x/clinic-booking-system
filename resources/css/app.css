@@ -320,3 +320,6 @@ html.dark input[type='file']::file-selector-button { @apply bg-navy-800 text-sla
     .btn, .btn-sm, .icon-btn, .menu-item { min-height: 44px; }
     .btn-icon, .btn-icon.btn-sm, .icon-btn { min-width: 44px; }
 }
+
+/* نافذة النماذج: الكارت الداخلي من غير ظل/إطار مضاعف */
+[data-page-body] .card { @apply !p-0 !shadow-none !ring-0 !bg-transparent; }
