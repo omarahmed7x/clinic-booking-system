@@ -17,8 +17,33 @@ class SlotService
 {
     public const MAX_DAYS_AHEAD = 30;
 
+    /**
+     * بيانات الدكتور لفترة كاملة في 5 استعلامات بس (بدل استعلامات لكل يوم).
+     *
+     * @return array{leaves: array<string,bool>, exceptions: array<string,DoctorException>, hours: array<int,mixed>, breaks: array<int,mixed>, booked: array<string,array<int,string>>}
+     */
+    public function context(Doctor $doctor, string $from, string $to): array
+    {
+        $active = Appointment::where('doctor_id', $doctor->id)->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)
+            ->whereNotIn('status', Appointment::FREES_SLOT)->get(['date', 'start_time']);
+        $booked = [];
+        foreach ($active as $a) {
+            $booked[Carbon::parse($a->date)->toDateString()][] = substr((string) $a->start_time, 0, 5);
+        }
+
+        return [
+            'leaves' => DoctorLeave::where('doctor_id', $doctor->id)->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)->get()
+                ->mapWithKeys(fn ($l) => [Carbon::parse($l->date)->toDateString() => true])->all(),
+            'exceptions' => DoctorException::where('doctor_id', $doctor->id)->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)->get()
+                ->keyBy(fn ($e) => Carbon::parse($e->date)->toDateString())->all(),
+            'hours' => $doctor->workingHours()->get()->keyBy('weekday')->all(),
+            'breaks' => $doctor->breaks()->get()->groupBy('weekday')->all(),
+            'booked' => $booked,
+        ];
+    }
+
     /** @return string[] مواعيد بصيغة HH:MM */
-    public function available(Doctor $doctor, string $date): array
+    public function available(Doctor $doctor, string $date, ?array $ctx = null): array
     {
         if (! $doctor->accepting_bookings) {
             return [];
@@ -31,38 +56,37 @@ class SlotService
             return [];
         }
         $ymd = $day->toDateString();
+        $ctx ??= $this->context($doctor, $ymd, $ymd);
 
         if (in_array($ymd, Setting::holidays(), true)) {
             return [];
         }
-        if (DoctorLeave::where('doctor_id', $doctor->id)->whereDate('date', $ymd)->exists()) {
+        if (isset($ctx['leaves'][$ymd])) {
             return [];
         }
+        $exception = $ctx['exceptions'][$ymd] ?? null;
         // يوم إغلاق أسبوعي للعيادة كلها (مثلاً الجمعة) - اليوم الاستثنائي للدكتور بيغلّبه
-        if (in_array($day->dayOfWeek, Setting::closedWeekdays(), true)
-            && ! DoctorException::where('doctor_id', $doctor->id)->whereDate('date', $ymd)->exists()) {
+        if (in_array($day->dayOfWeek, Setting::closedWeekdays(), true) && ! $exception) {
             return [];
         }
 
         // يوم استثنائي بيغلب الجدول الأسبوعي
-        $exception = DoctorException::where('doctor_id', $doctor->id)->whereDate('date', $ymd)->first();
         if ($exception) {
             [$from, $to] = [$exception->start_time, $exception->end_time];
         } else {
-            $hours = $doctor->workingHours()->where('weekday', $day->dayOfWeek)->first();
+            $hours = $ctx['hours'][$day->dayOfWeek] ?? null;
             if (! $hours || $hours->is_off || ! $hours->start_time || ! $hours->end_time) {
                 return [];
             }
             [$from, $to] = [$hours->start_time, $hours->end_time];
         }
 
-        $active = Appointment::where('doctor_id', $doctor->id)->whereDate('date', $ymd)->whereNotIn('status', Appointment::FREES_SLOT);
-        if ($doctor->max_per_day && (clone $active)->count() >= $doctor->max_per_day) {
+        $booked = $ctx['booked'][$ymd] ?? [];
+        if ($doctor->max_per_day && count($booked) >= $doctor->max_per_day) {
             return [];
         }
-        $booked = $active->pluck('start_time')->map(fn ($t) => substr($t, 0, 5))->all();
 
-        $breaks = $exception ? [] : $doctor->breaks()->where('weekday', $day->dayOfWeek)->get();
+        $breaks = $exception ? [] : ($ctx['breaks'][$day->dayOfWeek] ?? []);
 
         $slots = [];
         $step = max(5, $doctor->slot_minutes);
@@ -104,6 +128,7 @@ class SlotService
         $closedWeekdays = Setting::closedWeekdays();
         $today = Carbon::today();
         $out = [];
+        $ctx = $doctor ? $this->context($doctor, $today->toDateString(), $today->copy()->addDays($days)->toDateString()) : null;
 
         for ($i = 0; $i < $days; $i++) {
             $day = $today->copy()->addDays($i);
@@ -115,23 +140,23 @@ class SlotService
                 [$state, $label] = ['closed', 'عطلة رسمية'];
             } elseif (in_array($day->dayOfWeek, $closedWeekdays, true)) {
                 // يوم استثنائي للدكتور بيفتح يوم الإغلاق
-                $hasException = $doctor && DoctorException::where('doctor_id', $doctor->id)->whereDate('date', $ymd)->exists();
+                $hasException = $doctor && isset($ctx['exceptions'][$ymd]);
                 if (! $hasException) {
                     [$state, $label] = ['closed', 'العيادة مغلقة'];
                 }
             }
 
             if ($state === 'open' && $doctor) {
-                $onLeave = DoctorLeave::where('doctor_id', $doctor->id)->whereDate('date', $ymd)->exists();
-                $exception = DoctorException::where('doctor_id', $doctor->id)->whereDate('date', $ymd)->exists();
-                $hours = $doctor->workingHours()->where('weekday', $day->dayOfWeek)->first();
+                $onLeave = isset($ctx['leaves'][$ymd]);
+                $exception = isset($ctx['exceptions'][$ymd]);
+                $hours = $ctx['hours'][$day->dayOfWeek] ?? null;
                 $weeklyOff = ! $hours || $hours->is_off || ! $hours->start_time || ! $hours->end_time;
 
                 if ($onLeave) {
                     [$state, $label] = ['off', 'إجازة الدكتور'];
                 } elseif ($weeklyOff && ! $exception) {
                     [$state, $label] = ['off', 'إجازة الدكتور'];
-                } elseif (empty($this->available($doctor, $ymd))) {
+                } elseif (empty($this->available($doctor, $ymd, $ctx))) {
                     [$state, $label] = ['full', 'مكتمل'];
                 }
             }

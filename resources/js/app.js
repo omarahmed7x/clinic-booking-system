@@ -323,7 +323,7 @@ document.addEventListener('submit', async (e) => {
     }
 });
 // ---------- نافذة النماذج: إضافة/تعديل دكتور، خدمة، تخصص، موظف ----------
-const PAGE_FORM_RE = /^\/admin\/(doctors|services|specialties|staff)\/(create|\d+\/edit)$/;
+const PAGE_FORM_RE = /^\/admin\/((doctors|services|specialties|staff)\/(create|\d+\/edit)|bookings\/create|appointments\/\d+\/rx-desk)$/;
 function fillPage(body, next) {
     const clone = next.cloneNode(true);
     clone.querySelectorAll('[data-flash-toast]').forEach((n) => n.remove());
@@ -683,3 +683,36 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 'image/png');
     });
 })();
+
+// ---------- حجز الاستقبال: مواعيد الدكتور واليوم (بيشتغل في صفحة كاملة أو في نافذة) ----------
+async function loadReceptionSlots(form) {
+    const box = form.querySelector('#slotsBox');
+    const timeInput = form.querySelector('#timeInput');
+    const d = form.querySelector('#doctor_id').value;
+    const date = form.querySelector('#date').value;
+    timeInput.value = '';
+    if (!d || !date) return;
+    box.innerHTML = '<div class="skeleton h-9 w-24"></div>'.repeat(6);
+    try {
+        const res = await fetch(`${form.dataset.slotsUrl}?doctor_id=${d}&date=${date}`, { headers: { Accept: 'application/json' } });
+        const { slots } = await res.json();
+        box.innerHTML = '';
+        if (!slots.length) { box.innerHTML = '<span class="rounded-xl bg-amber-50 px-4 py-2.5 font-bold text-amber-800 ring-1 ring-amber-200">مفيش مواعيد متاحة في اليوم ده.</span>'; return; }
+        slots.forEach((s) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.textContent = s.label; b.dataset.value = s.value;
+            b.className = 'rounded-xl border-2 border-slate-200 bg-white px-3.5 py-1.5 font-bold text-slate-700 transition hover:border-brand-400';
+            b.onclick = () => { box.querySelectorAll('button').forEach((x) => x.classList.remove('!border-brand-600', '!bg-brand-600', '!text-white')); b.classList.add('!border-brand-600', '!bg-brand-600', '!text-white'); timeInput.value = s.value; };
+            box.appendChild(b);
+        });
+    } catch (err) {
+        box.textContent = 'حصلت مشكلة في تحميل المواعيد. حاول تاني.';
+    }
+}
+document.addEventListener('change', (e) => {
+    const f = e.target.closest && e.target.closest('form[data-recep]');
+    if (f && (e.target.id === 'doctor_id' || e.target.id === 'date')) loadReceptionSlots(f);
+});
+function initReception() { document.querySelectorAll('form[data-recep]').forEach((f) => { if (f.querySelector('#doctor_id')?.value) loadReceptionSlots(f); }); }
+document.addEventListener('clinic:content-swapped', initReception);
+document.addEventListener('DOMContentLoaded', initReception);

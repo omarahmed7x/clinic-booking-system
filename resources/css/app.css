@@ -298,7 +298,7 @@ html.dark .card { box-shadow: 0 1px 2px rgb(0 0 0 / .3), 0 12px 32px -18px rgb(0
 .stat-card::before { content: ''; position: absolute; inset-inline-start: 0; top: 18%; bottom: 18%; width: 3.5px; border-radius: 99px; background: linear-gradient(var(--color-brand-500), #22d3ee); }
 
 /* الجداول */
-.table-base thead th { font-size: .72rem; letter-spacing: .02em; color: #94a3b8; padding-block: .7rem; background: rgb(248 250 252 / .85); }
+.table-base thead th { font-size: .72rem; letter-spacing: .02em; color: #64748b; padding-block: .7rem; background: rgb(248 250 252 / .85); }
 html.dark .table-base thead th { background: rgb(20 35 74 / .5); color: #8fa3c4; }
 .table-base tbody td { padding-block: 1rem; }
 
@@ -323,3 +323,12 @@ html.dark input[type='file']::file-selector-button { @apply bg-navy-800 text-sla
 
 /* نافذة النماذج: الكارت الداخلي من غير ظل/إطار مضاعف */
 [data-page-body] .card { @apply !p-0 !shadow-none !ring-0 !bg-transparent; }
+
+/* المودال متوسّط في منطقة المحتوى (من غير الشريط الجانبي الثابت على اليمين) على الديسكتوب */
+@media (min-width: 1024px) {
+    .admin-body .modal-backdrop { padding-right: calc(16rem + 1rem); }
+}
+
+/* (إتاحة): تباين الألوان الفاتحة على الخلفية البيضاء (WCAG AA) من غير ما نمس الدارك مود */
+html:not(.dark) .text-slate-400 { color: #64748b; }
+html:not(.dark) .badge.text-rose-600, html:not(.dark) .badge.text-rose-700 { color: #be123c; }

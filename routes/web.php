@@ -158,6 +158,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::resource('services', Admin\ServiceController::class)->except('show');
             Route::resource('specialties', Admin\SpecialtyController::class)->except('show');
             Route::patch('doctors/{doctor}/toggle-bookings', [Admin\DoctorController::class, 'toggleBookings'])->name('doctors.toggle-bookings');
+            Route::patch('doctors/{doctor}/toggle-prescribe', [Admin\DoctorController::class, 'togglePrescribe'])->middleware('throttle:20,1,t147')->name('doctors.toggle-prescribe');
             Route::patch('staff/{staff}/toggle', [Admin\StaffController::class, 'toggle'])->name('staff.toggle');
             Route::post('staff/{staff}/reset-2fa', [Admin\StaffController::class, 'resetTwoFactor'])->name('staff.reset-2fa');
             Route::resource('staff', Admin\StaffController::class)->except('show');

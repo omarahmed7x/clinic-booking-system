@@ -16,11 +16,11 @@
 </div>
 
 <form method="GET" action="{{ route('admin.reports.index') }}" class="card mb-4 flex flex-wrap items-end gap-3">
-    <div><label class="label">من يوم</label><input type="date" name="from" class="input" value="{{ $from }}"></div>
-    <div><label class="label">لـ يوم</label><input type="date" name="to" class="input" value="{{ $to }}"></div>
+    <div><label class="label" for="f-from">من يوم</label><input type="date" id="f-from" name="from" class="input" value="{{ $from }}"></div>
+    <div><label class="label" for="f-to">لـ يوم</label><input type="date" id="f-to" name="to" class="input" value="{{ $to }}"></div>
     <div>
-        <label class="label">الدكتور</label>
-        <select name="doctor" class="input">
+        <label class="label" for="f-doctor">الدكتور</label>
+        <select id="f-doctor" name="doctor" class="input">
             <option value="">كل الدكاترة</option>
             @foreach ($doctors as $d)<option value="{{ $d->id }}" @selected((string) $doctorId === (string) $d->id)>{{ $d->name }}</option>@endforeach
         </select>

@@ -33,6 +33,7 @@ class Audit
     public static function labels(): array
     {
         return [
+            'doctor.toggle_prescribe' => 'تغيير تصريح روشتات دكتور',
             'staff.login' => 'دخول موظف',
             'staff.login_failed' => 'محاولة دخول فاشلة',
             'staff.login_locked' => 'قفل مؤقت للدخول',

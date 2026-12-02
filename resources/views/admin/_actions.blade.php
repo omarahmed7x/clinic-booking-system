@@ -10,7 +10,7 @@
 
     // Rx-2: الاستقبال بيشوف حالة الروشتة بس (مفيش محتوى) + إرسال تعليمات الاستلام / طلب من الدكتور
     $rxDesk = \App\Support\Prescriptions::canRead() && ! $me->isDoctor() && in_array($a->status, ['confirmed', 'completed'], true);
-    $rxPending = $rxDesk && \App\Models\PrescriptionRequest::where('appointment_id', $a->id)->where('status', 'pending')->exists();
+    $rxPending = $rxDesk && in_array($a->id, \App\Models\PrescriptionRequest::pendingAppointmentIds(), true);
 
     // الزرار الأساسي حسب الحالة
     $primary = null;

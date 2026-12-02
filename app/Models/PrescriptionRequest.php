@@ -27,7 +27,26 @@ class PrescriptionRequest extends Model
 
     protected $fillable = ['appointment_id', 'doctor_id', 'requested_by', 'status', 'reason_code', 'note', 'decline_code', 'resolved_by', 'resolved_at'];
 
+    protected static function booted(): void
+    {
+        static::saved(fn () => self::flushPendingCache());
+    }
+
     protected $casts = ['note' => 'encrypted', 'resolved_at' => 'datetime', 'created_at' => 'datetime'];
+
+    /** @var array<int,int>|null كاش للطلب الواحد (بيمنع استعلام لكل صف في القايمة) */
+    private static ?array $pendingIds = null;
+
+    /** @return array<int,int> */
+    public static function pendingAppointmentIds(): array
+    {
+        return self::$pendingIds ??= static::where('status', 'pending')->pluck('appointment_id')->all();
+    }
+
+    public static function flushPendingCache(): void
+    {
+        self::$pendingIds = null;
+    }
 
     /** @return BelongsTo<Appointment, $this> */
     public function appointment(): BelongsTo

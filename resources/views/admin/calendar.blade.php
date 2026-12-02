@@ -47,7 +47,7 @@
         <form method="GET" class="ms-auto flex items-center gap-2">
             <input type="hidden" name="view" value="{{ $view }}">
             <input type="hidden" name="date" value="{{ $anchor->toDateString() }}">
-            <select name="doctor" class="input !w-auto min-w-[9rem]">
+            <select name="doctor" aria-label="الدكتور" class="input !w-auto min-w-[9rem]">
                 <option value="">كل الأطباء</option>
                 @foreach ($doctors as $d)<option value="{{ $d->id }}" @selected((string) request('doctor') === (string) $d->id)>{{ $d->name }}</option>@endforeach
             </select>

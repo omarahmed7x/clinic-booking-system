@@ -8,7 +8,7 @@
     @if ($waitlist)
         <p class="mb-4 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800 ring-1 ring-amber-200">الحجز ده من قائمة الانتظار: {{ $waitlist->patient_name }} — بعد التأكيد العنصر هيتعلّم "اتحجز" ويتربط بالحجز تلقائيًا.</p>
     @endif
-    <form method="POST" action="{{ route('admin.bookings.store') }}" class="space-y-4">
+    <form method="POST" action="{{ route('admin.bookings.store') }}" class="space-y-4" data-recep data-slots-url="{{ route('booking.slots') }}">
         @csrf
         @if ($waitlist)<input type="hidden" name="waitlist_id" value="{{ $waitlist->id }}">@endif
         <div class="grid gap-4 sm:grid-cols-2">
@@ -61,30 +61,5 @@
     </form>
 </div>
 
-<script nonce="{{ request()->attributes->get('csp_nonce') }}">
-    const slotsUrl = @json(route('booking.slots'));
-    const box = document.getElementById('slotsBox');
-    const timeInput = document.getElementById('timeInput');
-    async function load() {
-        const d = document.getElementById('doctor_id').value;
-        const date = document.getElementById('date').value;
-        timeInput.value = '';
-        if (!d || !date) return;
-        box.innerHTML = '<div class="skeleton h-9 w-24"></div>'.repeat(6);
-        const res = await fetch(`${slotsUrl}?doctor_id=${d}&date=${date}`, { headers: { Accept: 'application/json' } });
-        const { slots } = await res.json();
-        box.innerHTML = '';
-        if (!slots.length) { box.innerHTML = '<span class="rounded-xl bg-amber-50 px-4 py-2.5 font-bold text-amber-800 ring-1 ring-amber-200">مفيش مواعيد متاحة في اليوم ده.</span>'; return; }
-        slots.forEach(s => {
-            const b = document.createElement('button');
-            b.type = 'button'; b.textContent = s.label; b.dataset.value = s.value;
-            b.className = 'rounded-xl border-2 border-slate-200 bg-white px-3.5 py-1.5 font-bold text-slate-700 transition hover:border-brand-400';
-            b.onclick = () => { box.querySelectorAll('button').forEach(x => x.classList.remove('!border-brand-600', '!bg-brand-600', '!text-white')); b.classList.add('!border-brand-600', '!bg-brand-600', '!text-white'); timeInput.value = s.value; };
-            box.appendChild(b);
-        });
-    }
-    document.getElementById('doctor_id').addEventListener('change', load);
-    document.getElementById('date').addEventListener('change', load);
-    if (document.getElementById('doctor_id').value) load();
-</script>
+
 @endsection

@@ -81,7 +81,7 @@
             </div>
             <div class="mt-2 flex items-center gap-2">
                 <span class="text-xs font-bold text-slate-400">يوم تاني؟</span>
-                <input type="date" name="date" id="dateInput" class="input !w-auto !px-3" value="{{ old('date') }}"
+                <input type="date" name="date" id="dateInput" aria-label="اليوم" class="input !w-auto !px-3" value="{{ old('date') }}"
                     min="{{ now()->toDateString() }}" max="{{ $maxDate }}">
             </div>
             @error('date') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ $message }}</p> @enderror
