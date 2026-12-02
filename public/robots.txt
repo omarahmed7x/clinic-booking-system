@@ -1,2 +1,8 @@
 User-agent: *
-Disallow:
+Disallow: /admin
+Disallow: /track
+Disallow: /account
+Disallow: /book/thanks
+Disallow: /media/
+
+Sitemap: /sitemap.xml

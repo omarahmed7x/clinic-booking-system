@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('noindex', '1')
 @section('title', 'تم استلام حجزك - '.config('clinic.name'))
 
 @section('content')

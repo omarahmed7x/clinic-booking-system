@@ -8,8 +8,8 @@
     <div class="card space-y-4">
         <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="building" class="h-5 w-5 text-brand-600" /> بيانات العيادة (بتظهر في الموقع)</h2>
         <div class="grid gap-4 sm:grid-cols-2">
-            <div><label class="label">اسم العيادة</label><input name="clinic_name" class="input" value="{{ old('clinic_name', $s('clinic_name')) }}">@error('clinic_name')<p class="err">{{ $message }}</p>@enderror</div>
-            <div><label class="label">العملة</label><input name="currency" class="input" value="{{ old('currency', $s('currency', 'جنيه')) }}" required>@error('currency')<p class="err">{{ $message }}</p>@enderror</div>
+            <div><label class="label" for="f-clinic-name">اسم العيادة</label><input id="f-clinic-name" name="clinic_name" class="input" value="{{ old('clinic_name', $s('clinic_name')) }}">@error('clinic_name')<p class="err">{{ $message }}</p>@enderror</div>
+            <div><label class="label" for="f-currency">العملة</label><input id="f-currency" name="currency" class="input" value="{{ old('currency', $s('currency', 'جنيه')) }}" required>@error('currency')<p class="err">{{ $message }}</p>@enderror</div>
 
         </div>
 
@@ -20,27 +20,27 @@
         @error('reminder_template')<p class="err">{{ $message }}</p>@enderror
         </div>
 
-        <div><label class="label">جملة تعريفية قصيرة</label><input name="clinic_tagline" class="input" value="{{ old('clinic_tagline', $s('clinic_tagline')) }}">@error('clinic_tagline')<p class="err">{{ $message }}</p>@enderror</div>
+        <div><label class="label" for="f-clinic-tagline">جملة تعريفية قصيرة</label><input id="f-clinic-tagline" name="clinic_tagline" class="input" value="{{ old('clinic_tagline', $s('clinic_tagline')) }}">@error('clinic_tagline')<p class="err">{{ $message }}</p>@enderror</div>
         <div class="grid gap-4 sm:grid-cols-2">
-            <div><label class="label">تليفون العيادة</label><input name="clinic_phone" class="input" dir="ltr" value="{{ old('clinic_phone', $s('clinic_phone')) }}">@error('clinic_phone')<p class="err">{{ $message }}</p>@enderror</div>
-            <div><label class="label">رقم واتساب (بكود الدولة بدون +)</label><input name="clinic_whatsapp" class="input" dir="ltr" placeholder="2010xxxxxxxx" value="{{ old('clinic_whatsapp', $s('clinic_whatsapp')) }}">@error('clinic_whatsapp')<p class="err">{{ $message }}</p>@enderror</div>
+            <div><label class="label" for="f-clinic-phone">تليفون العيادة</label><input id="f-clinic-phone" name="clinic_phone" class="input" dir="ltr" value="{{ old('clinic_phone', $s('clinic_phone')) }}">@error('clinic_phone')<p class="err">{{ $message }}</p>@enderror</div>
+            <div><label class="label" for="f-clinic-whatsapp">رقم واتساب (بكود الدولة بدون +)</label><input id="f-clinic-whatsapp" name="clinic_whatsapp" class="input" dir="ltr" placeholder="2010xxxxxxxx" value="{{ old('clinic_whatsapp', $s('clinic_whatsapp')) }}">@error('clinic_whatsapp')<p class="err">{{ $message }}</p>@enderror</div>
         </div>
-        <div><label class="label">العنوان</label><input name="clinic_address" class="input" value="{{ old('clinic_address', $s('clinic_address')) }}">@error('clinic_address')<p class="err">{{ $message }}</p>@enderror</div>
-        <div><label class="label">مواعيد العمل (نص يظهر في الموقع)</label><input name="clinic_hours_text" class="input" value="{{ old('clinic_hours_text', $s('clinic_hours_text')) }}">@error('clinic_hours_text')<p class="err">{{ $message }}</p>@enderror</div>
+        <div><label class="label" for="f-clinic-address">العنوان</label><input id="f-clinic-address" name="clinic_address" class="input" value="{{ old('clinic_address', $s('clinic_address')) }}">@error('clinic_address')<p class="err">{{ $message }}</p>@enderror</div>
+        <div><label class="label" for="f-clinic-hours-text">مواعيد العمل (نص يظهر في الموقع)</label><input id="f-clinic-hours-text" name="clinic_hours_text" class="input" value="{{ old('clinic_hours_text', $s('clinic_hours_text')) }}">@error('clinic_hours_text')<p class="err">{{ $message }}</p>@enderror</div>
     </div>
 
     <div class="card space-y-4">
         <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="clock" class="h-5 w-5 text-brand-600" /> قواعد الحجز</h2>
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
-                <label class="label">الإلغاء متاح قبل الميعاد بـ (ساعة)</label>
-                <input type="number" min="0" max="240" name="cancel_hours_before" class="input" value="{{ old('cancel_hours_before', $s('cancel_hours_before', 2)) }}" required>
+                <label class="label" for="f-cancel-hours-before">الإلغاء متاح قبل الميعاد بـ (ساعة)</label>
+                <input type="number" min="0" max="240" id="f-cancel-hours-before" name="cancel_hours_before" class="input" value="{{ old('cancel_hours_before', $s('cancel_hours_before', 2)) }}" required>
                 <p class="mt-1 text-xs text-slate-500">صفر يعني الإلغاء متاح لآخر لحظة.</p>
                 @error('cancel_hours_before')<p class="err">{{ $message }}</p>@enderror
             </div>
             <div>
-                <label class="label">تغيير الميعاد متاح قبل الموعد بـ (ساعة)</label>
-                <input type="number" min="0" max="240" name="reschedule_hours_before" class="input" value="{{ old('reschedule_hours_before', $s('reschedule_hours_before', 12)) }}" required>
+                <label class="label" for="f-reschedule-hours-before">تغيير الميعاد متاح قبل الموعد بـ (ساعة)</label>
+                <input type="number" min="0" max="240" id="f-reschedule-hours-before" name="reschedule_hours_before" class="input" value="{{ old('reschedule_hours_before', $s('reschedule_hours_before', 12)) }}" required>
                 @error('reschedule_hours_before')<p class="err">{{ $message }}</p>@enderror
             </div>
         </div>
@@ -56,7 +56,7 @@
         <div data-holidays>
             <label class="label">أجازات العيادة الرسمية</label>
             <div class="flex items-center gap-2">
-                <input type="date" class="input !w-auto" data-holidays-date min="{{ today()->toDateString() }}">
+                <input type="date" aria-label="يوم الأجازة" class="input !w-auto" data-holidays-date min="{{ today()->toDateString() }}">
                 <button type="button" class="btn btn-secondary btn-sm" data-holidays-add><x-icon name="plus" class="h-4 w-4" /> إضافة اليوم</button>
             </div>
             <div class="mt-2 flex min-h-[2.5rem] flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 p-2" data-holidays-list></div>
@@ -104,8 +104,8 @@
         @endif
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
-                <label class="label">التذكير التلقائي قبل الميعاد بـ (ساعة)</label>
-                <input type="number" min="1" max="168" name="reminder_hours_before" class="input" value="{{ old('reminder_hours_before', $s('reminder_hours_before', 24)) }}" required>
+                <label class="label" for="f-reminder-hours-before">التذكير التلقائي قبل الميعاد بـ (ساعة)</label>
+                <input type="number" min="1" max="168" id="f-reminder-hours-before" name="reminder_hours_before" class="input" value="{{ old('reminder_hours_before', $s('reminder_hours_before', 24)) }}" required>
                 <p class="mt-1 text-xs text-slate-500">بيشتغل بالـ scheduler (شوف README قسم التذكيرات) وبنفس قالب التذكير فوق، وبرضه عن طريق مزوّد الرسائل الحالي.</p>
                 @error('reminder_hours_before')<p class="err">{{ $message }}</p>@enderror
             </div>
@@ -116,8 +116,8 @@
         <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="database" class="h-5 w-5 text-brand-600" /> النسخ الاحتياطي التلقائي</h2>
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
-                <label class="label">الاحتفاظ بالنسخ لمدة (يوم)</label>
-                <input type="number" min="1" max="365" name="backup_retention_days" class="input" value="{{ old('backup_retention_days', $s('backup_retention_days', 14)) }}" required>
+                <label class="label" for="f-backup-retention-days">الاحتفاظ بالنسخ لمدة (يوم)</label>
+                <input type="number" min="1" max="365" id="f-backup-retention-days" name="backup_retention_days" class="input" value="{{ old('backup_retention_days', $s('backup_retention_days', 14)) }}" required>
                 <p class="mt-1 text-xs text-slate-500">النسخة اليومية (3:00 ص) بتمسح الأقدم من المدة دي مع الاحتفاظ بآخر 3 نسخ على الأقل.</p>
                 @error('backup_retention_days')<p class="err">{{ $message }}</p>@enderror
             </div>
@@ -157,7 +157,7 @@
         @endif
         <form method="POST" action="{{ route('admin.settings.logo') }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
             @csrf
-            <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="text-sm" required>
+            <input type="file" aria-label="لوجو العيادة" name="logo" accept="image/png,image/jpeg,image/webp" class="text-sm" required>
             <button class="btn btn-primary btn-sm"><x-icon name="check" class="h-4 w-4" /> رفع اللوجو</button>
         </form>
         @if ($logo)
@@ -167,7 +167,7 @@
     @error('logo')<p class="err">{{ $message }}</p>@enderror
 </div>
 @if (auth('staff')->user()->isOwner())
-@php($pm = \App\Support\Prescriptions::mode())
+@php $pm = \App\Support\Prescriptions::mode(); @endphp
 <div class="card mt-4 max-w-3xl space-y-4" id="rx-module">
     <div class="flex items-center justify-between gap-3">
         <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white"><x-icon name="pill" class="h-5 w-5 text-brand-600" /> وحدة الروشتات</h2>
@@ -176,6 +176,12 @@
     @unless (\App\Support\Prescriptions::layer1())
         <p class="rounded-xl bg-rose-50 p-3 text-sm font-bold text-rose-800">الوحدة متوقفة بمفتاح المطوّر (PRESCRIPTIONS_ENABLED=false في .env). مينفعش تتفتح من هنا.</p>
     @endunless
+    @php $rxStats = ['pending' => \App\Models\PrescriptionRequest::where('status', 'pending')->count(), 'expired' => \App\Models\PrescriptionRequest::where('status', 'expired')->where('resolved_at', '>=', now()->subDays(7))->count(), 'sent' => \App\Models\PrescriptionDelivery::where('created_at', '>=', now()->subDays(7))->count()]; @endphp
+    <div class="grid grid-cols-3 gap-2 text-center text-xs">
+        <div class="rounded-xl bg-slate-50 p-2 dark:bg-navy-800"><div class="text-lg font-black">{{ $rxStats['pending'] }}</div>طلبات مفتوحة</div>
+        <div class="rounded-xl bg-slate-50 p-2 dark:bg-navy-800"><div class="text-lg font-black">{{ $rxStats['expired'] }}</div>انتهت (7 أيام)</div>
+        <div class="rounded-xl bg-slate-50 p-2 dark:bg-navy-800"><div class="text-lg font-black">{{ $rxStats['sent'] }}</div>تعليمات اتجهزت (7 أيام)</div>
+    </div>
     <form method="POST" action="{{ route('admin.settings.prescriptions') }}" class="space-y-3">
         @csrf
         <div class="grid gap-2 sm:grid-cols-3">

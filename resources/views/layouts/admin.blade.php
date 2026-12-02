@@ -33,6 +33,10 @@
         </div>
 
         <nav class="flex-1 space-y-1 overflow-y-auto p-3">
+            <div class="px-3 pb-1 pt-3 text-[10px] font-black uppercase tracking-wider text-slate-400">التشغيل</div>
+            <a href="{{ route('admin.today') }}" class="side-link {{ request()->routeIs('admin.today') ? 'side-link-active' : '' }}">
+                <x-icon name="clock" class="h-5 w-5" /> اليوم
+            </a>
             <a href="{{ route('admin.dashboard') }}" class="side-link {{ request()->routeIs('admin.dashboard') || request()->routeIs('admin.appointments.*') ? 'side-link-active' : '' }}">
                 <x-icon name="grid" class="h-5 w-5" /> الحجوزات
             </a>
@@ -53,6 +57,7 @@
                 <x-icon name="clock" class="h-5 w-5" /> قائمة الانتظار
             </a>
             @if ($me->isAdminLevel())
+            <div class="px-3 pb-1 pt-3 text-[10px] font-black uppercase tracking-wider text-slate-400">الأطباء والخدمات</div>
                 <a href="{{ route('admin.doctors.index') }}" class="side-link {{ request()->routeIs('admin.doctors.*') ? 'side-link-active' : '' }}">
                     <x-icon name="stethoscope" class="h-5 w-5" /> الأطباء
                 </a>
@@ -65,6 +70,7 @@
                 <a href="{{ route('admin.staff.index') }}" class="side-link {{ request()->routeIs('admin.staff.*') ? 'side-link-active' : '' }}">
                     <x-icon name="users" class="h-5 w-5" /> الموظفون
                 </a>
+            <div class="px-3 pb-1 pt-3 text-[10px] font-black uppercase tracking-wider text-slate-400">التقارير والإعدادات</div>
                 <a href="{{ route('admin.reports.index') }}" class="side-link {{ request()->routeIs('admin.reports.*') ? 'side-link-active' : '' }}">
                     <x-icon name="chart" class="h-5 w-5" /> التقارير
                 </a>
@@ -73,6 +79,7 @@
                 </a>
             @endif
             @if ($me->isOwner())
+            <div class="px-3 pb-1 pt-3 text-[10px] font-black uppercase tracking-wider text-slate-400">النظام</div>
                 <a href="{{ route('admin.backups.index') }}" class="side-link {{ request()->routeIs('admin.backups.*') ? 'side-link-active' : '' }}">
                     <x-icon name="database" class="h-5 w-5" /> النسخ الاحتياطي
                 </a>
@@ -88,6 +95,13 @@
                     <x-icon name="calendar" class="h-5 w-5" /> جدولي
                 </a>
             @endif
+            @if ($me->isDoctor() && \App\Support\Prescriptions::canRead())
+                @php $rxOpen = $me->doctorProfile ? \App\Models\PrescriptionRequest::where('doctor_id', $me->doctorProfile->id)->where('status', 'pending')->count() : 0; @endphp
+                <a href="{{ route('admin.rx-requests') }}" class="side-link {{ request()->routeIs('admin.rx-requests') ? 'side-link-active' : '' }}">
+                    <x-icon name="pill" class="h-5 w-5" /> طلبات الاستقبال @if ($rxOpen)<span class="ms-auto rounded-full bg-rose-500 px-2 text-[10px] font-black text-white">{{ $rxOpen }}</span>@endif
+                </a>
+            @endif
+            <div class="px-3 pb-1 pt-3 text-[10px] font-black uppercase tracking-wider text-slate-400">حسابي</div>
             <a href="{{ route('admin.2fa') }}" class="side-link {{ request()->routeIs('admin.2fa*') ? 'side-link-active' : '' }}">
                 <x-icon name="shield" class="h-5 w-5" /> التحقق بخطوتين
             </a>
@@ -140,7 +154,7 @@
             </div>
         </header>
 
-        <main class="flex-1 p-4 sm:p-6">
+        <main id="app-main" class="flex-1 p-4 sm:p-6">
             @include('partials.flash')
             @if (\App\Support\Prescriptions::mode() !== 'on' && ($me->isOwner() || $me->isDoctor()))
                 <div class="mb-4 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-900 ring-1 ring-amber-200" role="status">وحدة الروشتات {{ \App\Support\Prescriptions::label(\App\Support\Prescriptions::mode()) }} دلوقتي.@if ($me->isOwner()) <a class="underline" href="{{ route('admin.settings.edit') }}#rx-module">تغيير الوضع</a>@endif</div>
@@ -184,5 +198,9 @@
         <button class="btn btn-secondary mt-4 w-full" data-modal-close>قفل</button>
     </div>
 </div>
+    {{-- نافذة الإضافة/التعديل: صفحات النماذج بتتفتح هنا بدل ما المستخدم يسيب الصفحة --}}
+    <div id="m-page" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="نموذج">
+        <div class="modal-card !max-w-2xl max-h-[92vh] overflow-y-auto" data-page-body></div>
+    </div>
 </body>
 </html>

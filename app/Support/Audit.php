@@ -33,6 +33,7 @@ class Audit
     public static function labels(): array
     {
         return [
+            'doctor.toggle_prescribe' => 'تغيير تصريح روشتات دكتور',
             'staff.login' => 'دخول موظف',
             'staff.login_failed' => 'محاولة دخول فاشلة',
             'staff.login_locked' => 'قفل مؤقت للدخول',
@@ -53,6 +54,7 @@ class Audit
             'service.created' => 'إضافة خدمة',
             'service.updated' => 'تعديل خدمة',
             'service.deleted' => 'حذف خدمة',
+            'appointment.arrived' => 'وصول مريض',
             'appointment.confirmed' => 'تأكيد حجز',
             'appointment.rejected' => 'رفض حجز',
             'appointment.cancelled' => 'إلغاء حجز',
@@ -95,6 +97,12 @@ class Audit
             'prescription.write_blocked' => 'محاولة كتابة روشتة محجوبة',
             'prescription.saved' => 'حفظ مسودة روشتة',
             'prescription.published' => 'نشر روشتة للمريض',
+            'prescription.delivery_sent' => 'تجهيز تعليمات استلام الروشتة',
+            'prescription.delivery_blocked' => 'إرسال تعليمات استلام محجوب',
+            'prescription.requested' => 'طلب روشتة من الدكتور',
+            'prescription.request_cancelled' => 'إلغاء طلب روشتة',
+            'prescription.request_declined' => 'اعتذار الدكتور عن طلب روشتة',
+            'prescription.request_expired' => 'انتهاء طلب روشتة',
             'prescription.viewed' => 'عرض روشتة',
             'prescription.attachment_uploaded' => 'رفع صورة روشتة',
             'prescription.attachment_deleted' => 'مسح صورة روشتة',

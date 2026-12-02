@@ -1,6 +1,17 @@
 @extends('layouts.app')
 @section('title', config('clinic.name').' - احجز ميعادك أونلاين')
 
+@push('head')
+<script type="application/ld+json">{!! json_encode([
+    '@context' => 'https://schema.org',
+    '@type' => 'MedicalClinic',
+    'name' => config('clinic.name'),
+    'telephone' => config('clinic.phone'),
+    'address' => config('clinic.address'),
+    'url' => url('/'),
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
+@endpush
+
 @section('content')
 
 {{-- ===== Hero ===== --}}
@@ -155,6 +166,15 @@
                         </div>
                     </div>
                     <p class="mt-4 flex-1 text-sm leading-7 text-slate-500">{{ $doctor->bio }}</p>
+                    @php($next = app(\App\Services\SlotService::class)->nextAvailable($doctor))
+                    @if ($next)
+                        <a href="{{ route('booking.create', ['doctor' => $doctor->id, 'date' => $next['date'], 'time' => $next['time']]) }}" class="mt-4 flex items-center justify-between gap-2 rounded-xl bg-brand-50 px-3 py-2 text-sm font-bold text-brand-700 ring-1 ring-brand-100 transition hover:bg-brand-100">
+                            <span class="flex items-center gap-1.5"><x-icon name="clock" class="h-4 w-4" /> أقرب ميعاد: {{ $next['label'] }}</span>
+                            <span class="text-xs">احجزه</span>
+                        </a>
+                    @else
+                        <p class="mt-4 rounded-xl bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500">مفيش مواعيد متاحة حاليًا</p>
+                    @endif
                     <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
                         <span class="text-sm font-extrabold text-slate-700">{{ $doctor->fee }} جنيه <span class="text-xs font-semibold text-slate-400">/ كشف</span></span>
                         <a href="{{ route('booking.create', ['doctor' => $doctor->id]) }}" class="btn btn-primary btn-sm">احجز معاه</a>

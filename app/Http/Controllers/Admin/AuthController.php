@@ -80,7 +80,7 @@ class AuthController extends Controller
             Audit::log('staff.login', Auth::guard('staff')->user(), Auth::guard('staff')->user());
             self::trackLogin(Auth::guard('staff')->user(), $request);
 
-            return redirect()->intended(route('admin.dashboard'));
+            return redirect()->intended(route(Auth::guard('staff')->user()->role === 'secretary' ? 'admin.today' : 'admin.dashboard'));
         }
 
         // نسجّل اسم المستخدم بس لو شكله اسم مستخدم (مش كلمة سر اتكتبت غلط في الخانة)

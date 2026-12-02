@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('noindex', '1')
 @section('title', 'تأكيد رقم الموبايل - '.config('clinic.name'))
 
 @section('content')

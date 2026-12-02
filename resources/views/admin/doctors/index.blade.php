@@ -38,6 +38,11 @@
                 <form method="POST" action="{{ route('admin.doctors.toggle-bookings', $d) }}">@csrf @method('PATCH')
                     <button class="btn {{ $d->accepting_bookings ? 'btn-secondary' : 'btn-primary' }} btn-sm"><x-icon name="{{ $d->accepting_bookings ? 'ban' : 'check' }}" class="h-4 w-4" /> {{ $d->accepting_bookings ? 'إيقاف الحجز مؤقتًا' : 'فتح الحجز' }}</button>
                 </form>
+                @if (\App\Support\Prescriptions::layer1())
+                    <form method="POST" action="{{ route('admin.doctors.toggle-prescribe', $d) }}">@csrf @method('PATCH')
+                        <button class="btn btn-secondary btn-sm"><x-icon name="{{ $d->can_prescribe ? 'ban' : 'check' }}" class="h-4 w-4" /> {{ $d->can_prescribe ? 'سحب تصريح الروشتات' : 'السماح بالروشتات' }}</button>
+                    </form>
+                @endif
                 <form method="POST" action="{{ route('admin.doctors.destroy', $d) }}" data-confirm="حذف الدكتور وكل حجوزاته وحساب دخوله؟">@csrf @method('DELETE')<button class="btn btn-danger btn-sm"><x-icon name="trash" class="h-4 w-4" /> حذف</button></form>
             </div>
         </div>

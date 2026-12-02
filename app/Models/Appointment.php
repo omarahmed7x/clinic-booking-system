@@ -66,6 +66,7 @@ class Appointment extends Model
     protected $casts = [
         'date' => 'date',
         'confirmed_at' => 'datetime',
+        'arrived_at' => 'datetime',
         'otp_verified_at' => 'datetime',
         'reminder_sent_at' => 'datetime',
         'privacy_consented_at' => 'datetime',

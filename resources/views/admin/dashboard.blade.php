@@ -51,15 +51,15 @@
         <span class="pointer-events-none absolute inset-y-0 start-0 grid w-10 place-items-center text-slate-400"><x-icon name="search" class="h-5 w-5" /></span>
         <input name="q" id="dashSearch" value="{{ request('q') }}" placeholder="بحث: اسم / موبايل كامل / كود — أو دوس /" class="input ps-10" data-live-search>
     </div>
-    <select name="doctor" class="input !w-auto min-w-[9rem] flex-1 sm:flex-none">
+    <select name="doctor" aria-label="الدكتور" class="input !w-auto min-w-[9rem] flex-1 sm:flex-none">
         <option value="">كل الأطباء</option>
         @foreach ($doctors as $d)<option value="{{ $d->id }}" @selected(request('doctor') == $d->id)>{{ $d->name }}</option>@endforeach
     </select>
-    <select name="status" class="input !w-auto min-w-[9rem] flex-1 sm:flex-none">
+    <select name="status" aria-label="الحالة" class="input !w-auto min-w-[9rem] flex-1 sm:flex-none">
         <option value="">كل الحالات</option>
         @foreach (\App\Models\Appointment::STATUS_LABELS as $k => $v)<option value="{{ $k }}" @selected(request('status') === $k)>{{ $v }}</option>@endforeach
     </select>
-    <input type="date" name="date" value="{{ request('date') }}" class="input !w-auto flex-1 sm:flex-none">
+    <input type="date" name="date" aria-label="التاريخ" value="{{ request('date') }}" class="input !w-auto flex-1 sm:flex-none">
     <div class="flex w-full gap-2 sm:w-auto">
         <button class="btn btn-primary flex-1">بحث</button>
         <a href="{{ route('admin.dashboard', ['all' => 1]) }}" class="btn btn-secondary" title="كل الحجوزات حتى القديمة">الكل</a>

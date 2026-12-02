@@ -5,9 +5,9 @@
 <form method="POST" action="{{ $service->exists ? route('admin.services.update', $service) : route('admin.services.store') }}" class="card max-w-xl space-y-4">
     @csrf
     @if ($service->exists) @method('PUT') @endif
-    <div><label class="label">اسم الخدمة</label><input name="name" class="input" value="{{ old('name', $service->name) }}" required>@error('name')<p class="err">{{ $message }}</p>@enderror</div>
-    <div><label class="label">الوصف</label><textarea name="description" rows="3" class="input">{{ old('description', $service->description) }}</textarea>@error('description')<p class="err">{{ $message }}</p>@enderror</div>
-    <div><label class="label">السعر (جنيه)</label><input type="number" min="0" name="price" class="input" value="{{ old('price', $service->price ?? 0) }}" required>@error('price')<p class="err">{{ $message }}</p>@enderror</div>
+    <div><label class="label" for="f-name">اسم الخدمة</label><input id="f-name" name="name" class="input" value="{{ old('name', $service->name) }}" required>@error('name')<p class="err">{{ $message }}</p>@enderror</div>
+    <div><label class="label" for="f-description">الوصف</label><textarea id="f-description" name="description" rows="3" class="input">{{ old('description', $service->description) }}</textarea>@error('description')<p class="err">{{ $message }}</p>@enderror</div>
+    <div><label class="label" for="f-price">السعر (جنيه)</label><input type="number" min="0" id="f-price" name="price" class="input" value="{{ old('price', $service->price ?? 0) }}" required>@error('price')<p class="err">{{ $message }}</p>@enderror</div>
     <div>
         <label class="label">الأيقونة</label>
         @php $cur = old('icon', $service->icon ?: 'stethoscope'); @endphp

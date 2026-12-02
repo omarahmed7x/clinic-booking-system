@@ -43,6 +43,9 @@ class BookingController extends Controller
             'services' => Service::where('is_active', true)->get(),
             'selectedDoctor' => $request->integer('doctor'),
             'selectedService' => $request->integer('service'),
+            // من كارت «أقرب ميعاد»: يوم وساعة جاهزين (بنتحقق من الصيغة بس، والتوافر بيتأكد وقت الحجز)
+            'presetDate' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('date')) ? (string) $request->query('date') : null,
+            'presetTime' => preg_match('/^\d{2}:\d{2}$/', (string) $request->query('time')) ? (string) $request->query('time') : null,
             'maxDate' => Carbon::today()->addDays(SlotService::MAX_DAYS_AHEAD)->toDateString(),
             'holidays' => Setting::holidays(),
             'closedWeekdays' => Setting::closedWeekdays(),

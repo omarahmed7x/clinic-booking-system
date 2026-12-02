@@ -3,7 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="{{ config('clinic.name') }} - احجز ميعادك أونلاين بسهولة">
+    @php($metaDesc = trim($__env->yieldContent('meta_description')) ?: config('clinic.name').' - احجز ميعادك أونلاين بسهولة')
+    <meta name="description" content="{{ $metaDesc }}">
+    <link rel="canonical" href="{{ url()->current() }}">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="ar_EG">
+    <meta property="og:site_name" content="{{ config('clinic.name') }}">
+    <meta property="og:title" content="{{ trim($__env->yieldContent('title')) ?: config('clinic.name') }}">
+    <meta property="og:description" content="{{ $metaDesc }}">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta name="theme-color" content="#0f1f4a">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="preload" href="/fonts/cairo-0.woff2" as="font" type="font/woff2" crossorigin>
+    @if (View::hasSection('noindex'))<meta name="robots" content="noindex, nofollow">@endif
+    @stack('head')
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -77,7 +90,7 @@
         </div>
     </header>
 
-    <main class="flex-1">
+    <main @if (View::hasSection('inplace')) id="app-main" @endif class="flex-1">
         @include('partials.flash')
         @yield('content')
     </main>
@@ -131,6 +144,14 @@
         document.getElementById('navToggle')?.addEventListener('click', () =>
             document.getElementById('navMenu').classList.toggle('hidden'));
     </script>
+@unless (View::hasSection('inplace') || request()->routeIs('booking.*'))
+    <div class="h-14 sm:hidden" aria-hidden="true"></div>
+    <nav class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 gap-2 border-t border-slate-200 bg-white/95 p-2 backdrop-blur sm:hidden" aria-label="إجراءات سريعة" data-mobile-bar>
+        <a href="{{ route('booking.create') }}" class="btn btn-primary btn-sm justify-center"><x-icon name="calendar" class="h-4 w-4" /> احجز</a>
+        <a href="tel:{{ config('clinic.phone') }}" class="btn btn-secondary btn-sm justify-center"><x-icon name="phone" class="h-4 w-4" /> اتصل</a>
+        <a href="https://wa.me/{{ config('clinic.whatsapp') }}" rel="noopener" class="btn btn-secondary btn-sm justify-center"><x-icon name="whatsapp" class="h-4 w-4" /> واتساب</a>
+    </nav>
+@endunless
 @include('partials.confirm-modal')
 </body>
 </html>

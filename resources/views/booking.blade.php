@@ -23,7 +23,7 @@
 
     <form method="POST" action="{{ route('booking.store') }}" id="bookingForm" class="mt-8 space-y-5">
         @csrf
-        <input type="hidden" name="time" id="timeInput" value="{{ old('time') }}">
+        <input type="hidden" name="time" id="timeInput" value="{{ old('time', $presetTime) }}">
 
         {{-- 1. الدكتور --}}
         <div class="card">
@@ -70,7 +70,7 @@
             <div class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2" data-day-strip="#dateInput" data-days-url="{{ route('booking.days') }}">
                 @foreach ($dayStates as $ds)
                     <button type="button" class="day-pick" data-day="{{ $ds['date'] }}" @disabled($ds['state'] !== 'open')
-                        aria-pressed="{{ old('date') === $ds['date'] ? 'true' : 'false' }}"
+                        aria-pressed="{{ old('date', $presetDate) === $ds['date'] ? 'true' : 'false' }}"
                         @if($ds['state'] !== 'open') data-tip="{{ $ds['label'] }}" @endif>
                         <span class="day-pick-name">{{ \App\Models\WorkingHour::DAYS[$ds['day']] }}</span>
                         <span class="day-pick-num">{{ \Carbon\Carbon::parse($ds['date'])->day }}</span>
@@ -81,7 +81,7 @@
             </div>
             <div class="mt-2 flex items-center gap-2">
                 <span class="text-xs font-bold text-slate-400">يوم تاني؟</span>
-                <input type="date" name="date" id="dateInput" class="input !w-auto !px-3" value="{{ old('date') }}"
+                <input type="date" name="date" id="dateInput" aria-label="اليوم" class="input !w-auto !px-3" value="{{ old('date', $presetDate) }}"
                     min="{{ now()->toDateString() }}" max="{{ $maxDate }}">
             </div>
             @error('date') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ $message }}</p> @enderror

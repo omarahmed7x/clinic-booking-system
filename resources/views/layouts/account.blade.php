@@ -1,5 +1,7 @@
 @extends('layouts.app')
 
+@section('inplace', '1')
+@section('noindex', '1')
 @section('content')
 <div class="mx-auto max-w-5xl px-4 py-8 sm:py-10">
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">

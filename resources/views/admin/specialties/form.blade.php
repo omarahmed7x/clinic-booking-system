@@ -5,8 +5,8 @@
 <form method="POST" action="{{ $specialty->exists ? route('admin.specialties.update', $specialty) : route('admin.specialties.store') }}" class="card max-w-xl space-y-4">
     @csrf
     @if ($specialty->exists) @method('PUT') @endif
-    <div><label class="label">اسم التخصص</label><input name="name" class="input" value="{{ old('name', $specialty->name) }}" required>@error('name')<p class="err">{{ $message }}</p>@enderror</div>
-    <div><label class="label">الوصف (اختياري)</label><textarea name="description" rows="2" class="input">{{ old('description', $specialty->description) }}</textarea>@error('description')<p class="err">{{ $message }}</p>@enderror</div>
+    <div><label class="label" for="f-name">اسم التخصص</label><input id="f-name" name="name" class="input" value="{{ old('name', $specialty->name) }}" required>@error('name')<p class="err">{{ $message }}</p>@enderror</div>
+    <div><label class="label" for="f-description">الوصف (اختياري)</label><textarea id="f-description" name="description" rows="2" class="input">{{ old('description', $specialty->description) }}</textarea>@error('description')<p class="err">{{ $message }}</p>@enderror</div>
     <div>
         <label class="label">الأيقونة</label>
         @php $cur = old('icon', $specialty->icon ?: 'stethoscope'); @endphp

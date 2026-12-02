@@ -25,4 +25,28 @@ class HomeController extends Controller
                 ->where('is_active', true)->ordered()->get()->groupBy(fn ($d) => $d->specialtyModel->name ?? $d->specialty),
         ]);
     }
+
+    /** صفحة عامة لكل دكتور (نبذة + تخصص + أقرب ميعاد). الدكتور غير النشط = 404 */
+    public function doctor(Doctor $doctor)
+    {
+        abort_unless($doctor->is_active, 404);
+        $doctor->load(['account:id,avatar_path', 'specialtyModel:id,name']);
+
+        return view('doctor', ['doctor' => $doctor, 'services' => Service::where('is_active', true)->get()]);
+    }
+
+    /** خريطة الموقع: الصفحات العامة + صفحات الأطباء النشطين بس */
+    public function sitemap()
+    {
+        $urls = [route('home'), route('doctors.all'), route('booking.create'), route('privacy')];
+        foreach (Doctor::where('is_active', true)->get(['id']) as $d) {
+            $urls[] = route('doctors.show', $d->id);
+        }
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+        foreach ($urls as $u) {
+            $xml .= '<url><loc>'.e($u).'</loc></url>';
+        }
+
+        return response($xml.'</urlset>', 200, ['Content-Type' => 'application/xml']);
+    }
 }

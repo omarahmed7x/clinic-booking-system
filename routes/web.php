@@ -36,6 +36,8 @@ Route::post('/book/{code}/payment-proof', [BookingController::class, 'paymentPro
 
 // كل الأطباء (حتى المخفيين من الرئيسية)
 Route::get('/doctors', [HomeController::class, 'doctors'])->name('doctors.all');
+Route::get('/doctors/{doctor}', [HomeController::class, 'doctor'])->whereNumber('doctor')->name('doctors.show');
+Route::get('/sitemap.xml', [HomeController::class, 'sitemap'])->name('sitemap');
 
 // صور مرفوعة (أفاتار/لوجو) — بتتقدم من روت، من غير symlink
 Route::get('/media/avatar/{user}', [MediaController::class, 'avatar'])->middleware('throttle:120,1,t24')->name('media.avatar');
@@ -103,6 +105,13 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('bookings', [Admin\ReceptionBookingController::class, 'store'])->middleware(['role:owner,admin,secretary', 'throttle:20,1,t93'])->name('bookings.store');
         Route::patch('appointments/{appointment}/staff-notes', [Admin\DashboardController::class, 'staffNotes'])->name('appointments.staff-notes');
         // الروشتة: الدكتور (على حجوزاته) أو المالك عرض-فقط بالإعداد — الفحص التفصيلي جوه الكنترولر
+        // Rx-2: مكتب الروشتات للاستقبال (حالة فقط) + طلبات الدكتور
+        Route::get('appointments/{appointment}/rx-desk', [Admin\PrescriptionDeskController::class, 'show'])->middleware(['prescriptions:read', 'throttle:60,1,t141'])->name('appointments.rx-desk');
+        Route::post('appointments/{appointment}/rx-desk/deliver', [Admin\PrescriptionDeskController::class, 'deliver'])->middleware(['prescriptions:read', 'throttle:20,1,t142'])->name('appointments.rx-desk.deliver');
+        Route::post('appointments/{appointment}/rx-desk/request', [Admin\PrescriptionDeskController::class, 'requestRx'])->middleware(['prescriptions:write', 'throttle:10,1,t143'])->name('appointments.rx-desk.request');
+        Route::post('rx-requests/{rxRequest}/cancel', [Admin\PrescriptionDeskController::class, 'cancelRequest'])->middleware('throttle:20,1,t144')->name('rx-requests.cancel');
+        Route::get('rx-requests', [Admin\PrescriptionDeskController::class, 'inbox'])->middleware(['prescriptions:read', 'throttle:60,1,t145'])->name('rx-requests');
+        Route::post('rx-requests/{rxRequest}/decline', [Admin\PrescriptionDeskController::class, 'decline'])->middleware(['prescriptions:write', 'throttle:20,1,t146'])->name('rx-requests.decline');
         Route::get('appointments/{appointment}/prescription', [Admin\PrescriptionController::class, 'edit'])->middleware('prescriptions:read')->name('appointments.prescription');
         Route::post('appointments/{appointment}/prescription', [Admin\PrescriptionController::class, 'store'])->middleware(['prescriptions:write', 'throttle:20,1,t129'])->name('appointments.prescription.store');
         // صورة روشتة بخط اليد: رفع/مسح للدكتور، وعرض لنفس المسموح لهم بالروشتة
@@ -122,6 +131,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
         Route::get('export', [Admin\DashboardController::class, 'export'])->middleware('throttle:10,1,t82')->name('export');
+        Route::get('today', [Admin\TodayController::class, 'index'])->name('today');
+        Route::patch('appointments/{appointment}/arrive', [Admin\TodayController::class, 'arrive'])->middleware('throttle:60,1,t148')->name('appointments.arrive');
+        Route::get('phone-flags/no-shows', [Admin\TodayController::class, 'noShows'])->middleware('throttle:60,1,t149')->name('phone-flags.no-shows');
         Route::get('appointments/{appointment}', [Admin\DashboardController::class, 'show'])->name('appointments.show');
         Route::get('appointments/{appointment}/panel/{panel}', [Admin\DashboardController::class, 'panel'])->where('panel', 'details|reschedule')->middleware('throttle:120,1,t140')->name('appointments.panel');
         Route::patch('appointments/{appointment}/{action}', [Admin\DashboardController::class, 'transition'])
@@ -151,6 +163,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::resource('services', Admin\ServiceController::class)->except('show');
             Route::resource('specialties', Admin\SpecialtyController::class)->except('show');
             Route::patch('doctors/{doctor}/toggle-bookings', [Admin\DoctorController::class, 'toggleBookings'])->name('doctors.toggle-bookings');
+            Route::patch('doctors/{doctor}/toggle-prescribe', [Admin\DoctorController::class, 'togglePrescribe'])->middleware('throttle:20,1,t147')->name('doctors.toggle-prescribe');
             Route::patch('staff/{staff}/toggle', [Admin\StaffController::class, 'toggle'])->name('staff.toggle');
             Route::post('staff/{staff}/reset-2fa', [Admin\StaffController::class, 'resetTwoFactor'])->name('staff.reset-2fa');
             Route::resource('staff', Admin\StaffController::class)->except('show');
