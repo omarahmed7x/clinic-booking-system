@@ -22,7 +22,9 @@
                 <div class="font-bold">{{ $m->name }}</div>
                 <div class="text-xs text-slate-500" dir="ltr" style="text-align:start">{{ $m->username ?? 'بدون اسم مستخدم' }}</div>
                 @if ($m->role === 'doctor')
-                    <div class="mt-0.5 text-xs {{ $m->doctorProfile ? 'text-brand-700' : 'text-amber-600' }}">{{ $m->doctorProfile ? 'مربوط بملف: '.$m->doctorProfile->name : 'غير مربوط بملف دكتور' }}</div>
+                    @if ($m->role === 'doctor')
+                        <div class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">حساب طبيب · {{ $m->doctorProfile?->specialty ?: 'بدون تخصص' }}</div>
+                    @endif
                 @endif
             </div>
             <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">{{ $m->role_label }}</span>

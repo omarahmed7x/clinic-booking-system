@@ -61,6 +61,31 @@ document.addEventListener('click', (e) => {
     if (!open) form.querySelector('input[name="date"]')?.focus();
 });
 
+// ---------- التقويم: «+N تاني» بيفتح مودال بحجوزات اليوم ----------
+(function () {
+    const modal = document.getElementById('dayModal');
+    if (!modal) return;
+    const list = modal.querySelector('[data-day-list]');
+    const title = modal.querySelector('#dayModalTitle');
+    const open = () => { modal.classList.remove('hidden'); modal.classList.add('flex'); document.body.classList.add('modal-open'); };
+    const close = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); document.body.classList.remove('modal-open'); };
+    document.addEventListener('click', (e) => {
+        const b = e.target.closest && e.target.closest('[data-day-more]');
+        if (b) {
+            let items = [];
+            try { items = JSON.parse(b.dataset.dayItems || '[]'); } catch (err) { items = []; }
+            title.textContent = 'حجوزات ' + (b.dataset.dayLabel || 'اليوم') + ' (' + items.length + ')';
+            list.innerHTML = items.map((a) => `<a href="${a.u}" class="mb-1.5 flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-bold ring-1 ${a.c}"><span class="font-mono" dir="ltr">${a.t}</span><span class="flex-1 truncate px-2">${a.p}</span><span class="shrink-0 opacity-80">${a.s}</span></a>`).join('')
+                || '<p class="py-6 text-center text-sm text-slate-400">مفيش حجوزات.</p>';
+            list.scrollTop = 0;
+            open();
+            return;
+        }
+        if (e.target.closest && (e.target.closest('[data-day-close]') || e.target === modal)) close();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) close(); });
+})();
+
 // ---------- نسبة العيادة: الرقم والسلايدر متزامنين ----------
 document.addEventListener('input', (e) => {
     const el = e.target;

@@ -479,3 +479,26 @@ html.dark .vac-day[data-state="past"] { background: #0c1626; border-color: #1b27
 html.dark .slots-box { background: #0c1626; color: #7f8ea6; }
 html.dark .slot-chip { background: #101b2e; border-color: #24304a; color: #e2e8f0; }
 html.dark .slot-chip:hover { border-color: var(--color-brand-500); }
+
+/* v22: سهم موحّد لكل القوائم المنسدلة (RTL: السهم على الشمال مع بادينج ثابت) */
+select.input,
+select.day-pick,
+select.pill-tab {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: left 0.85rem center;
+    background-size: 1rem 1rem;
+    padding-inline-start: 1rem;
+    padding-inline-end: 2.5rem;
+}
+html { overflow-x: clip; }
+html.dark select.input,
+html.dark select.day-pick,
+html.dark select.pill-tab {
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%23cbd5e1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* v22: ترتيب الأطباء في تقرير الإيراد */
+.rank-pill { @apply inline-grid h-6 w-6 place-items-center rounded-lg bg-slate-100 text-[11px] font-black text-slate-500 dark:bg-navy-800 dark:text-slate-400; }

@@ -20,7 +20,7 @@
             <label class="label">الدور</label>
             <div class="rounded-xl bg-slate-50 px-4 py-3 text-sm font-bold text-slate-600">دكتور (ثابت)</div>
             @if ($member->doctorProfile)
-                <p class="mt-1 text-xs text-slate-500">ملف الدكتور وجدوله وصورته بتتدار من <a class="font-bold text-brand-700 underline" href="{{ route('admin.doctors.edit', $member->doctorProfile) }}">صفحة الأطباء</a>.</p>
+                <p class="mt-1 text-xs text-slate-500">بيانات الدكتور وجدوله وصورته بتتدار من <a class="font-bold text-brand-700 underline" href="{{ route('admin.doctors.edit', $member->doctorProfile) }}">صفحة الأطباء</a>.</p>
             @endif
         </div>
     @else

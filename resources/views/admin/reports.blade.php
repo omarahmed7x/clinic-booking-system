@@ -29,31 +29,31 @@
 
 {{-- شريط الفلاتر: بيطبّق لوحده على طول --}}
 <form method="GET" action="{{ route('admin.reports.index') }}" class="card mb-4 !p-3" data-auto-filter>
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div class="min-w-0">
             <label class="label" for="f-month">الشهر</label>
             <input type="month" id="f-month" name="month" class="input" value="{{ $month }}" data-auto>
         </div>
-        <div>
+        <div class="min-w-0">
             <label class="label" for="f-doctor">الدكتور</label>
             <select id="f-doctor" name="doctor" class="input" data-auto>
                 <option value="">كل الأطباء</option>
                 @foreach ($doctors as $d)<option value="{{ $d->id }}" @selected($doctorId === $d->id)>{{ $d->name }}</option>@endforeach
             </select>
         </div>
-        <div>
+        <div class="min-w-0">
             <label class="label" for="f-specialty">التخصص</label>
             <select id="f-specialty" name="specialty" class="input" data-auto>
                 <option value="">كل التخصصات</option>
                 @foreach ($specialties as $s)<option value="{{ $s->id }}" @selected($specialtyId === $s->id)>{{ $s->name }}</option>@endforeach
             </select>
         </div>
-        <div>
+        <div class="min-w-0 sm:col-span-2 lg:col-span-2">
             <label class="label">مدى مخصص <span class="font-normal text-slate-400">(اختياري)</span></label>
-            <div class="flex items-center gap-1.5">
-                <input type="date" name="from" class="input !px-2" value="{{ request('from') }}" data-auto aria-label="من يوم">
+            <div class="flex flex-wrap items-center gap-1.5">
+                <input type="date" name="from" class="input min-w-0 flex-1 !px-2" value="{{ request('from') }}" data-auto aria-label="من يوم">
                 <span class="text-xs font-bold text-slate-400">لـ</span>
-                <input type="date" name="to" class="input !px-2" value="{{ request('to') }}" data-auto aria-label="لحد يوم">
+                <input type="date" name="to" class="input min-w-0 flex-1 !px-2" value="{{ request('to') }}" data-auto aria-label="لحد يوم">
             </div>
         </div>
     </div>
@@ -110,32 +110,47 @@
 
 <div class="grid gap-4 {{ $showMoney ? 'lg:grid-cols-5' : '' }}">
     @if ($showMoney)
-    <div class="card lg:col-span-2">
-        <h2 class="mb-3 flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white"><x-icon name="chart" class="h-5 w-5 text-brand-600" /> إيراد كل دكتور</h2>
-        @php $max = max(1, (float) $rows->max('revenue')); @endphp
-        <div class="space-y-3">
-            @forelse ($rows as $row)
-                <div>
-                    <div class="mb-1 flex items-center justify-between gap-2 text-xs font-bold">
-                        <a href="{{ route('admin.reports.index', array_filter(['month' => $month, 'doctor' => $row->id, 'specialty' => $specialtyId ?: null, 'from' => request('from'), 'to' => request('to')])) }}" class="truncate text-slate-700 hover:text-brand-700 hover:underline dark:text-slate-200">{{ $row->name }}</a>
-                        <span class="shrink-0 text-slate-900 dark:text-white">{{ number_format($row->revenue, 0) }}</span>
-                    </div>
-                    <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-navy-800">
-                        <div class="h-full rounded-full bg-gradient-to-l from-brand-600 to-cyan-500" style="width: {{ round($row->revenue / $max * 100) }}%"></div>
-                    </div>
-                    <div class="mt-1 flex justify-between text-[11px] text-slate-400">
-                        <span>{{ $row->done }} كشف · {{ $row->percent }}% للعيادة</span>
-                        <span>عيادة {{ number_format($row->clinic, 0) }} · دكتور {{ number_format($row->doctorShare, 0) }}</span>
-                    </div>
-                </div>
-            @empty
-                <p class="py-6 text-center text-sm text-slate-400">مفيش بيانات في الفترة دي.</p>
-            @endforelse
+    <div class="card lg:col-span-5">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white"><x-icon name="chart" class="h-5 w-5 text-brand-600" /> إيراد كل دكتور</h2>
+            <span class="text-[11px] font-bold text-slate-400">مرتّب من الأعلى إيرادًا</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[30rem] text-sm">
+                <thead>
+                    <tr class="text-[11px] font-bold text-slate-400">
+                        <th class="w-8 pb-2 text-start">#</th>
+                        <th class="pb-2 text-start">الدكتور</th>
+                        <th class="pb-2 text-center">كشوفات</th>
+                        <th class="pb-2 text-end">الإجمالي</th>
+                        <th class="pb-2 text-end">العيادة</th>
+                        <th class="pb-2 text-end">الدكتور</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($rows as $i => $row)
+                        <tr class="border-t border-slate-100 dark:border-navy-800 {{ $row->revenue > 0 ? '' : 'text-slate-400 dark:text-slate-500' }}">
+                            <td class="py-2.5"><span class="rank-pill">{{ $i + 1 }}</span></td>
+                            <td class="py-2.5 pe-2">
+                                <a href="{{ route('admin.reports.index', array_filter(['month' => $month, 'doctor' => $row->id, 'specialty' => $specialtyId ?: null, 'from' => request('from'), 'to' => request('to')])) }}"
+                                   class="block truncate font-bold {{ $row->revenue > 0 ? 'text-slate-800 hover:text-brand-700 hover:underline dark:text-slate-100' : 'text-slate-400' }}">{{ $row->name }}</a>
+                                <span class="text-[11px] text-slate-400">{{ $row->specialty ?: 'بدون تخصص' }} · {{ $row->percent }}% للعيادة</span>
+                            </td>
+                            <td class="py-2.5 text-center font-bold">{{ $row->done }}</td>
+                            <td class="py-2.5 text-end font-black {{ $row->revenue > 0 ? 'text-slate-900 dark:text-white' : '' }}">{{ number_format($row->revenue, 0) }}</td>
+                            <td class="py-2.5 text-end font-bold text-emerald-700 dark:text-emerald-400">{{ number_format($row->clinic, 0) }}</td>
+                            <td class="py-2.5 text-end font-bold text-brand-700 dark:text-brand-300">{{ number_format($row->doctorShare, 0) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="py-6 text-center text-sm text-slate-400">مفيش بيانات في الفترة دي.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
     </div>
     @endif
 
-    <div class="card {{ $showMoney ? 'lg:col-span-3' : '' }}">
+    <div class="card lg:col-span-5">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white"><x-icon name="stethoscope" class="h-5 w-5 text-brand-600" /> تفصيل كل دكتور، {{ $periodLabel }}</h2>
             <div class="text-sm font-bold text-slate-500">الإجمالي: <span class="text-2xl font-black text-emerald-700 dark:text-emerald-300">{{ $total }}</span></div>

@@ -7,7 +7,25 @@
     @if ($service->exists) @method('PUT') @endif
     <div><label class="label" for="f-name">اسم الخدمة</label><input id="f-name" name="name" class="input" value="{{ old('name', $service->name) }}" required>@error('name')<p class="err">{{ $message }}</p>@enderror</div>
     <div><label class="label" for="f-description">الوصف</label><textarea id="f-description" name="description" rows="3" class="input">{{ old('description', $service->description) }}</textarea>@error('description')<p class="err">{{ $message }}</p>@enderror</div>
-    <div><label class="label" for="f-price">السعر (جنيه)</label><input type="number" min="0" id="f-price" name="price" class="input" value="{{ old('price', $service->price ?? 0) }}" required>@error('price')<p class="err">{{ $message }}</p>@enderror</div>
+    <div class="rounded-xl bg-slate-50 p-3 dark:bg-navy-800">
+        <div class="mb-1 text-sm font-bold text-slate-700 dark:text-slate-200">سعر الخدمة بيتحدد لكل دكتور</div>
+        <p class="mb-2 text-xs leading-6 text-slate-500">مفيش سعر ثابت للخدمة. سعر الكشف بيتاخد من سعر الكشف المسجّل لكل دكتور، وتقدر تغيّره من صفحة الدكتور.</p>
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[16rem] text-xs">
+                <thead><tr class="text-[11px] font-bold text-slate-400"><th class="pb-1 text-start">الدكتور</th><th class="pb-1 text-end">سعر الكشف</th></tr></thead>
+                <tbody>
+                    @forelse (\App\Models\Doctor::orderBy('name')->get(['id', 'name', 'fee']) as $doc)
+                        <tr class="border-t border-slate-200/70 dark:border-navy-700">
+                            <td class="py-1.5 font-bold text-slate-700 dark:text-slate-200">{{ $doc->name }}</td>
+                            <td class="py-1.5 text-end font-black text-brand-700 dark:text-brand-300">{{ number_format((float) $doc->fee, 0) }} جنيه</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="2" class="py-2 text-center text-slate-400">مفيش أطباء مسجلين.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
     <div>
         <label class="label">الأيقونة</label>
         @php $cur = old('icon', $service->icon ?: 'stethoscope'); @endphp
@@ -24,6 +42,6 @@
         @error('icon')<p class="err">{{ $message }}</p>@enderror
     </div>
     <label class="flex items-center gap-2 font-semibold"><input type="checkbox" name="is_active" value="1" class="h-5 w-5 accent-brand-600" @checked(old('is_active', $service->exists ? $service->is_active : true))> ظاهرة في الموقع</label>
-    <div class="flex gap-3"><button class="btn btn-primary"><x-icon name="check" class="h-5 w-5" /> حفظ</button><a href="{{ route('admin.services.index') }}" class="btn btn-secondary">رجوع</a></div>
+    <div class="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4 dark:border-navy-800"><button class="btn btn-primary"><x-icon name="check" class="h-5 w-5" /> حفظ</button><a href="{{ route('admin.services.index') }}" class="btn btn-secondary">إغلاق</a></div>
 </form>
 @endsection

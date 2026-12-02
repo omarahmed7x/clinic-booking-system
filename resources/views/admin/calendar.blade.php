@@ -127,7 +127,11 @@
                             {!! $chip($a) !!}
                         @endforeach
                         @if ($list->count() > 2)
-                            <a href="{{ $calUrl(['view' => 'day', 'date' => $d->toDateString()]) }}" class="block text-center text-[10px] font-bold text-brand-600 dark:text-brand-300">+{{ $list->count() - 2 }} تاني</a>
+                            <button type="button" class="block w-full rounded-lg text-center text-[10px] font-bold text-brand-600 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-navy-800" data-day-more
+                                data-day-label="{{ $d->locale('ar')->isoFormat('dddd D MMMM YYYY') }}"
+                                data-day-items="{{ $list->map(fn ($a) => ['t' => substr($a->start_time, 0, 5), 'p' => $a->patient_name, 's' => $a->status_label, 'c' => $chipStyle[$a->status] ?? $chipStyle['pending'], 'u' => route('admin.appointments.show', $a)])->toJson(JSON_UNESCAPED_UNICODE) }}">
+                                +{{ $list->count() - 2 }} تاني
+                            </button>
                         @endif
                     </div>
                 </div>
@@ -135,4 +139,17 @@
         </div>
     </div>
 @endif
+
+<div id="dayModal" class="modal-backdrop fixed inset-0 z-[120] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="dayModalTitle">
+    <div class="modal-card flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-slate-200">
+        <div class="flex shrink-0 items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-navy-800">
+            <h3 id="dayModalTitle" class="text-sm font-extrabold text-slate-900 dark:text-white">حجوزات اليوم</h3>
+            <button type="button" class="icon-btn" data-day-close aria-label="إغلاق"><x-icon name="x" class="h-4 w-4" /></button>
+        </div>
+        <div class="min-h-0 flex-1 overflow-y-auto p-3" data-day-list></div>
+        <div class="shrink-0 border-t border-slate-100 px-4 py-2 text-end dark:border-navy-800">
+            <button type="button" class="btn btn-secondary btn-sm" data-day-close>إغلاق</button>
+        </div>
+    </div>
+</div>
 @endsection

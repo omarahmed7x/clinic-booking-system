@@ -54,10 +54,11 @@ class ServiceController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:100',
             'description' => 'nullable|string|max:500',
-            'price' => 'required|integer|min:0',
+            'price' => 'nullable|integer|min:0',
             'icon' => ['required', Rule::in(array_keys(Service::ICONS))],
         ]);
         $data['is_active'] = $request->boolean('is_active');
+        $data['price'] = (int) ($data['price'] ?? 0); // السعر الحقيقي بيتحدد من كشف الدكتور
 
         return $data;
     }
