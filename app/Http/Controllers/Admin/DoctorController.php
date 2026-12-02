@@ -31,15 +31,6 @@ class DoctorController extends Controller
         return back()->with('ok', $doctor->accepting_bookings ? 'استقبال الحجوزات اتفتح تاني.' : 'استقبال الحجوزات اتوقف مؤقتًا — المرضى مش هيقدروا يحجزوا معاه أونلاين.');
     }
 
-    /** تصريح الكتابة والنشر لدكتور محدد (الطبقة 3). بيسحب ويرجّع من غير ما يمسح أي روشتة. */
-    public function togglePrescribe(Doctor $doctor)
-    {
-        $doctor->update(['can_prescribe' => ! $doctor->can_prescribe]);
-        Audit::log('doctor.toggle_prescribe', $doctor, null, $doctor->can_prescribe ? 'allowed' : 'revoked');
-
-        return back()->with('ok', $doctor->can_prescribe ? 'الدكتور بقى يقدر يكتب روشتات.' : 'اتسحب من الدكتور تصريح كتابة الروشتات (القديم لسه ظاهر).');
-    }
-
     public const USERNAME_REGEX = '/^[a-zA-Z0-9_.-]{3,30}$/';
 
     public function index()

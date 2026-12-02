@@ -41,17 +41,10 @@ class Prescriptions
         return self::layer1() ? self::storedMode() : self::OFF;
     }
 
-    /** كتابة / نشر / رفع صورة: الطبقة 1 + وضع on + تصريح الدكتور (الطبقة 3). من غير مستخدم = فحص الوحدة بس. */
+    /** كتابة / نشر / رفع صورة. (تصريح الدكتور الطبقة 3 هيتضاف في م3.) */
     public static function canWrite(?User $doctorUser = null): bool
     {
-        if (self::mode() !== self::ON) {
-            return false;
-        }
-        if ($doctorUser && $doctorUser->isDoctor()) {
-            return (bool) optional($doctorUser->doctorProfile)->can_prescribe;
-        }
-
-        return true;
+        return self::mode() === self::ON;
     }
 
     /** عرض الروشتات الموجودة (دكتور، مالك، مريض، زائر، تحميل الصورة). */
