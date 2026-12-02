@@ -15,6 +15,9 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body data-session-minutes="{{ config('session.lifetime') }}" class="admin-body overflow-x-hidden bg-slate-100">
+@if (config('clinic.demo'))
+    <div class="bg-amber-400 px-3 py-1.5 text-center text-xs font-bold text-amber-950" data-demo-bar>نسخة تجريبية: كل البيانات وهمية وبتتصفّر كل يوم. دخول الإدارة: owner / secretary / doctor وكلمة السر password123</div>
+@endif
 @php $me = auth('staff')->user(); $logo = \App\Models\Setting::logoUrl(); @endphp
 
 <div class="flex min-h-screen items-start">
@@ -137,7 +140,12 @@
         <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200/80 bg-white/85 px-4 backdrop-blur-lg sm:px-6">
             <button id="sidebarToggle" class="icon-btn lg:hidden" aria-label="القايمة"><x-icon name="menu" class="h-6 w-6" /></button>
             <h1 class="text-lg font-black text-slate-900 dark:text-white">@yield('title', 'لوحة التحكم')</h1>
-            <div class="ms-auto flex items-center gap-2">
+            <form method="GET" action="{{ route('admin.dashboard') }}" role="search" class="ms-auto hidden w-56 md:block lg:w-72">
+                <input type="hidden" name="all" value="1">
+                <label for="quickSearch" class="sr-only">بحث سريع</label>
+                <input id="quickSearch" name="q" type="search" maxlength="60" class="input !py-2 text-sm" placeholder="بحث: كود / اسم / رقم كامل" autocomplete="off">
+            </form>
+            <div class="flex items-center gap-2 max-md:ms-auto">
                 @php $unreadCount = $me->unreadNotifications()->count(); @endphp
                 <a href="{{ route('admin.notifications.index') }}" class="icon-btn relative" aria-label="الإشعارات">
                     <x-icon name="bell" class="h-5 w-5" />

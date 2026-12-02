@@ -180,7 +180,7 @@ class SlotService
             return null;
         }
 
-        return Cache::remember('next-slot:'.$doctor->id.':'.Carbon::today()->toDateString(), 60, function () use ($doctor) {
+        return Cache::remember('next-slot:'.app()->getLocale().':'.$doctor->id.':'.Carbon::today()->toDateString(), 60, function () use ($doctor) {
             $today = Carbon::today();
             $ctx = $this->context($doctor, $today->toDateString(), $today->copy()->addDays(self::MAX_DAYS_AHEAD)->toDateString());
             for ($i = 0; $i <= self::MAX_DAYS_AHEAD; $i++) {
@@ -190,12 +190,12 @@ class SlotService
                     $time = $slots[0];
                     $h = (int) substr($time, 0, 2);
                     $dayLabel = match ($i) {
-                        0 => 'النهارده',
-                        1 => 'بكرة',
-                        default => $day->locale('ar')->isoFormat('dddd D MMM'),
+                        0 => __('النهارده'),
+                        1 => __('بكرة'),
+                        default => $day->locale(app()->getLocale())->isoFormat('dddd D MMM'),
                     };
 
-                    return ['date' => $day->toDateString(), 'time' => $time, 'label' => $dayLabel.' '.(($h % 12) ?: 12).':'.substr($time, 3, 2).' '.($h >= 12 ? 'م' : 'ص')];
+                    return ['date' => $day->toDateString(), 'time' => $time, 'label' => $dayLabel.' '.(($h % 12) ?: 12).':'.substr($time, 3, 2).' '.($h >= 12 ? __('م') : __('ص'))];
                 }
             }
 

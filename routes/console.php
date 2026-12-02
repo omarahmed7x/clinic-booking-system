@@ -19,3 +19,8 @@ Schedule::command('clinic:backup --prune')->dailyAt('03:00')->withoutOverlapping
 Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping();
 // نبضة الـ scheduler: صفحة حالة النظام بتقرأها عشان تقولك لو الـ cron واقف
 Schedule::call(fn () => Cache::put('scheduler:heartbeat', now()->timestamp, 3600))->everyMinute()->name('heartbeat');
+
+// وضع العرض بس: تصفير يومي للبيانات التجريبية
+if (config('clinic.demo')) {
+    Schedule::command('clinic:demo-reset')->dailyAt('02:00')->withoutOverlapping();
+}

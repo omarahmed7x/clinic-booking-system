@@ -8,6 +8,9 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
+@if (config('clinic.demo'))
+    <div class="bg-amber-400 px-3 py-1.5 text-center text-xs font-bold text-amber-950" data-demo-bar>نسخة تجريبية: كل البيانات وهمية وبتتصفّر كل يوم. دخول الإدارة: owner / secretary / doctor وكلمة السر password123</div>
+@endif
 <div class="bg-hero-grid relative min-h-screen overflow-hidden">
 <div class="pointer-events-none absolute inset-0 opacity-[0.07]" style="background-image: linear-gradient(rgb(255 255 255 / .6) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .6) 1px, transparent 1px); background-size: 44px 44px;"></div>
 <main class="relative flex min-h-screen items-center justify-center px-4 py-10">

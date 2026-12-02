@@ -8,6 +8,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\TrackController;
 use App\Models\Setting;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // ---------- الموقع العام ----------
@@ -37,6 +38,20 @@ Route::post('/book/{code}/payment-proof', [BookingController::class, 'paymentPro
 // كل الأطباء (حتى المخفيين من الرئيسية)
 Route::get('/doctors', [HomeController::class, 'doctors'])->name('doctors.all');
 Route::get('/doctors/{doctor}', [HomeController::class, 'doctor'])->whereNumber('doctor')->name('doctors.show');
+Route::get('/lang/{locale}', function (Request $request, string $locale) {
+    abort_unless(in_array($locale, ['ar', 'en'], true), 404);
+    $request->session()->put('locale', $locale);
+    $back = url()->previous();
+    // رجوع لنفس الموقع بس (مفيش open redirect)
+    $same = str_starts_with($back, url('/'));
+
+    return redirect($same ? $back : '/');
+})->middleware('throttle:30,1,t150')->name('lang');
+Route::get('/robots.txt', function () {
+    $body = "User-agent: *\nDisallow: /admin\nDisallow: /track\nDisallow: /account\nDisallow: /book/thanks\nDisallow: /media/\n\nSitemap: ".url('/sitemap.xml')."\n";
+
+    return response($body, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+})->name('robots');
 Route::get('/sitemap.xml', [HomeController::class, 'sitemap'])->name('sitemap');
 
 // صور مرفوعة (أفاتار/لوجو) — بتتقدم من روت، من غير symlink

@@ -4,6 +4,57 @@
 
 > شارة الـ CI بتشتغل بعد ما ترفع المشروع على `omarahmed7x/clinic-booking` على GitHub.
 
+## English summary
+
+**Clinic Booking ** is an Arabic-first (RTL) appointment system for a clinic with several doctors. Laravel 13, Blade, Tailwind 4, no heavy JS libraries, 100% free tooling. It covers online booking and its management only. It is not a hospital system and not SaaS. Cash payments only, no payment gateways.
+
+**Features**
+- Public booking without an account, nearest-slot cards, doctor pages, order tracking by booking code (code only) and treatment tracking (code + phone).
+- Staff panel: Today screen, calendar, reception booking, waitlist, reminders (manual wa.me links), reports, CSV export, audit log, backups, 2FA.
+- Optional prescriptions module with three control layers (env kill switch, clinic mode, per-doctor permission), reception delivery help and request flow. Private images are never cached.
+- Demo mode (`DEMO_MODE=true`): banner, fake data reset daily. English UI for the public site and booking flow (switch in the header). The admin panel is Arabic only.
+
+**Quick start (5 minutes)**
+```bash
+composer install && cp .env.example .env && php artisan key:generate
+php artisan migrate --seed          # demo data
+npm ci && npm run build
+php artisan serve                   # owner / secretary / doctor, password: password123 (demo data only)
+```
+Or with Docker: `docker compose up --build`, then open http://localhost:8080 (Docker files are provided but untested in the build environment).
+
+**Architecture**
+```mermaid
+flowchart LR
+  P[Patient browser] -->|Blade + small JS| W[Laravel app]
+  S[Staff browser] -->|/admin| W
+  W --> SS[SlotService]
+  W --> PR[Prescriptions gate]
+  W --> DB[(MariaDB / SQLite)]
+  W --> M[Free SMTP / Telegram, no patient data]
+  C[cron schedule:run] --> W
+```
+
+**Roles**
+| Role | Can do |
+|---|---|
+| Owner | Everything, backups, system status, audit log, prescription mode |
+| Admin | Doctors, services, staff, reports, settings |
+| Secretary | Today screen, bookings, waitlist, reception prescription desk (status only, never content) |
+| Doctor | Own appointments, schedule, prescriptions (if permitted) |
+| Patient | Own bookings, history, cancel or reschedule |
+
+**Limitations (honest list)**
+- Tested on SQLite and MariaDB 11. MySQL 8 and a real Windows/Laragon install are not tested.
+- No payment gateway, no automatic WhatsApp sending, no multi-clinic (SaaS) support.
+- English UI is partial: public site and booking journey only. Admin is Arabic.
+- Legal texts (consent, privacy) are drafts for a lawyer to review. The prescriptions module needs legal review before real patients.
+- Docker setup and the service worker were not exercised on every browser.
+
+See `docs/deploy-checklist.md` for hosting steps and `CHANGELOG.md` for history.
+
+---
+
 نظام **Clinic & Doctor Appointment Management System** لإدارة حجوزات عيادة أو مركز طبي فيه عدة أطباء وموظفي استقبال وإدارة. عربي RTL بالكامل، Laravel 13 + Blade + Tailwind 4.
 
 النظام بيغطي الحجز وإدارته بس — مش نظام مستشفى ولا SaaS (شوف قسم «حدود النظام»).

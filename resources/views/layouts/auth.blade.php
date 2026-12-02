@@ -10,6 +10,9 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-slate-50">
+@if (config('clinic.demo'))
+    <div class="bg-amber-400 px-3 py-1.5 text-center text-xs font-bold text-amber-950" data-demo-bar>نسخة تجريبية: كل البيانات وهمية وبتتصفّر كل يوم. دخول الإدارة: owner / secretary / doctor وكلمة السر password123</div>
+@endif
     <div class="grid min-h-screen lg:grid-cols-2">
         {{-- فورم --}}
         <div class="flex items-center justify-center px-4 py-12">

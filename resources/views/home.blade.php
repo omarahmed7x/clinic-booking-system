@@ -20,24 +20,24 @@
     <div class="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:py-20 lg:grid-cols-2 lg:py-24">
         <div>
             <span class="badge bg-white/10 text-brand-100 ring-1 ring-white/20">
-                <x-icon name="shield" class="h-4 w-4" /> حجز أونلاين آمن وسريع
+                <x-icon name="shield" class="h-4 w-4" /> {{ __('حجز أونلاين آمن وسريع') }}
             </span>
             <h1 class="mt-5 text-4xl font-black leading-[1.25] sm:text-5xl">
-                صحتك تستاهل<br><span class="bg-gradient-to-l from-cyan-300 to-brand-300 bg-clip-text text-transparent">أفضل رعاية طبية</span>
+                {{ __('صحتك تستاهل') }}<br><span class="bg-gradient-to-l from-cyan-300 to-brand-300 bg-clip-text text-transparent">{{ __('أفضل رعاية طبية') }}</span>
             </h1>
             <p class="mt-5 max-w-lg text-base leading-8 text-slate-300">
-                احجز ميعادك مع نخبة من الأطباء المتخصصين في أقل من دقيقة، بدون مكالمات ولا انتظار. العيادة بتأكد حجزك وبتوصلك التفاصيل أول بأول.
+                {{ __('احجز ميعادك مع نخبة من الأطباء المتخصصين في أقل من دقيقة، بدون مكالمات ولا انتظار. العيادة بتأكد حجزك وبتوصلك التفاصيل أول بأول.') }}
             </p>
             <div class="mt-8 flex flex-wrap items-center gap-3">
                 <a href="{{ route('booking.create') }}" class="btn btn-secondary btn-lg">
-                    <x-icon name="calendar-check" class="h-5 w-5" /> احجز ميعادك دلوقتي
+                    <x-icon name="calendar-check" class="h-5 w-5" /> {{ __('احجز ميعادك دلوقتي') }}
                 </a>
-                <a href="#services" class="btn btn-lg border border-white/25 text-white hover:bg-white/10">استكشف خدماتنا</a>
+                <a href="#services" class="btn btn-lg border border-white/25 text-white hover:bg-white/10">{{ __('استكشف خدماتنا') }}</a>
             </div>
             <div class="mt-10 flex flex-wrap gap-x-8 gap-y-4 text-sm font-semibold text-slate-300">
-                <span class="flex items-center gap-2"><x-icon name="check-circle" class="h-5 w-5 text-emerald-400" /> بدون تسجيل — احجز كزائر</span>
-                <span class="flex items-center gap-2"><x-icon name="whatsapp" class="h-5 w-5 text-emerald-400" /> تأكيد عبر واتساب</span>
-                <span class="flex items-center gap-2"><x-icon name="bell" class="h-5 w-5 text-emerald-400" /> إشعارات بحالة حجزك</span>
+                <span class="flex items-center gap-2"><x-icon name="check-circle" class="h-5 w-5 text-emerald-400" /> {{ __('بدون تسجيل — احجز كزائر') }}</span>
+                <span class="flex items-center gap-2"><x-icon name="whatsapp" class="h-5 w-5 text-emerald-400" /> {{ __('تأكيد عبر واتساب') }}</span>
+                <span class="flex items-center gap-2"><x-icon name="bell" class="h-5 w-5 text-emerald-400" /> {{ __('إشعارات بحالة حجزك') }}</span>
             </div>
         </div>
 
@@ -53,19 +53,19 @@
                 <div class="mt-6 space-y-3">
                     <div class="flex items-center gap-3 rounded-2xl bg-white/95 p-3.5 text-slate-800">
                         <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600"><x-icon name="calendar" class="h-5 w-5" /></span>
-                        <div class="text-sm"><b>1.</b> اختار الدكتور والميعاد المناسب</div>
+                        <div class="text-sm"><b>1.</b> {{ __('اختار الدكتور والميعاد المناسب') }}</div>
                     </div>
                     <div class="flex items-center gap-3 rounded-2xl bg-white/95 p-3.5 text-slate-800">
                         <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600"><x-icon name="user" class="h-5 w-5" /></span>
-                        <div class="text-sm"><b>2.</b> اكتب اسمك ورقم موبايلك</div>
+                        <div class="text-sm"><b>2.</b> {{ __('اكتب اسمك ورقم موبايلك') }}</div>
                     </div>
                     <div class="flex items-center gap-3 rounded-2xl bg-white/95 p-3.5 text-slate-800">
                         <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600"><x-icon name="check-circle" class="h-5 w-5" /></span>
-                        <div class="text-sm"><b>3.</b> استنى تأكيد العيادة وتعالى في ميعادك</div>
+                        <div class="text-sm"><b>3.</b> {{ __('استنى تأكيد العيادة وتعالى في ميعادك') }}</div>
                     </div>
                 </div>
                 <div class="mt-6 flex items-center justify-between rounded-2xl bg-navy-950/60 px-4 py-3 text-xs ring-1 ring-white/10">
-                    <span class="flex items-center gap-1.5"><x-icon name="clock" class="h-4 w-4 text-cyan-300" /> الحجز ياخد أقل من دقيقة</span>
+                    <span class="flex items-center gap-1.5"><x-icon name="clock" class="h-4 w-4 text-cyan-300" /> {{ __('الحجز ياخد أقل من دقيقة') }}</span>
                     <span class="font-extrabold text-cyan-300">{{ $doctors->count() }}+ أطباء</span>
                 </div>
             </div>
@@ -94,9 +94,9 @@
 {{-- ===== خدماتنا ===== --}}
 <section id="services" class="mx-auto max-w-7xl scroll-mt-24 px-4 py-16 sm:py-20">
     <div class="mb-10 text-center">
-        <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">خدماتنا</span>
-        <h2 class="section-title mt-3 text-3xl font-black text-slate-900">كل اللي تحتاجه في مكان واحد</h2>
-        <p class="mt-2 text-slate-500">خدمات طبية متكاملة بأحدث الأجهزة وأعلى معايير التعقيم</p>
+        <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">{{ __('خدماتنا') }}</span>
+        <h2 class="section-title mt-3 text-3xl font-black text-slate-900">{{ __('كل اللي تحتاجه في مكان واحد') }}</h2>
+        <p class="mt-2 text-slate-500">{{ __('خدمات طبية متكاملة بأحدث الأجهزة وأعلى معايير التعقيم') }}</p>
     </div>
     <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         @foreach ($services as $service)
@@ -106,9 +106,9 @@
                         <x-icon :name="$service->icon" class="h-6.5 w-6.5" />
                     </span>
                     @if ($service->price > 0)
-                        <span class="badge bg-slate-100 text-slate-600">{{ $service->price }} جنيه</span>
+                        <span class="badge bg-slate-100 text-slate-600">{{ $service->price }} {{ __('جنيه') }}</span>
                     @else
-                        <span class="badge bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100">حسب الكشف</span>
+                        <span class="badge bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100">{{ __('حسب الكشف') }}</span>
                     @endif
                 </div>
                 <h3 class="mt-4 text-lg font-extrabold text-slate-900">{{ $service->name }}</h3>
@@ -123,8 +123,8 @@
 <section class="border-y border-slate-200/70 bg-gradient-to-b from-white to-slate-50 py-16 sm:py-20">
     <div class="mx-auto max-w-7xl px-4">
         <div class="mb-10 text-center">
-            <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">ليه تختارنا</span>
-            <h2 class="section-title mt-3 text-3xl font-black text-slate-900">رعاية بمعايير بتطمّن</h2>
+            <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">{{ __('ليه تختارنا') }}</span>
+            <h2 class="section-title mt-3 text-3xl font-black text-slate-900">{{ __('رعاية بمعايير بتطمّن') }}</h2>
         </div>
         <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             @foreach ([
@@ -147,9 +147,9 @@
 <section id="doctors" class="scroll-mt-24 bg-white py-16 sm:py-20">
     <div class="mx-auto max-w-7xl px-4">
         <div class="mb-10 text-center">
-            <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">أطباؤنا</span>
-            <h2 class="section-title mt-3 text-3xl font-black text-slate-900">نخبة من الأطباء المتخصصين</h2>
-            <p class="mt-2 text-slate-500">اختار الدكتور المناسب واحجز ميعادك معاه مباشرة</p>
+            <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">{{ __('أطباؤنا') }}</span>
+            <h2 class="section-title mt-3 text-3xl font-black text-slate-900">{{ __('نخبة من الأطباء المتخصصين') }}</h2>
+            <p class="mt-2 text-slate-500">{{ __('اختار الدكتور المناسب واحجز ميعادك معاه مباشرة') }}</p>
         </div>
         <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($doctors as $doctor)
@@ -169,15 +169,15 @@
                     @php($next = app(\App\Services\SlotService::class)->nextAvailable($doctor))
                     @if ($next)
                         <a href="{{ route('booking.create', ['doctor' => $doctor->id, 'date' => $next['date'], 'time' => $next['time']]) }}" class="mt-4 flex items-center justify-between gap-2 rounded-xl bg-brand-50 px-3 py-2 text-sm font-bold text-brand-700 ring-1 ring-brand-100 transition hover:bg-brand-100">
-                            <span class="flex items-center gap-1.5"><x-icon name="clock" class="h-4 w-4" /> أقرب ميعاد: {{ $next['label'] }}</span>
-                            <span class="text-xs">احجزه</span>
+                            <span class="flex items-center gap-1.5"><x-icon name="clock" class="h-4 w-4" /> {{ __('أقرب ميعاد') }}: {{ $next['label'] }}</span>
+                            <span class="text-xs">{{ __('احجزه') }}</span>
                         </a>
                     @else
-                        <p class="mt-4 rounded-xl bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500">مفيش مواعيد متاحة حاليًا</p>
+                        <p class="mt-4 rounded-xl bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500">{{ __('مفيش مواعيد متاحة حاليًا') }}</p>
                     @endif
                     <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
-                        <span class="text-sm font-extrabold text-slate-700">{{ $doctor->fee }} جنيه <span class="text-xs font-semibold text-slate-400">/ كشف</span></span>
-                        <a href="{{ route('booking.create', ['doctor' => $doctor->id]) }}" class="btn btn-primary btn-sm">احجز معاه</a>
+                        <span class="text-sm font-extrabold text-slate-700">{{ $doctor->fee }} {{ __('جنيه') }} <span class="text-xs font-semibold text-slate-400">{{ __('/ كشف') }}</span></span>
+                        <a href="{{ route('booking.create', ['doctor' => $doctor->id]) }}" class="btn btn-primary btn-sm">{{ __('احجز معاه') }}</a>
                     </div>
                 </div>
             @endforeach
@@ -193,8 +193,8 @@
 {{-- ===== إزاي تحجز ===== --}}
 <section class="mx-auto max-w-7xl px-4 py-16 sm:py-20">
     <div class="mb-10 text-center">
-        <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">إزاي تحجز؟</span>
-        <h2 class="section-title mt-3 text-3xl font-black text-slate-900">٣ خطوات وميعادك محجوز</h2>
+        <span class="badge bg-brand-50 text-brand-700 ring-1 ring-brand-100">{{ __('إزاي تحجز؟') }}</span>
+        <h2 class="section-title mt-3 text-3xl font-black text-slate-900">{{ __('٣ خطوات وميعادك محجوز') }}</h2>
     </div>
     <div class="grid gap-5 sm:grid-cols-3">
         @foreach ([
@@ -213,10 +213,10 @@
 
     <div class="bg-hero-grid mt-14 flex flex-col items-center justify-between gap-6 rounded-3xl px-8 py-10 text-white sm:flex-row">
         <div>
-            <h3 class="text-2xl font-black">جاهز تحجز ميعادك؟</h3>
-            <p class="mt-1 text-sm text-slate-300">المواعيد المتاحة بتتحدث لحظيًا — احجز قبل ما اليوم يتملى.</p>
+            <h3 class="text-2xl font-black">{{ __('جاهز تحجز ميعادك؟') }}</h3>
+            <p class="mt-1 text-sm text-slate-300">{{ __('المواعيد المتاحة بتتحدث لحظيًا — احجز قبل ما اليوم يتملى.') }}</p>
         </div>
-        <a href="{{ route('booking.create') }}" class="btn btn-secondary btn-lg shrink-0">احجز دلوقتي</a>
+        <a href="{{ route('booking.create') }}" class="btn btn-secondary btn-lg shrink-0">{{ __('احجز دلوقتي') }}</a>
     </div>
 </section>
 

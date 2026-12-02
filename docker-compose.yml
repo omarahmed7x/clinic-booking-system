@@ -1,0 +1,30 @@
+# تشغيل بأمر واحد: docker compose up --build  ثم افتح http://localhost:8080
+# كلمات السر هنا للتجربة المحلية فقط. غيّرها لو هتعرض الخدمة على الإنترنت.
+services:
+  app:
+    build: .
+    ports: ["8080:80"]
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "false"
+      APP_URL: http://localhost:8080
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: clinic
+      DB_USERNAME: clinic
+      DB_PASSWORD: clinic_local_pw
+      DEMO_MODE: "true"
+    depends_on: [db]
+    volumes: [storage:/var/www/html/storage]
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: clinic
+      MARIADB_USER: clinic
+      MARIADB_PASSWORD: clinic_local_pw
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes: [dbdata:/var/lib/mysql]
+volumes:
+  dbdata:
+  storage:
