@@ -24,6 +24,7 @@ class WaitlistEntry extends Model
         });
     }
 
+    /** @return BelongsTo<Doctor, $this> */
     public function doctor(): BelongsTo
     {
         return $this->belongsTo(Doctor::class);
@@ -32,9 +33,10 @@ class WaitlistEntry extends Model
     /** عزل البيانات: الدكتور يشوف قائمة الانتظار بتاعته بس، زي Appointment::visibleTo */
     public function scopeVisibleTo($query, User $user)
     {
-        return $user->isDoctor() ? $query->where('doctor_id', $user->doctorProfile?->id ?? 0) : $query;
+        return $user->isDoctor() ? $query->where('doctor_id', $user->doctorProfile->id ?? 0) : $query;
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

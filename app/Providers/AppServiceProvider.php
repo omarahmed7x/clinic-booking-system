@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Contracts\MessageProvider;
 use App\Models\Setting;
 use App\Services\Messaging\LogMessageProvider;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 
@@ -25,6 +26,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // اكتشاف N+1 أثناء التطوير والاختبار (في الإنتاج مفيش استثناءات)
+        Model::preventLazyLoading(! $this->app->isProduction());
+
         // إعدادات العيادة من صفحة الإعدادات بتغلب قيم .env (لو الجدول موجود)
         try {
             if (Schema::hasTable('settings')) {

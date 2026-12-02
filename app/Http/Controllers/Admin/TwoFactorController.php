@@ -29,6 +29,7 @@ class TwoFactorController extends Controller
             'enabled' => $user->hasTwoFactor(), 'secret' => $secret,
             'uri' => $secret ? Totp::uri($secret, $user->username, config('clinic.name')) : null,
             'recovery' => $request->session()->pull('2fa_new_recovery'),
+            'remaining' => count(json_decode((string) $user->two_factor_recovery, true) ?: []),
         ]);
     }
 
@@ -65,6 +66,21 @@ class TwoFactorController extends Controller
         Audit::log('staff.2fa_disabled', $user);
 
         return redirect()->route('admin.2fa')->with('ok', 'تم إيقاف التحقق بخطوتين');
+    }
+
+    public function regenerate(Request $request)
+    {
+        $user = $request->user();
+        $d = $request->validate(['password' => 'required|string']);
+        if (! $user->hasTwoFactor() || ! Hash::check($d['password'], $user->password)) {
+            return back()->withErrors(['regen_password' => 'كلمة السر غلط']);
+        }
+        $codes = collect(range(1, 8))->map(fn () => Str::lower(Str::random(5).'-'.Str::random(5)));
+        $user->forceFill(['two_factor_recovery' => json_encode($codes->map(fn ($c) => Hash::make($c))->all())])->save();
+        $request->session()->put('2fa_new_recovery', $codes->all());
+        Audit::log('staff.2fa_recovery_regenerated', $user, $user);
+
+        return redirect()->route('admin.2fa');
     }
 
     // ----- خطوة التحقق أثناء الدخول -----
@@ -118,6 +134,7 @@ class TwoFactorController extends Controller
         Auth::guard('staff')->login($user, (bool) $pending['remember']);
         $request->session()->regenerate();
         Audit::log('staff.login', $user, $user);
+        AuthController::trackLogin($user, $request);
 
         return redirect()->intended(route('admin.dashboard'));
     }

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Contracts\MessageProvider;
 use App\Models\Appointment;
 use App\Models\Setting;
+use App\Services\Messaging\EmailChannel;
 use App\Support\Audit;
 use App\Support\WhatsApp;
 use Carbon\Carbon;
@@ -17,17 +18,32 @@ use Illuminate\Support\Collection;
  */
 class ReminderService
 {
-    /** ابعت تذكير لحجز مؤكد لو ماتبعتلهوش قبل كده. بيرجع true لو اتبعت دلوقتي. */
+    /** ابعت تذكير لحجز مؤكد لو ماتبعتلهوش قبل كده. بيرجع true لو اتبعت فعلًا دلوقتي. */
     public static function send(Appointment $a): bool
     {
         if ($a->reminder_sent_at || $a->status !== Appointment::CONFIRMED) {
             return false;
         }
-        $sent = app(MessageProvider::class)->send($a->patient_phone, WhatsApp::reminderMessage($a));
-        if ($sent) {
-            $a->forceFill(['reminder_sent_at' => now()])->save();
-            Audit::log('reminder.sent', $a, null, $a->code);
+        // القنوات الحقيقية بس: إيميل المريض (SMTP) و/أو مزوّد رسائل غير log
+        $viaEmail = EmailChannel::available() && filled($a->patient_email) && EmailChannel::reminder($a);
+        $provider = app(MessageProvider::class);
+        $viaProvider = $provider->driver() !== 'log' && $provider->send($a->patient_phone, WhatsApp::reminderMessage($a));
+        $sent = $viaEmail || $viaProvider;
+
+        // مفيش قناة حقيقية = منعلّمش الحجز كمُرسَل عشان ميضيعش تذكيره لما تتظبط قناة.
+        // بنسجّل التخطي مرة واحدة في اليوم لكل حجز (من غير ما نملّي سجل النشاط).
+        if (! $sent) {
+            $flag = 'reminder-skip-'.$a->id.'-'.now()->toDateString();
+            if (! cache()->has($flag)) {
+                cache()->put($flag, 1, now()->endOfDay());
+                Audit::log('reminder.skipped_no_provider', $a, null, $a->code);
+            }
+
+            return false;
         }
+
+        $a->forceFill(['reminder_sent_at' => now()])->save();
+        Audit::log('reminder.sent', $a, null, $a->code);
 
         return $sent;
     }

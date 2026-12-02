@@ -5,8 +5,28 @@
 <div class="mx-auto max-w-3xl space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <a href="{{ route('admin.appointments.show', $a) }}" class="btn btn-outline btn-sm"><x-icon name="arrow-left" class="h-4 w-4" /> رجوع للحجز</a>
-        <button type="button" data-print class="btn btn-outline btn-sm"><x-icon name="print" class="h-4 w-4" /> طباعة</button>
+        @if ($p)
+            <div class="flex gap-2">
+                <button type="button" data-rx-download="sheet" class="btn btn-outline btn-sm"><x-icon name="download" class="h-4 w-4" /> تحميل صورة</button>
+                <button type="button" data-print class="btn btn-outline btn-sm"><x-icon name="print" class="h-4 w-4" /> طباعة / PDF</button>
+            </div>
+        @endif
     </div>
+
+    @if ($p)
+        <script type="application/json" id="rx-data-sheet" nonce="{{ request()->attributes->get('csp_nonce') }}">{!! json_encode([
+            'clinic' => \App\Models\Setting::get('clinic_name', config('clinic.name')),
+            'code' => $a->code,
+            'patient' => $a->patient_name,
+            'doctor' => $a->doctor->name,
+            'date' => $a->date_label,
+            'diagnosis' => $p->diagnosis,
+            'instructions' => $p->instructions,
+            'follow_up' => $p->follow_up_date?->format('Y/m/d'),
+            'status' => $p->isPublished() ? 'منشورة · نسخة '.$p->version : 'مسودة · نسخة '.$p->version,
+            'items' => $p->items->map(fn ($i) => ['name' => $i->drug_name, 'dose' => $i->dose, 'frequency' => $i->frequency, 'duration' => $i->duration, 'instructions' => $i->instructions])->values()->all(),
+        ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}</script>
+    @endif
 
     <div class="card" id="prescriptionSheet">
         <div class="flex flex-wrap items-start justify-between gap-3 border-b border-dashed border-slate-200 pb-4 dark:border-navy-700">
@@ -93,6 +113,43 @@
                 </div>
             @endif
         </form>
+    </div>
+
+    {{-- صورة روشتة مكتوبة بخط اليد (اختياري) — بتتخزن مشفرة ومبتظهرش غير للمسموح لهم --}}
+    <div class="card">
+        <div class="flex items-center gap-2 text-sm font-extrabold text-slate-700 dark:text-slate-200">
+            <x-icon name="camera" class="h-5 w-5 text-emerald-600" /> صورة روشتة مكتوبة بخط اليد (اختياري)
+        </div>
+        <p class="mt-1.5 text-xs leading-6 text-slate-400">لو كتبت الروشتة على ورق، صوّرها وارفعها هنا — هتظهر للمريض مع الروشتة بعد النشر، وتقدر تنشر بيها حتى من غير ما تكتب أدوية فوق.</p>
+
+        @if ($attachmentUrl)
+            <div class="mt-4">
+                <a href="{{ $attachmentUrl }}" target="_blank" rel="noopener" class="block overflow-hidden rounded-2xl ring-1 ring-slate-200 dark:ring-navy-700">
+                    <img src="{{ $attachmentUrl }}" alt="صورة الروشتة المرفوعة" class="max-h-96 w-full bg-white object-contain">
+                </a>
+                <div class="mt-2.5 flex flex-wrap gap-2">
+                    <a href="{{ $attachmentUrl }}" download="prescription-{{ $a->code }}" class="btn btn-outline btn-sm"><x-icon name="download" class="h-4 w-4" /> تحميل الصورة</a>
+                    @if ($canWrite)
+                        <form method="POST" action="{{ route('admin.appointments.prescription.attachment.delete', $a) }}">
+                            @csrf @method('DELETE')
+                            <button class="btn btn-outline btn-sm text-rose-600" data-confirm="مسح صورة الروشتة؟"><x-icon name="trash" class="h-4 w-4" /> مسح الصورة</button>
+                        </form>
+                    @endif
+                </div>
+            </div>
+        @endif
+
+        @if ($canWrite)
+            <form method="POST" action="{{ route('admin.appointments.prescription.attachment.upload', $a) }}" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-end gap-2">
+                @csrf
+                <div class="min-w-[14rem] flex-1">
+                    <label class="label" for="rxImage">{{ $attachmentUrl ? 'استبدال الصورة' : 'رفع صورة' }} (JPG / PNG / WebP — حد أقصى 5 ميجا)</label>
+                    <input id="rxImage" name="image" type="file" accept="image/jpeg,image/png,image/webp" required class="input !py-2 text-[13px] file:me-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-brand-700">
+                    @error('image')<p class="err">{{ $message }}</p>@enderror
+                </div>
+                <button class="btn btn-primary btn-sm"><x-icon name="camera" class="h-4 w-4" /> {{ $attachmentUrl ? 'استبدال' : 'رفع' }}</button>
+            </form>
+        @endif
     </div>
 </div>
 

@@ -1,0 +1,5 @@
+@extends('layouts.error')
+@section('code', '503')
+@section('icon', 'info')
+@section('title', $staff ? 'وحدة الروشتات متوقفة' : 'الخدمة متوقفة مؤقتًا')
+@section('message', $message)

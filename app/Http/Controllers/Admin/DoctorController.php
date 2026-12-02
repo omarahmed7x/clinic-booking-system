@@ -51,7 +51,7 @@ class DoctorController extends Controller
         $data = $this->validated($request);
         $login = $request->validate([
             'username' => ['required', 'regex:'.self::USERNAME_REGEX, Rule::unique('users', 'username')],
-            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+            'password' => ['required', 'confirmed', Password::min(12)->letters()->numbers()],
         ], [
             'username.required' => 'اسم المستخدم لحساب دخول الدكتور مطلوب.',
             'username.regex' => 'اسم المستخدم حروف إنجليزية أو أرقام من 3 لـ 30 (بدون مسافات)',
@@ -103,7 +103,7 @@ class DoctorController extends Controller
             if (! $doctor->user_id && $request->filled('username')) {
                 $login = $request->validate([
                     'username' => ['required', 'regex:'.self::USERNAME_REGEX, Rule::unique('users', 'username')],
-                    'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+                    'password' => ['required', 'confirmed', Password::min(12)->letters()->numbers()],
                 ], [
                     'username.regex' => 'اسم المستخدم حروف إنجليزية أو أرقام من 3 لـ 30 (بدون مسافات)',
                     'username.unique' => 'اسم المستخدم ده مستخدم قبل كده.',

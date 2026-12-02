@@ -78,7 +78,7 @@ class StaffController extends Controller
         $data = $request->validate([
             'name' => 'required|string|min:3|max:100',
             'username' => ['required', 'regex:'.self::USERNAME_REGEX, Rule::unique('users', 'username')],
-            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+            'password' => ['required', 'confirmed', Password::min(12)->letters()->numbers()],
             'role' => ['required', Rule::in($allowed)],
         ], [
             'username.regex' => 'اسم المستخدم حروف إنجليزية أو أرقام من 3 لـ 30 (بدون مسافات)',
@@ -123,7 +123,7 @@ class StaffController extends Controller
         $data = $request->validate(array_merge([
             'name' => 'required|string|min:3|max:100',
             'username' => ['required', 'regex:'.self::USERNAME_REGEX, Rule::unique('users', 'username')->ignore($staff->id)],
-            'password' => ['nullable', 'confirmed', Password::min(8)->letters()->numbers()],
+            'password' => ['nullable', 'confirmed', Password::min(12)->letters()->numbers()],
         ], $roleRules), [
             'username.regex' => 'اسم المستخدم حروف إنجليزية أو أرقام من 3 لـ 30 (بدون مسافات)',
             'username.unique' => 'اسم المستخدم ده مستخدم قبل كده.',
@@ -131,7 +131,7 @@ class StaffController extends Controller
             'role.in' => 'الدور ده مش مسموح ليك.',
         ]);
 
-        DB::transaction(function () use ($staff, $data) {
+        DB::transaction(function () use ($staff, $data, $fixedRole) {
             $staff->name = $data['name'];
             $staff->username = strtolower($data['username']);
             if (! empty($data['password'])) {

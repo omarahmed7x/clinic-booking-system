@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="{{ config('clinic.name') }} - احجز ميعادك أونلاين بسهولة">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <title>@yield('title', config('clinic.name'))</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -31,7 +34,7 @@
                 <a href="{{ route('home') }}#doctors" class="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-brand-700">أطباؤنا</a>
                 <a href="{{ route('doctors.all') }}" class="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-brand-700">كل الأطباء</a>
                 <a href="{{ route('booking.track') }}" class="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-brand-700">تتبع حجزك</a>
-                <a href="{{ route('booking.track.meds') }}" class="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-brand-700">تتبع علاجك</a>
+@if (\App\Support\Prescriptions::canRead())                <a href="{{ route('booking.track.meds') }}" class="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-brand-700">تتبع علاجك</a>@endif
                 <a href="{{ route('home') }}#contact" class="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-brand-700">تواصل معنا</a>
             </nav>
 
@@ -60,7 +63,7 @@
                 <a href="{{ route('home') }}#services" class="rounded-lg px-3 py-2.5 hover:bg-slate-100">خدماتنا</a>
                 <a href="{{ route('home') }}#doctors" class="rounded-lg px-3 py-2.5 hover:bg-slate-100">أطباؤنا</a>
                 <a href="{{ route('booking.track') }}" class="rounded-lg px-3 py-2.5 hover:bg-slate-100">تتبع حجزك</a>
-                <a href="{{ route('booking.track.meds') }}" class="rounded-lg px-3 py-2.5 hover:bg-slate-100">تتبع علاجك</a>
+@if (\App\Support\Prescriptions::canRead())                <a href="{{ route('booking.track.meds') }}" class="rounded-lg px-3 py-2.5 hover:bg-slate-100">تتبع علاجك</a>@endif
                 <a href="{{ route('home') }}#contact" class="rounded-lg px-3 py-2.5 hover:bg-slate-100">تواصل معنا</a>
                 <div class="mt-2 flex gap-2 border-t border-slate-100 pt-3">
                     @auth('web')
@@ -109,7 +112,7 @@
                     <li><a class="transition hover:text-white" href="{{ route('home') }}#services">خدماتنا</a></li>
                     <li><a class="transition hover:text-white" href="{{ route('home') }}#doctors">أطباؤنا</a></li>
                     <li><a class="transition hover:text-white" href="{{ route('register') }}">إنشاء حساب</a></li>
-                    <li><a class="transition hover:text-white" href="{{ route('booking.track.meds') }}">تتبع علاجك</a></li>
+                    @if (\App\Support\Prescriptions::canRead())<li><a class="transition hover:text-white" href="{{ route('booking.track.meds') }}">تتبع علاجك</a></li>@endif
                     <li><a class="transition hover:text-white" href="{{ route('privacy') }}">سياسة الخصوصية</a></li>
                 </ul>
             </div>

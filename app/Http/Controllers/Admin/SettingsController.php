@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Support\Audit;
+use App\Support\Prescriptions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class SettingsController extends Controller
 {
@@ -104,5 +106,24 @@ class SettingsController extends Controller
         Audit::log('settings.updated');
 
         return back()->with('ok', 'تم حذف اللوجو');
+    }
+
+    /** كارت وحدة الروشتات (المالك بس): الوضع + سبب إجباري. الإيقاف يحتاج كتابة كلمة «إيقاف». */
+    public function prescriptionsMode(Request $request)
+    {
+        $d = $request->validate([
+            'mode' => ['required', Rule::in(Prescriptions::MODES)],
+            'reason' => 'required_unless:mode,on|nullable|string|min:3|max:200',
+            'confirm_word' => 'nullable|string|max:20',
+        ], ['reason.required_unless' => 'اكتب سبب التجميد أو الإيقاف.']);
+        if (! Prescriptions::layer1()) {
+            return back()->withErrors(['mode' => 'الوحدة متوقفة من مفتاح المطوّر (.env) ومينفعش تتفتح من هنا.']);
+        }
+        if ($d['mode'] === 'off' && trim((string) ($d['confirm_word'] ?? '')) !== 'إيقاف') {
+            return back()->withErrors(['confirm_word' => 'اكتب كلمة «إيقاف» بالظبط لتأكيد الإيقاف.'])->withInput();
+        }
+        Prescriptions::setMode($d['mode'], (string) ($d['reason'] ?? ''), $request->user()->username);
+
+        return back()->with('ok', 'وضع الروشتات بقى: '.Prescriptions::label($d['mode']));
     }
 }

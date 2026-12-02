@@ -39,7 +39,7 @@
     <div>
         <label class="label" for="password">{{ $member->exists ? 'كلمة سر جديدة (سيبها فاضية لو مش عايز تغيّرها)' : 'كلمة السر' }}</label>
         <input id="password" name="password" type="password" dir="ltr" autocomplete="new-password" class="input" @required(! $member->exists)>
-        <p class="mt-1 text-xs text-slate-500">8 حروف على الأقل، فيها حروف وأرقام.</p>
+        <p class="mt-1 text-xs text-slate-500">12 حرف على الأقل، فيها حروف وأرقام.</p>
         @error('password')<p class="err">{{ $message }}</p>@enderror
     </div>
     <div><label class="label" for="password_confirmation">تأكيد كلمة السر</label><input id="password_confirmation" name="password_confirmation" type="password" dir="ltr" autocomplete="new-password" class="input"></div>

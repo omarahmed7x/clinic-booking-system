@@ -47,6 +47,18 @@
                 <button class="btn btn-primary"><x-icon name="check" class="h-5 w-5" /> تفعيل التحقق بخطوتين</button>
             </form>
         @else
+            <div class="rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800/60">
+                <div class="font-bold text-slate-700 dark:text-slate-200">اكواد الاسترداد المتبقية: <span class="{{ $remaining <= 2 ? 'text-red-600' : 'text-emerald-600' }}">{{ $remaining }}</span> من 8</div>
+                <form method="POST" action="{{ route('admin.2fa.recovery') }}" class="mt-3 flex flex-wrap items-end gap-2">
+                    @csrf
+                    <div class="flex-1">
+                        <label class="label">اكتب كلمة سر حسابك لتجديد الاكواد (القديمة هتتلغي)</label>
+                        <input type="password" name="password" dir="ltr" autocomplete="current-password" class="input" required>
+                        @error('regen_password')<p class="err">{{ $message }}</p>@enderror
+                    </div>
+                    <button class="btn btn-outline">تجديد الاكواد</button>
+                </form>
+            </div>
             <form method="POST" action="{{ route('admin.2fa.disable') }}" class="space-y-3 border-t border-slate-100 pt-4">
                 @csrf
                 <div>

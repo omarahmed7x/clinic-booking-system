@@ -8,6 +8,7 @@ use App\Models\Appointment;
 use App\Models\Prescription;
 use App\Models\Setting;
 use App\Support\Audit;
+use App\Support\PrescriptionAttachment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -62,10 +63,29 @@ class AccountController extends Controller
     {
         abort_unless($appointment->user_id === $request->user()->id, 404);
         $p = Prescription::publishedFor($appointment->id)?->load('items');
-        abort_unless($p, 404);
+        abort_unless((bool) $p, 404);
         Audit::log('prescription.viewed', $appointment, null, $appointment->code.' (patient account)');
 
-        return view('account.prescription', ['a' => $appointment->load(['doctor', 'service']), 'p' => $p]);
+        $attachmentUrl = $p->hasAttachment()
+            ? route('account.prescription.attachment', $appointment)
+            : null;
+
+        return view('account.prescription', ['a' => $appointment->load(['doctor', 'service']), 'p' => $p, 'attachmentUrl' => $attachmentUrl]);
+    }
+
+    /** صورة الروشتة المنشورة لحجز المريض نفسه */
+    public function prescriptionAttachment(Request $request, Appointment $appointment)
+    {
+        abort_unless($appointment->user_id === $request->user()->id, 404);
+        $p = Prescription::publishedFor($appointment->id);
+        $file = $p ? PrescriptionAttachment::fetch($p) : null;
+        abort_unless((bool) $file, 404);
+
+        return response($file[0], 200, [
+            'Content-Type' => $file[1],
+            'Content-Disposition' => 'inline; filename="prescription.jpg"',
+            'Cache-Control' => 'no-store',
+        ]);
     }
 
     public function cancel(Request $request, Appointment $appointment)
@@ -77,7 +97,7 @@ class AccountController extends Controller
             return back()->with('info', 'الحجز ده مينفعش يتلغى.');
         }
 
-        $hours = (int) Setting::get('cancel_hours_before', 2);
+        $hours = (int) Setting::get('cancel_hours_before', '2');
         if ($hours > 0 && $appointment->startsAt()->lt(now()->addHours($hours))) {
             return back()->with('info', "الإلغاء متاح قبل الميعاد بـ {$hours} ساعة على الأقل. كلم العيادة لو محتاج مساعدة.");
         }
@@ -123,7 +143,7 @@ class AccountController extends Controller
         if (! in_array($appointment->status, [Appointment::PENDING, Appointment::CONFIRMED], true) || ! $appointment->isUpcoming()) {
             return 'الحجز ده مينفعش يتغيّر ميعاده.';
         }
-        $hours = (int) Setting::get('reschedule_hours_before', 12);
+        $hours = (int) Setting::get('reschedule_hours_before', '12');
         if ($hours > 0 && $appointment->startsAt()->lt(now()->addHours($hours))) {
             return "تغيير الميعاد متاح قبل الموعد بـ {$hours} ساعة على الأقل. كلم العيادة لو محتاج مساعدة.";
         }

@@ -365,3 +365,141 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 30000);
     host.querySelector('[data-idle-ok]')?.addEventListener('click', bump);
 })();
+
+// ================= تحميل الروشتة كصورة PNG (رسم Canvas — بدون مكتبات خارجية) =================
+(function () {
+    const BRAND = '#1d45d8', INK = '#0f172a', GRAY = '#64748b', LINE = '#e2e8f0';
+    const font = (w, s) => `${w} ${s}px Cairo, "Segoe UI", Tahoma, sans-serif`;
+
+    document.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-rx-download]');
+        if (!btn) return;
+        e.preventDefault();
+        const tag = document.getElementById('rx-data-' + btn.dataset.rxDownload);
+        if (!tag) return;
+        let d;
+        try { d = JSON.parse(tag.textContent); } catch { return; }
+        try { await document.fonts.ready; } catch (_) { /* الخط الافتراضي كفاية */ }
+
+        const W = 1000, pad = 64;
+        const meas = document.createElement('canvas').getContext('2d');
+        const wrap = (text, fontSpec, maxW) => {
+            meas.font = fontSpec;
+            const lines = [];
+            let cur = '';
+            for (const w of String(text || '').split(/\s+/).filter(Boolean)) {
+                const t = cur ? cur + ' ' + w : w;
+                if (meas.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else { cur = t; }
+            }
+            if (cur) lines.push(cur);
+            return lines;
+        };
+
+        // تجميع السطور وحساب الارتفاع
+        const rows = [{ k: 'header' }];
+        [['المريض', d.patient], ['الدكتور', d.doctor], ['التاريخ', d.date], ['كود الحجز', d.code]]
+            .filter((m) => m[1]).forEach((m) => rows.push({ k: 'meta', v: m }));
+        if (d.diagnosis) wrap(d.diagnosis, font(800, 25), W - pad * 2 - 130).forEach((l, i) => rows.push({ k: 'diag', v: l, first: i === 0 }));
+        const items = (Array.isArray(d.items) ? d.items : []).filter((i) => i && i.name);
+        if (items.length) rows.push({ k: 'itemsTitle' });
+        items.forEach((it, i) => {
+            wrap((i + 1) + '. ' + it.name, font(800, 26), W - pad * 2).forEach((l) => rows.push({ k: 'item', v: l }));
+            const sub = [it.dose, it.frequency, it.duration, it.instructions].filter(Boolean).join('  ·  ');
+            if (sub) wrap(sub, font(400, 21), W - pad * 2 - 34).forEach((l) => rows.push({ k: 'itemSub', v: l }));
+        });
+        if (d.instructions) {
+            rows.push({ k: 'insTitle' });
+            wrap(d.instructions, font(400, 22), W - pad * 2 - 32).forEach((l) => rows.push({ k: 'ins', v: l }));
+        }
+        if (d.follow_up) rows.push({ k: 'followup', v: d.follow_up });
+        rows.push({ k: 'footer' });
+
+        const HH = { header: 128, meta: 42, diag: 40, itemsTitle: 48, item: 42, itemSub: 34, insTitle: 46, ins: 36, followup: 44, footer: 124 };
+        const H = Math.ceil(pad + rows.reduce((s, r) => s + HH[r.k], 0) + 24);
+
+        const c = document.createElement('canvas');
+        c.width = W; c.height = H;
+        const x = c.getContext('2d');
+        x.fillStyle = '#ffffff';
+        x.fillRect(0, 0, W, H);
+        x.textBaseline = 'alphabetic';
+        const rtl = () => { x.direction = 'rtl'; x.textAlign = 'right'; };
+        const ltr = () => { x.direction = 'ltr'; x.textAlign = 'left'; };
+
+        let y = pad;
+        // الترويسة
+        rtl();
+        x.fillStyle = BRAND; x.font = font(900, 40);
+        x.fillText(String(d.clinic || ''), W - pad, y + 34);
+        x.fillStyle = GRAY; x.font = font(600, 22);
+        x.fillText('روشتة طبية', W - pad, y + 70);
+        ltr();
+        x.fillStyle = BRAND; x.font = font(900, 76);
+        x.fillText('\u211E', pad, y + 66);
+        y += HH.header;
+        x.strokeStyle = LINE; x.lineWidth = 2;
+        x.beginPath(); x.moveTo(pad, y - 36); x.lineTo(W - pad, y - 36); x.stroke();
+
+        for (const r of rows.slice(1)) {
+            rtl();
+            if (r.k === 'meta') {
+                x.font = font(700, 24); x.fillStyle = GRAY;
+                x.fillText(r.v[0] + ':', W - pad, y);
+                const off = x.measureText(r.v[0] + ': ').width + 4;
+                x.font = font(800, 24); x.fillStyle = INK;
+                x.fillText(String(r.v[1]), W - pad - off, y);
+            } else if (r.k === 'diag') {
+                if (r.first) { x.font = font(700, 24); x.fillStyle = GRAY; x.fillText('التشخيص:', W - pad, y); }
+                x.font = font(800, 25); x.fillStyle = INK;
+                x.fillText(r.v, W - pad - (r.first ? 130 : 130), y);
+            } else if (r.k === 'itemsTitle') {
+                x.font = font(900, 27); x.fillStyle = BRAND;
+                x.fillText('الأدوية', W - pad, y);
+                x.strokeStyle = LINE; x.lineWidth = 1.5;
+                x.beginPath(); x.moveTo(pad, y + 14); x.lineTo(W - pad, y + 14); x.stroke();
+            } else if (r.k === 'item') {
+                x.font = font(800, 26); x.fillStyle = INK;
+                x.fillText(r.v, W - pad, y);
+            } else if (r.k === 'itemSub') {
+                x.font = font(400, 21); x.fillStyle = GRAY;
+                x.fillText(r.v, W - pad - 34, y);
+            } else if (r.k === 'insTitle') {
+                x.font = font(700, 23); x.fillStyle = GRAY;
+                x.fillText('تعليمات عامة:', W - pad, y);
+            } else if (r.k === 'ins') {
+                x.font = font(600, 22); x.fillStyle = INK;
+                x.fillText(r.v, W - pad - 16, y);
+            } else if (r.k === 'followup') {
+                x.font = font(800, 24); x.fillStyle = BRAND;
+                x.fillText('موعد المتابعة: ' + r.v, W - pad, y);
+            } else if (r.k === 'footer') {
+                y += 8;
+                x.strokeStyle = LINE; x.lineWidth = 2;
+                x.beginPath(); x.moveTo(pad, y); x.lineTo(W - pad, y); x.stroke();
+                rtl();
+                x.font = font(800, 26); x.fillStyle = INK;
+                x.fillText('\u062F. ' + String(d.doctor || '').replace(/^\u062F\.\s*/, ''), W - pad, y + 44);
+                ltr();
+                x.font = font(600, 22); x.fillStyle = GRAY;
+                x.fillText('التوقيع: ', pad, y + 44);
+                x.strokeStyle = GRAY; x.lineWidth = 1.5;
+                x.beginPath(); x.moveTo(pad + 92, y + 48); x.lineTo(pad + 290, y + 48); x.stroke();
+                rtl();
+                x.font = font(600, 19); x.fillStyle = GRAY;
+                x.fillText(String(d.clinic || '') + ' · كود الحجز ' + String(d.code || ''), W - pad, y + 88);
+            }
+            y += HH[r.k];
+        }
+
+        c.toBlob((blob) => {
+            if (!blob) return;
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'prescription-' + String(d.code || 'rx') + '.png';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        }, 'image/png');
+    });
+})();

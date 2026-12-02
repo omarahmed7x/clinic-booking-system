@@ -43,7 +43,7 @@
         <div>
             <label class="label" for="password">كلمة السر الجديدة</label>
             <input id="password" name="password" type="password" dir="ltr" autocomplete="new-password" class="input" required>
-            <p class="mt-1 text-xs text-slate-500">8 حروف على الأقل، فيها حروف وأرقام.</p>
+            <p class="mt-1 text-xs text-slate-500">12 حرف على الأقل، فيها حروف وأرقام.</p>
             @error('password') <p class="err">{{ $message }}</p> @enderror
         </div>
         <div>

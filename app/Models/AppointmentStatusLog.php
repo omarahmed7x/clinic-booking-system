@@ -16,11 +16,13 @@ class AppointmentStatusLog extends Model
 
     protected $casts = ['created_at' => 'datetime'];
 
+    /** @return BelongsTo<Appointment, $this> */
     public function appointment(): BelongsTo
     {
         return $this->belongsTo(Appointment::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'actor_id');

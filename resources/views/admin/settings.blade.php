@@ -81,12 +81,27 @@
 
     <div class="card max-w-3xl space-y-4">
         <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="bell" class="h-5 w-5 text-brand-600" /> الرسائل والتذكيرات (OTP)</h2>
-        <label class="flex cursor-pointer items-center gap-3">
-            <input type="checkbox" name="booking_otp_enabled" value="1" class="peer sr-only" @checked($s('booking_otp_enabled', '0') === '1')>
+        @php
+            $otpDriver = app(\App\Contracts\MessageProvider::class)->driver();
+            $otpChannel = \App\Support\Otp::channel();
+            $noProvider = $otpChannel === null;
+        @endphp
+        {{-- لو مفيش مزوّد حقيقي الخيار بيتقفل (والقيمة المخزّنة بتتحفظ زي ما هي) --}}
+        @if ($noProvider)
+            <input type="hidden" name="booking_otp_enabled" value="{{ $s('booking_otp_enabled', '0') === '1' ? '1' : '0' }}">
+        @endif
+        <label class="flex items-center gap-3 {{ $noProvider ? 'cursor-not-allowed opacity-60' : 'cursor-pointer' }}">
+            <input type="checkbox" {!! $noProvider ? '' : 'name="booking_otp_enabled" value="1"' !!} class="peer sr-only" @checked($s('booking_otp_enabled', '0') === '1') @disabled($noProvider)>
             <span class="switch-track"></span>
             <span class="text-sm font-bold">تأكيد موبايل الزائر بكود (OTP) قبل إتمام الحجز</span>
         </label>
-        <p class="text-xs text-amber-700 dark:text-amber-400"><b>تنبيه مهم:</b> مفيش مزوّد رسائل حقيقي متوصل دلوقتي — الدرايفر الحالي ({{ \App\Contracts\MessageProvider::class ? app(\App\Contracts\MessageProvider::class)->driver() : 'log' }}) بيسجّل الرسائل في ملف اللوج بس ومابعتش SMS ولا واتساب. فعّل OTP بس بعد ما يتبرمج مزوّد حقيقي (MESSAGE_PROVIDER في .env).</p>
+        @if ($noProvider)
+            <div id="otp-no-provider" class="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-6 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300">
+                <b>الخيار مقفول:</b> مفيش مزوّد رسائل حقيقي متوصل (الدرايفر الحالي: log). الكود هيتسجّل في ملف اللوج بس ومش هيوصل لأي مريض، فالحجز هيقف عند خطوة الكود. اظبط إعدادات الإيميل <code>MAIL_*</code> في .env (أي SMTP مجاني) وبعدها الخيار هيتفتح.
+            </div>
+        @else
+            <p class="text-xs text-slate-500">قناة الكود الحالية: {{ $otpChannel === 'email' ? 'الإيميل (SMTP)، الإيميل هيبقى إجباري في فورم الحجز' : 'مزوّد الرسائل ('.$otpDriver.')' }}.</p>
+        @endif
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
                 <label class="label">التذكير التلقائي قبل الميعاد بـ (ساعة)</label>
@@ -151,4 +166,33 @@
     </div>
     @error('logo')<p class="err">{{ $message }}</p>@enderror
 </div>
+@if (auth('staff')->user()->isOwner())
+@php($pm = \App\Support\Prescriptions::mode())
+<div class="card mt-4 max-w-3xl space-y-4" id="rx-module">
+    <div class="flex items-center justify-between gap-3">
+        <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-white"><x-icon name="pill" class="h-5 w-5 text-brand-600" /> وحدة الروشتات</h2>
+        <span class="rounded-full px-3 py-1 text-xs font-black {{ ['on' => 'bg-emerald-50 text-emerald-700', 'frozen' => 'bg-amber-50 text-amber-800', 'off' => 'bg-rose-50 text-rose-700'][$pm] }}">{{ \App\Support\Prescriptions::label($pm) }}</span>
+    </div>
+    @unless (\App\Support\Prescriptions::layer1())
+        <p class="rounded-xl bg-rose-50 p-3 text-sm font-bold text-rose-800">الوحدة متوقفة بمفتاح المطوّر (PRESCRIPTIONS_ENABLED=false في .env). مينفعش تتفتح من هنا.</p>
+    @endunless
+    <form method="POST" action="{{ route('admin.settings.prescriptions') }}" class="space-y-3">
+        @csrf
+        <div class="grid gap-2 sm:grid-cols-3">
+            @foreach (['on' => ['تشغيل', 'الوضع الطبيعي.'], 'frozen' => ['تجميد', 'مفيش كتابة ولا نشر. المرضى لسه بيشوفوا روشتاتهم.'], 'off' => ['إيقاف', 'قفل شامل. مفيش بيانات بتتمسح.']] as $k => [$t, $h])
+                <label class="flex cursor-pointer items-start gap-2 rounded-xl border border-slate-200 p-3 text-sm dark:border-navy-700">
+                    <input type="radio" name="mode" value="{{ $k }}" class="mt-1" @checked(old('mode', $pm) === $k) required>
+                    <span><b class="block text-slate-900 dark:text-white">{{ $t }}</b><span class="text-xs text-slate-500">{{ $h }}</span></span>
+                </label>
+            @endforeach
+        </div>
+        <div><label class="label" for="rx_reason">السبب (إجباري للتجميد والإيقاف، من غير أي معلومة طبية)</label><input id="rx_reason" name="reason" class="input" maxlength="200" value="{{ old('reason') }}">@error('reason')<p class="err">{{ $message }}</p>@enderror</div>
+        <div><label class="label" for="rx_word">لتأكيد الإيقاف اكتب كلمة: إيقاف</label><input id="rx_word" name="confirm_word" class="input" autocomplete="off">@error('confirm_word')<p class="err">{{ $message }}</p>@enderror @error('mode')<p class="err">{{ $message }}</p>@enderror</div>
+        @if ($at = \App\Models\Setting::get('prescriptions_changed_at'))
+            <p class="text-xs text-slate-500">آخر تغيير: {{ \Illuminate\Support\Carbon::parse($at)->format('Y/m/d H:i') }} بواسطة {{ \App\Models\Setting::get('prescriptions_changed_by') }} — {{ \App\Models\Setting::get('prescriptions_changed_reason') }}</p>
+        @endif
+        <button class="btn btn-primary"><x-icon name="check" class="h-5 w-5" /> حفظ الوضع</button>
+    </form>
+</div>
+@endif
 @endsection

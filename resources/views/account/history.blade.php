@@ -30,7 +30,7 @@
                 </div>
             </div>
             <div class="flex items-center gap-2">
-                @if ($rx)
+                @if ($rx && \App\Support\Prescriptions::canRead())
                     <a href="{{ route('account.prescription', $a) }}" class="btn btn-outline btn-sm"><x-icon name="pill" class="h-4 w-4" /> الروشتة</a>
                 @endif
                 @include('partials.status-badge', ['status' => $a->status, 'label' => $a->status_label])

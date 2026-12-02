@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Contracts\MessageProvider;
 use App\Models\Setting;
+use App\Services\Messaging\EmailChannel;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -29,6 +30,19 @@ class Otp
         return Setting::get('booking_otp_enabled', '0') === '1';
     }
 
+    /**
+     * قناة توصيل الكود: phone لو فيه مزوّد رسائل حقيقي، email لو الإيميل (SMTP) متظبط،
+     * null لو مفيش أي قناة حقيقية (الكود هيتسجّل في اللوج بس).
+     */
+    public static function channel(): ?string
+    {
+        if (app(MessageProvider::class)->driver() !== 'log') {
+            return 'phone';
+        }
+
+        return EmailChannel::available() ? 'email' : null;
+    }
+
     /** إرسال كود جديد مسموح للرقم/الآي بي ده ولا لأ؟ */
     public static function sendAllowed(string $phone, string $ip): bool
     {
@@ -37,7 +51,7 @@ class Otp
     }
 
     /** إنشاء كود جديد وإرساله بالمزوّد. بيرجع التوكن اللي بيتخزن في السيشن. */
-    public static function issue(array $payload, string $phone, string $ip): string
+    public static function issue(array $payload, string $phone, string $ip, ?string $email = null): string
     {
         RateLimiter::hit('otp-phone:'.sha1($phone), self::TTL_MINUTES * 60);
         RateLimiter::hit('otp-ip:'.sha1($ip), 3600);
@@ -52,7 +66,10 @@ class Otp
         ], now()->addMinutes(self::TTL_MINUTES));
 
         $clinic = Setting::get('clinic_name', config('clinic.name', 'العيادة'));
-        app(MessageProvider::class)->send($phone, "كود تأكيد حجزك في {$clinic}: {$code} (صالح ".self::TTL_MINUTES.' دقائق)');
+        $viaEmail = self::channel() === 'email' && filled($email);
+        if (! $viaEmail || ! EmailChannel::otp((string) $email, $code, self::TTL_MINUTES)) {
+            app(MessageProvider::class)->send($phone, "كود تأكيد حجزك في {$clinic}: {$code} (صالح ".self::TTL_MINUTES.' دقائق)');
+        }
         Audit::log('otp.sent', null, null, '***'.substr($phone, -4));
 
         return $token;

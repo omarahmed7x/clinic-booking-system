@@ -22,7 +22,7 @@ class HomeController extends Controller
     {
         return view('doctors', [
             'doctors' => Doctor::with(['account:id,avatar_path', 'specialtyModel:id,name'])
-                ->where('is_active', true)->ordered()->get()->groupBy(fn ($d) => $d->specialtyModel?->name ?? $d->specialty),
+                ->where('is_active', true)->ordered()->get()->groupBy(fn ($d) => $d->specialtyModel->name ?? $d->specialty),
         ]);
     }
 }

@@ -8,6 +8,7 @@ use App\Support\PhoneHash;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -55,7 +56,7 @@ class Appointment extends Model
     }
 
     protected $fillable = [
-        'code', 'doctor_id', 'service_id', 'patient_name', 'patient_phone', 'notes', 'staff_notes',
+        'code', 'doctor_id', 'service_id', 'patient_name', 'patient_phone', 'patient_email', 'notes', 'staff_notes',
         'date', 'start_time', 'end_time', 'status', 'slot_key',
         'user_id', 'cancelled_by', 'confirmed_at', 'amount_due',
         'payment_method', 'payment_reference', 'payment_receipt_path',
@@ -70,6 +71,7 @@ class Appointment extends Model
         'privacy_consented_at' => 'datetime',
         // بيانات حساسة: متشفّرة في قاعدة البيانات، وبتتفك تلقائيًا عند العرض
         'patient_phone' => 'encrypted',
+        'patient_email' => 'encrypted',
         'notes' => 'encrypted',
         'staff_notes' => 'encrypted',
     ];
@@ -85,7 +87,7 @@ class Appointment extends Model
     /** الدكتور يشوف حجوزاته بس. باقي الموظفين يشوفوا الكل. */
     public function scopeVisibleTo($query, User $user)
     {
-        return $user->isDoctor() ? $query->where('doctor_id', $user->doctorProfile?->id ?? 0) : $query;
+        return $user->isDoctor() ? $query->where('doctor_id', $user->doctorProfile->id ?? 0) : $query;
     }
 
     public function canTransitionTo(string $to): bool
@@ -175,7 +177,8 @@ class Appointment extends Model
         return $this->hasMany(AppointmentStatusLog::class)->latest('id');
     }
 
-    public function payments()
+    /** @return HasMany<Payment, $this> */
+    public function payments(): HasMany
     {
         return $this->hasMany(Payment::class)->orderBy('id');
     }
@@ -190,6 +193,7 @@ class Appointment extends Model
         return max(0, (int) $this->amount_due - $this->paid);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -207,11 +211,13 @@ class Appointment extends Model
         return Carbon::parse($this->date->toDateString().' '.$this->start_time);
     }
 
+    /** @return BelongsTo<Doctor, $this> */
     public function doctor(): BelongsTo
     {
         return $this->belongsTo(Doctor::class);
     }
 
+    /** @return BelongsTo<Service, $this> */
     public function service(): BelongsTo
     {
         return $this->belongsTo(Service::class);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Requests\StoreBookingRequest;
 use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\Service;
@@ -11,6 +12,7 @@ use App\Models\Specialty;
 use App\Models\User;
 use App\Models\WorkingHour;
 use App\Notifications\NewAppointmentForStaff;
+use App\Services\Messaging\StaffAlerts;
 use App\Services\Payments\PaymentMethods;
 use App\Services\SlotService;
 use App\Support\Audit;
@@ -25,7 +27,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
@@ -83,26 +84,9 @@ class BookingController extends Controller
         ]);
     }
 
-    public function store(Request $request, SlotService $slots)
+    public function store(StoreBookingRequest $request, SlotService $slots)
     {
-        $data = $request->validate([
-            'doctor_id' => 'required|exists:doctors,id',
-            'service_id' => 'nullable|exists:services,id',
-            'date' => 'required|date_format:Y-m-d',
-            'time' => 'required|date_format:H:i',
-            'patient_name' => 'required|string|min:3|max:100',
-            'patient_phone' => ['required', 'regex:'.RegisterController::PHONE_REGEX],
-            'notes' => 'nullable|string|max:500',
-            // v7: طرق الدفع معطّلة — الحجز دايمًا كاش عند الزيارة، وأي قيمة جاية من الفورم بتتجاهل
-            'payment_method' => ['nullable', 'string', Rule::in(['cash'])],
-            'payment_reference' => 'nullable|string|max:0',
-            'privacy' => ['accepted'],
-        ], [
-            'privacy.accepted' => 'لازم توافق على سياسة الخصوصية والشروط قبل الحجز.',
-            'patient_phone.regex' => 'اكتب رقم موبايل مصري صحيح (مثال: 01012345678)',
-            'time.required' => 'اختار ميعاد من المواعيد المتاحة',
-            'date.required' => 'اختار يوم الحجز',
-        ]);
+        $data = $request->validated();
 
         $doctor = Doctor::where('is_active', true)->where('accepting_bookings', true)->findOrFail($data['doctor_id']);
         $user = Auth::guard('web')->user();
@@ -110,6 +94,12 @@ class BookingController extends Controller
 
         // OTP للزائر لما الميزة متفعّلة: الحجز بيتعمل بعد ما الموبايل يتأكد بكود
         if (! $user && Otp::enabled()) {
+            // الكود بيوصل بالإيميل لو مفيش مزوّد SMS حقيقي: الإيميل وقتها إجباري
+            if (Otp::channel() === 'email' && blank($data['patient_email'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'patient_email' => 'اكتب إيميلك عشان الكود يوصلك عليه.',
+                ]);
+            }
             if (! Otp::sendAllowed($phone, (string) $request->ip())) {
                 throw ValidationException::withMessages([
                     'patient_phone' => 'طلبات تأكيد كتير من الرقم ده أو من الشبكة دي. جرّب بعد شوية.',
@@ -123,7 +113,8 @@ class BookingController extends Controller
                 'patient_name' => $data['patient_name'],
                 'patient_phone' => $phone,
                 'notes' => $data['notes'] ?? null,
-            ], $phone, (string) $request->ip()));
+                'patient_email' => $data['patient_email'] ?? null,
+            ], $phone, (string) $request->ip(), $data['patient_email'] ?? null));
 
             return redirect()->route('booking.otp.form')
                 ->with('ok', 'احتجنا نتأكد من موبايلك: اكتب الكود اللي وصلك عشان يتم الحجز.');
@@ -168,6 +159,7 @@ class BookingController extends Controller
                     'service_id' => $data['service_id'] ?? null,
                     'patient_name' => $data['patient_name'],
                     'patient_phone' => $phone,
+                    'patient_email' => $user ? null : ($data['patient_email'] ?? null), // المسجّل بيتبلّغ على إيميل حسابه
                     'notes' => $data['notes'] ?? null,
                     'amount_due' => (int) $doctor->fee,
                     'payment_method' => 'cash',
@@ -210,6 +202,9 @@ class BookingController extends Controller
         } catch (\Throwable $e) {
             Log::warning('Staff new-appointment notification failed: '.$e->getMessage());
         }
+
+        // تنبيه Telegram للموظفين (اختياري): من غير اسم المريض أو موبايله
+        StaffAlerts::newBooking($appointment);
 
         // مريض مسجّل يشوف حجزه من حسابه، والزائر ياخد صفحة تأكيد برابط موقّع (صلاحيته 48 ساعة)
         if ($user) {
@@ -254,13 +249,13 @@ class BookingController extends Controller
         abort_unless(Otp::enabled(), 404);
         $token = (string) $request->session()->get('booking_otp_token', '');
         $entry = $token !== '' ? Otp::entry($token) : null;
-        abort_unless($entry, 404);
+        abort_unless((bool) $entry, 404);
 
         if (! Otp::sendAllowed($entry['phone'], (string) $request->ip())) {
             return back()->withErrors(['code' => 'طلبات كتير في وقت قصير. استنى شوية وجرب تاني.']);
         }
         $payload = decrypt($entry['payload']);
-        $request->session()->put('booking_otp_token', Otp::issue($payload, $entry['phone'], (string) $request->ip()));
+        $request->session()->put('booking_otp_token', Otp::issue($payload, $entry['phone'], (string) $request->ip(), $payload['patient_email'] ?? null));
 
         return back()->with('ok', 'اتبعت كود جديد.');
     }

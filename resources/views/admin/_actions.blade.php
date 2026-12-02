@@ -1,7 +1,12 @@
 @php
     // زرار أساسي واضح + تواصل سريع + قائمة "المزيد" منظمة. كل زرار ليه تولتيب و aria-label.
-    $isOwner = auth('staff')->user()->isOwner();
+    $me = auth('staff')->user();
+    $isOwner = $me->isOwner();
     $upcoming = in_array($a->status, ['pending', 'confirmed'], true) && $a->isUpcoming();
+
+    // زرار روشتة واضح في القائمة — للدكتور صاحب الحجز (مؤكد/تم الكشف) وللمالك عرض-فقط بالإعداد
+    $rxAllowed = \App\Support\Prescriptions::canRead() && (($me->isDoctor() && $a->doctor->user_id === $me->id && in_array($a->status, ['confirmed', 'completed'], true))
+        || ($isOwner && \App\Models\Setting::get('owner_can_view_prescriptions', '0') === '1'));
 
     // الزرار الأساسي حسب الحالة
     $primary = null;
@@ -31,6 +36,11 @@
         <button type="button" class="act {{ $primary[3] }}" data-tip="{{ $primary[1] }}" aria-label="{{ $primary[1] }}" data-modal-open="{{ $primary[0] }}">
             <x-icon name="{{ $primary[2] }}" class="h-5 w-5" />
         </button>
+    @endif
+    @if ($rxAllowed)
+        <a href="{{ route('admin.appointments.prescription', $a) }}" class="act act-success" data-tip="الروشتة" aria-label="الروشتة">
+            <x-icon name="pill" class="h-4.5 w-4.5" />
+        </a>
     @endif
     <button type="button" class="act act-outline" data-tip="كل تفاصيل الحجز" aria-label="كل تفاصيل الحجز" data-modal-open="m-details-{{ $a->id }}">
         <x-icon name="eye" class="h-4.5 w-4.5" />

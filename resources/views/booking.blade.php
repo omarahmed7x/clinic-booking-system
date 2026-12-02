@@ -116,6 +116,15 @@
                 <input id="patient_phone" name="patient_phone" dir="ltr" inputmode="tel" placeholder="01012345678" class="input text-end" value="{{ old('patient_phone', $user?->phone) }}" required>
                 @error('patient_phone') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ $message }}</p> @enderror
             </div>
+            @unless ($user)
+            @php($emailRequired = \App\Support\Otp::enabled() && \App\Support\Otp::channel() === 'email')
+            <div>
+                <label class="label" for="patient_email">الإيميل {{ $emailRequired ? '' : '(اختياري)' }}</label>
+                <input id="patient_email" type="email" name="patient_email" dir="ltr" inputmode="email" autocomplete="email" placeholder="name@example.com" class="input text-end" value="{{ old('patient_email') }}" @required($emailRequired)>
+                <p class="mt-1 text-xs text-slate-500">{{ $emailRequired ? 'هيوصلك عليه كود تأكيد الحجز.' : 'لو كتبته هيوصلك تأكيد الحجز وتذكير بالميعاد.' }}</p>
+                @error('patient_email') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ $message }}</p> @enderror
+            </div>
+            @endunless
             <div>
                 <label class="label" for="service_id">نوع الخدمة (اختياري)</label>
                 <select id="service_id" name="service_id" class="input">

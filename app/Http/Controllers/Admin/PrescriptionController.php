@@ -7,6 +7,8 @@ use App\Models\Appointment;
 use App\Models\Prescription;
 use App\Models\Setting;
 use App\Support\Audit;
+use App\Support\PrescriptionAttachment;
+use App\Support\Prescriptions;
 use Illuminate\Http\Request;
 
 /**
@@ -27,7 +29,7 @@ class PrescriptionController extends Controller
             // الكتابة مسموحة بس لما الحجز مؤكد أو تم الكشف
             abort_unless(in_array($appointment->status, [Appointment::CONFIRMED, Appointment::COMPLETED], true), 403);
 
-            return [$appointment, true];
+            return [$appointment, Prescriptions::canWrite($user)];
         }
 
         // المالك عرض فقط وبإعداد متفعل — غير كده (سكرتير/مدير) ممنوع نهائيًا
@@ -50,6 +52,9 @@ class PrescriptionController extends Controller
             'a' => $appointment,
             'p' => $prescription,
             'canWrite' => $canWrite,
+            'attachmentUrl' => $prescription?->hasAttachment()
+                ? route('admin.appointments.prescription.attachment', $appointment)
+                : null,
         ]);
     }
 
@@ -73,7 +78,12 @@ class PrescriptionController extends Controller
             'items.*.drug_name.required_with' => 'اسم الدواء مطلوب في كل سطر.',
         ]);
 
+        // النشر محتاج محتوى: دواء واحد على الأقل أو صورة روشتة مرفوعة (الفحص قبل إنشاء مسودة جديدة)
         $current = Prescription::latestFor($appointment->id);
+        $hasItems = collect($data['items'] ?? [])->contains(fn ($i) => filled($i['drug_name'] ?? null));
+        if ($data['action'] === 'publish' && ! $hasItems && ! ($current?->hasAttachment() ?? false)) {
+            return back()->withInput()->withErrors(['items' => 'ضيف دواء واحد على الأقل أو ارفع صورة الروشتة قبل النشر.']);
+        }
         $p = $current ? $current->editableDraft() : new Prescription(['version' => 1]);
         $p->fill([
             'appointment_id' => $appointment->id,
@@ -101,5 +111,78 @@ class PrescriptionController extends Controller
 
         return redirect()->route('admin.appointments.prescription', $appointment)
             ->with('ok', $data['action'] === 'publish' ? 'اتنشرت الروشتة — المريض يقدر يشوفها دلوقتي.' : 'اتحفظت المسودة.');
+    }
+
+    /** نسخة الروشتة اللي هيتعلّق عليها المرفق: آخر مسودة أو نسخة جديدة فوق المنشور */
+    private function attachableDraft(Appointment $appointment): Prescription
+    {
+        $current = Prescription::latestFor($appointment->id);
+        if ($current) {
+            return $current->editableDraft();
+        }
+        $p = new Prescription(['version' => 1, 'status' => 'draft']);
+        $p->fill(['appointment_id' => $appointment->id, 'doctor_id' => $appointment->doctor_id])->save();
+
+        return $p;
+    }
+
+    /** رفع/استبدال صورة روشتة مكتوبة بخط اليد — دكتور الحجز بس */
+    public function uploadAttachment(Request $request, Appointment $appointment)
+    {
+        [, $canWrite] = $this->resolve($request, $appointment->id);
+        abort_unless($canWrite, 403);
+
+        $data = $request->validate([
+            'image' => 'required|image|mimes:'.PrescriptionAttachment::MIMES.'|max:'.PrescriptionAttachment::MAX_KB,
+        ], [
+            'image.required' => 'اختار صورة الروشتة الأول.',
+            'image.image' => 'الملف لازم يكون صورة.',
+            'image.mimes' => 'الصيغ المسموحة: JPG أو PNG أو WebP.',
+            'image.max' => 'حجم الصورة أكبر من 5 ميجا.',
+        ]);
+
+        $p = $this->attachableDraft($appointment);
+        $path = PrescriptionAttachment::store($p, $data['image']);
+        $p->forceFill([
+            'attachment_path' => $path,
+            'attachment_mime' => $data['image']->getMimeType(),
+            'attachment_name' => $data['image']->getClientOriginalName(),
+        ])->save();
+
+        Audit::log('prescription.attachment_uploaded', $appointment, null, $appointment->code.' v'.$p->version);
+
+        return redirect()->route('admin.appointments.prescription', $appointment)
+            ->with('ok', 'اترفعت صورة الروشتة. متنساش تنشرها للمريض لو عايزه يشوفها.');
+    }
+
+    /** مسح صورة الروشتة */
+    public function deleteAttachment(Request $request, Appointment $appointment)
+    {
+        [, $canWrite] = $this->resolve($request, $appointment->id);
+        abort_unless($canWrite, 403);
+
+        $p = Prescription::latestFor($appointment->id);
+        abort_unless($p?->hasAttachment(), 404);
+        $draft = $p->editableDraft(); // لو منشورة: المسح بيحصل على نسخة جديدة والمنشورة بتحتفظ بصورتها
+        PrescriptionAttachment::clear($draft);
+
+        Audit::log('prescription.attachment_deleted', $appointment, null, $appointment->code.' v'.$draft->version);
+
+        return redirect()->route('admin.appointments.prescription', $appointment)->with('ok', 'اتمسحت صورة الروشتة.');
+    }
+
+    /** عرض/تحميل الصورة للموظفين المسموح لهم (نفس فحص resolve) */
+    public function attachment(Request $request, Appointment $appointment)
+    {
+        $this->resolve($request, $appointment->id);
+        $p = Prescription::latestFor($appointment->id);
+        $file = $p ? PrescriptionAttachment::fetch($p) : null;
+        abort_unless((bool) $file, 404);
+
+        return response($file[0], 200, [
+            'Content-Type' => $file[1],
+            'Content-Disposition' => 'inline; filename="prescription.jpg"',
+            'Cache-Control' => 'no-store',
+        ]);
     }
 }

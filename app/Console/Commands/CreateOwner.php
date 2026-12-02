@@ -20,8 +20,8 @@ class CreateOwner extends Command
             return self::FAILURE;
         }
 
-        $password = $this->secret('كلمة السر (8 حروف على الأقل، فيها حروف وأرقام)');
-        if (strlen((string) $password) < 8) {
+        $password = $this->secret('كلمة السر (12 حرف على الأقل، فيها حروف وأرقام)');
+        if (strlen((string) $password) < 12) {
             $this->error('كلمة السر قصيرة.');
 
             return self::FAILURE;

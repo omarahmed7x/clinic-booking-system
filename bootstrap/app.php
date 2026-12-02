@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureOwner;
 use App\Http\Middleware\EnsurePatient;
+use App\Http\Middleware\EnsurePrescriptions;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureStaff;
 use App\Http\Middleware\SecurityHeaders;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'owner' => EnsureOwner::class,
             'role' => EnsureRole::class,
             'patient' => EnsurePatient::class,
+            'prescriptions' => EnsurePrescriptions::class,
         ]);
         $middleware->appendToGroup('web', SecurityHeaders::class);
         // لو غير مسجّل دخول: الإدارة لصفحة دخولها والمرضى لصفحة دخولهم

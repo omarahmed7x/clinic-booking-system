@@ -8,8 +8,8 @@
     $canReschedule = in_array($a->status, ['pending', 'confirmed'], true) && $a->isUpcoming();
     // الروشتة: للدكتور صاحب الحجز (كتابة) وللمالك (عرض لو الإعداد متفعل) — السكرتير والمدير ممنوع
     $rx = \App\Models\Prescription::latestFor($a->id);
-    $canRxWrite = $me->isDoctor() && $a->doctor->user_id === $me->id && in_array($a->status, ['confirmed', 'completed'], true);
-    $canRxView = $canRxWrite || ($me->isOwner() && \App\Models\Setting::get('owner_can_view_prescriptions', '0') === '1');
+    $canRxWrite = \App\Support\Prescriptions::canWrite($me) && $me->isDoctor() && $a->doctor->user_id === $me->id && in_array($a->status, ['confirmed', 'completed'], true);
+    $canRxView = \App\Support\Prescriptions::canRead() && ($me->isDoctor() && $a->doctor->user_id === $me->id || $me->isOwner() && \App\Models\Setting::get('owner_can_view_prescriptions', '0') === '1');
     $actorLabels = ['patient' => 'المريض', 'staff' => 'الموظفين', 'owner' => 'الإدارة', 'system' => 'النظام'];
 @endphp
 

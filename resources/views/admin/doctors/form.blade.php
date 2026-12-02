@@ -48,7 +48,7 @@
                 <div>
                     <label class="label">كلمة السر</label>
                     <input name="password" type="password" dir="ltr" autocomplete="new-password" class="input" @required(! $doctor->exists)>
-                    <p class="mt-1 text-xs text-slate-500">8 حروف على الأقل، فيها حروف وأرقام.</p>
+                    <p class="mt-1 text-xs text-slate-500">12 حرف على الأقل، فيها حروف وأرقام.</p>
                     @error('password')<p class="err">{{ $message }}</p>@enderror</div>
                 <div><label class="label">تأكيد كلمة السر</label><input name="password_confirmation" type="password" dir="ltr" autocomplete="new-password" class="input"></div>
             </div>

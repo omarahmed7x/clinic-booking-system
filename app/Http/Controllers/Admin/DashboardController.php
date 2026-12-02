@@ -7,8 +7,10 @@ use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\Setting;
 use App\Models\User;
+use App\Models\WaitlistEntry;
 use App\Models\WorkingHour;
 use App\Notifications\AppointmentStatusChanged;
+use App\Services\Messaging\EmailChannel;
 use App\Services\ReminderService;
 use App\Support\Audit;
 use App\Support\PhoneHash;
@@ -39,7 +41,7 @@ class DashboardController extends Controller
         $daily = $base()->selectRaw('date, count(*) as c')
             ->whereDate('date', '>=', $today->toDateString())->whereDate('date', '<=', $today->copy()->addDays(6)->toDateString())
             ->whereNotIn('status', Appointment::FREES_SLOT)->groupBy('date')->get()
-            ->mapWithKeys(fn ($r) => [substr((string) $r->date, 0, 10) => $r->c]);
+            ->mapWithKeys(fn ($r) => [substr((string) $r->date, 0, 10) => $r->getAttribute('c')]);
         $days = collect(range(0, 6))->map(function ($i) use ($today, $daily) {
             $d = $today->copy()->addDays($i);
 
@@ -129,6 +131,11 @@ class DashboardController extends Controller
         $sent = in_array($to, [Appointment::CONFIRMED, Appointment::REJECTED, Appointment::CANCELLED], true)
             ? $this->notifyPatient($appointment, $to) : null;
 
+        // تأكيد الحجز بالإيميل (+ ملف تقويم) للزائر اللي كتب إيميله. المسجّل بيتبلّغ بإشعار الحساب.
+        if ($to === Appointment::CONFIRMED && filled($appointment->patient_email)) {
+            EmailChannel::confirmation($appointment->load('doctor'));
+        }
+
         // تأكيد حجز داخل نافذة التذكير؟ ابعت التذكير فورًا بدل ما يستنى الجدولة
         if ($to === Appointment::CONFIRMED) {
             try {
@@ -141,7 +148,14 @@ class DashboardController extends Controller
             }
         }
 
-        $extra = $sent === false && $to === Appointment::CONFIRMED ? ' (حجز زائر بدون حساب، أكّد معاه واتساب.)' : '';
+        $waiting = 0;
+        if (in_array($to, Appointment::FREES_SLOT, true)) {
+            $waiting = WaitlistEntry::where('doctor_id', $appointment->doctor_id)->where('status', 'waiting')
+                ->where(fn ($q) => $q->whereNull('preferred_date')->orWhereDate('preferred_date', $appointment->date))->count();
+        }
+
+        $extra = $waiting > 0 ? " (فيه {$waiting} في قايمة الانتظار مناسبين للميعاد ده، شوف قائمة الانتظار.)" : '';
+        $extra .= $sent === false && $to === Appointment::CONFIRMED ? ' (حجز زائر بدون حساب، أكّد معاه واتساب.)' : '';
 
         // طلب Ajax: رجّع الصف الجديد (الحالة + الأزرار) من غير إعادة تحميل الصفحة
         if ($request->expectsJson()) {
@@ -192,7 +206,7 @@ class DashboardController extends Controller
     public function receipt(Request $request, Appointment $appointment)
     {
         abort_unless(Appointment::visibleTo($request->user())->whereKey($appointment->id)->exists(), 404);
-        abort_unless($appointment->payment_receipt_path, 404);
+        abort_unless((bool) $appointment->payment_receipt_path, 404);
         abort_unless(Storage::disk('local')->exists($appointment->payment_receipt_path), 404);
 
         return Storage::disk('local')->response($appointment->payment_receipt_path);
@@ -219,7 +233,7 @@ class DashboardController extends Controller
             fwrite($out, "\xEF\xBB\xBF"); // عشان Excel يقرا العربي صح
             fputcsv($out, ['الكود', 'المريض', 'الموبايل', 'الدكتور', 'الخدمة', 'التاريخ', 'الساعة', 'الحالة', 'ملاحظات']);
             foreach ($query->lazyById(200) as $a) {
-                fputcsv($out, [$a->code, $safe($a->patient_name), $safe($a->patient_phone), $a->doctor->name, $a->service?->name ?? 'كشف عادي',
+                fputcsv($out, [$a->code, $safe($a->patient_name), $safe($a->patient_phone), $a->doctor->name, $a->service->name ?? 'كشف عادي',
                     $a->date->toDateString(), substr($a->start_time, 0, 5), $a->status_label, $safe($a->notes)]);
             }
             fclose($out);

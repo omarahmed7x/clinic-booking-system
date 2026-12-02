@@ -163,7 +163,16 @@
                 @if ($a->confirmed_at)<span>اتأكد: {{ $a->confirmed_at->format('Y/m/d H:i') }}</span>@endif
             </div>
         </div>
+        @php
+            // زرار الروشتة في نافذة التفاصيل — للدكتور صاحب الحجز (مؤكد/تم الكشف) وللمالك عرض-فقط بالإعداد
+            $meModal = auth('staff')->user();
+            $rxAllowedModal = \App\Support\Prescriptions::canRead() && (($meModal->isDoctor() && $a->doctor->user_id === $meModal->id && in_array($a->status, ['confirmed', 'completed'], true))
+                || ($meModal->isOwner() && \App\Models\Setting::get('owner_can_view_prescriptions', '0') === '1'));
+        @endphp
         <div class="mt-4 flex gap-2 border-t border-slate-100 pt-3 dark:border-navy-700">
+            @if ($rxAllowedModal)
+                <a href="{{ route('admin.appointments.prescription', $a) }}" class="btn btn-primary flex-1"><x-icon name="pill" class="h-4.5 w-4.5" /> الروشتة</a>
+            @endif
             <button type="button" class="btn btn-outline flex-1" data-modal-close>قفل</button>
         </div>
     </div>

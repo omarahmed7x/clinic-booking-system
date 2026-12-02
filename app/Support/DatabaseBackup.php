@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Setting;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -179,6 +180,8 @@ class DatabaseBackup
     {
         $payload = self::readPayload($fullPath);
         $safety = self::create();
+        // وضع الروشتات الحالي (مفتاح الإيقاف الطارئ) ما بيرجعش لقيمة قديمة بالاستعادة
+        $keep = Setting::query()->whereIn('key', Prescriptions::PRESERVED_KEYS)->pluck('value', 'key')->all();
 
         // ترتيب الجداول حسب الاعتمادية: الآباء الأول. المسح بيتعمل بالعكس (الأبناء الأول)
         // عشان الاستعادة تشتغل حتى لو مفاتيح الـ FK شغالة (وجوّه ترانزاكشن الاختبارات).
@@ -217,6 +220,15 @@ class DatabaseBackup
                 DB::statement('PRAGMA foreign_keys = ON');
             } else {
                 DB::statement('SET FOREIGN_KEY_CHECKS=1');
+            }
+        }
+
+        foreach (Prescriptions::PRESERVED_KEYS as $k) {
+            if (array_key_exists($k, $keep)) {
+                Setting::put($k, $keep[$k]);
+            } else {
+                Setting::query()->where('key', $k)->delete();
+                Setting::flush();
             }
         }
 
@@ -268,6 +280,73 @@ class DatabaseBackup
         }
 
         return $order;
+    }
+
+    /**
+     * فحص سلامة نسخة: gz + JSON + عدد الجداول والصفوف. بيرمي استثناء لو بايظة.
+     * لو zip بيفحص ملف القاعدة اللي جواه. بيرجع ['tables'=>..., 'rows'=>...].
+     */
+    public static function verify(string $filename): array
+    {
+        if ($filename !== basename($filename)) {
+            throw new \RuntimeException('اسم ملف غير صالح');
+        }
+        $full = self::path($filename);
+        if (! is_file($full)) {
+            throw new \RuntimeException('النسخة مش موجودة');
+        }
+        $tmp = null;
+        if (str_ends_with($filename, '.zip')) {
+            $zip = new \ZipArchive;
+            if ($zip->open($full) !== true) {
+                throw new \RuntimeException('ملف zip بايظ');
+            }
+            $inner = null;
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                if (str_ends_with((string) $zip->getNameIndex($i), '.json.gz')) {
+                    $inner = $zip->getNameIndex($i);
+                }
+            }
+            if ($inner === null) {
+                throw new \RuntimeException('مفيش ملف قاعدة بيانات جوه الـ zip');
+            }
+            $tmp = tempnam(sys_get_temp_dir(), 'bk');
+            file_put_contents($tmp, $zip->getFromName($inner));
+            $zip->close();
+            $full = $tmp;
+        }
+        try {
+            $payload = self::readPayload($full);
+        } finally {
+            if ($tmp) {
+                @unlink($tmp);
+            }
+        }
+        $rows = array_sum(array_map('count', $payload['tables']));
+        if (($payload['meta']['tables'] ?? null) !== count($payload['tables'])) {
+            throw new \RuntimeException('عدد الجداول مش مطابق للبيانات الوصفية');
+        }
+
+        return ['tables' => count($payload['tables']), 'rows' => $rows];
+    }
+
+    /** نسخ الملف لقرص خارجي متوافق مع S3 لو متظبط (BACKUP_REMOTE_DISK). بيرجع اسم القرص أو null. */
+    public static function copyRemote(string $filename): ?string
+    {
+        $disk = config('clinic.backup_remote_disk');
+        if (! $disk || ! array_key_exists($disk, config('filesystems.disks', []))) {
+            return null;
+        }
+        $stream = fopen(self::path($filename), 'rb');
+        try {
+            Storage::disk($disk)->put('clinic-backups/'.$filename, $stream);
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
+
+        return $disk;
     }
 
     public static function delete(string $filename): bool

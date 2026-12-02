@@ -7,7 +7,9 @@ use App\Models\Appointment;
 use App\Models\Prescription;
 use App\Support\Audit;
 use App\Support\PhoneHash;
+use App\Support\PrescriptionAttachment;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 
 /**
  * تتبع الحجز للزائر: بكود الحجز بس.
@@ -72,10 +74,31 @@ class TrackController extends Controller
         }
 
         $prescription = Prescription::publishedFor($appointment->id)?->load('items');
-        Audit::log('prescription.viewed', $appointment, null, $appointment->code.' (guest track)');
+        if ($prescription) { // بنسجل العرض بس لما روشتة اتعرضت فعلًا
+            Audit::log('prescription.viewed', $appointment, null, $appointment->code.' (guest track)');
+        }
+
+        // صورة الروشتة المرفوعة بتتاح للضيف برابط موقّع مؤقت (10 دقايق) — الكود + الموبايل هم اللي وصلوه هنا
+        $attachmentUrl = $prescription?->hasAttachment()
+            ? URL::temporarySignedRoute('booking.track.meds.attachment', now()->addMinutes(10), ['appointment' => $appointment->id])
+            : null;
 
         return response()
-            ->view('track-medications', ['a' => $appointment, 'p' => $prescription])
+            ->view('track-medications', ['a' => $appointment, 'p' => $prescription, 'attachmentUrl' => $attachmentUrl])
             ->header('Cache-Control', 'no-store');
+    }
+
+    /** صورة الروشتة المنشورة للضيف — رابط موقّع بس (بيتولد بعد تحقق الكود + الموبايل) */
+    public function medicationAttachment(Appointment $appointment)
+    {
+        $p = Prescription::publishedFor($appointment->id);
+        $file = $p ? PrescriptionAttachment::fetch($p) : null;
+        abort_unless((bool) $file, 404);
+
+        return response($file[0], 200, [
+            'Content-Type' => $file[1],
+            'Content-Disposition' => 'inline; filename="prescription.jpg"',
+            'Cache-Control' => 'no-store',
+        ]);
     }
 }

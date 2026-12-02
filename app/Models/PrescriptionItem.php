@@ -18,6 +18,7 @@ class PrescriptionItem extends Model
         'instructions' => 'encrypted',
     ];
 
+    /** @return BelongsTo<Prescription, $this> */
     public function prescription(): BelongsTo
     {
         return $this->belongsTo(Prescription::class);

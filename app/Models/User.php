@@ -52,6 +52,7 @@ class User extends Authenticatable
         ];
     }
 
+    /** @return HasMany<Appointment, $this> */
     public function appointments(): HasMany
     {
         return $this->hasMany(Appointment::class);
@@ -87,6 +88,7 @@ class User extends Authenticatable
         return $this->two_factor_confirmed_at !== null && filled($this->two_factor_secret);
     }
 
+    /** @return HasOne<Doctor, $this> */
     public function doctorProfile(): HasOne
     {
         return $this->hasOne(Doctor::class, 'user_id');

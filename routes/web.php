@@ -20,8 +20,10 @@ Route::get('/privacy', function () {
 })->name('privacy');
 Route::get('/track', [TrackController::class, 'form'])->name('booking.track');
 Route::post('/track', [TrackController::class, 'lookup'])->middleware('throttle:6,1,t128')->name('booking.track.lookup');
-Route::get('/track/medications', [TrackController::class, 'medicationsForm'])->name('booking.track.meds');
-Route::post('/track/medications', [TrackController::class, 'medicationsLookup'])->middleware('throttle:6,1,t130')->name('booking.track.meds.lookup');
+Route::get('/track/medications', [TrackController::class, 'medicationsForm'])->middleware('prescriptions:read')->name('booking.track.meds');
+Route::post('/track/medications', [TrackController::class, 'medicationsLookup'])->middleware(['prescriptions:read', 'throttle:6,1,t130'])->name('booking.track.meds.lookup');
+// صورة الروشتة للضيف: رابط موقّع مؤقت بيتولد بعد تحقق الكود + الموبايل
+Route::get('/track/medications/attachment/{appointment}', [TrackController::class, 'medicationAttachment'])->middleware(['prescriptions:read', 'signed', 'throttle:30,1,t135'])->name('booking.track.meds.attachment');
 
 // الحجز متاح للكل: زائر (بدون حساب) أو مريض مسجّل
 Route::get('/book', [BookingController::class, 'create'])->name('booking.create');
@@ -65,7 +67,8 @@ Route::middleware('patient')->group(function () {
         Route::get('appointments/{appointment}/reschedule', [Account\AccountController::class, 'rescheduleForm'])->name('reschedule.form');
         Route::put('appointments/{appointment}/reschedule', [Account\AccountController::class, 'rescheduleUpdate'])->middleware('throttle:10,1,t51')->name('reschedule.update');
         Route::get('history', [Account\AccountController::class, 'history'])->name('history');
-        Route::get('appointments/{appointment}/prescription', [Account\AccountController::class, 'prescription'])->name('prescription');
+        Route::get('appointments/{appointment}/prescription', [Account\AccountController::class, 'prescription'])->middleware('prescriptions:read')->name('prescription');
+        Route::get('appointments/{appointment}/prescription/attachment', [Account\AccountController::class, 'prescriptionAttachment'])->middleware('prescriptions:read')->name('prescription.attachment');
         Route::get('notifications', [Account\AccountController::class, 'notifications'])->name('notifications');
         Route::get('profile', [Account\AccountController::class, 'profile'])->name('profile');
         Route::patch('profile', [Account\AccountController::class, 'updateProfile'])->name('profile.update');
@@ -100,8 +103,15 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('bookings', [Admin\ReceptionBookingController::class, 'store'])->middleware(['role:owner,admin,secretary', 'throttle:20,1,t93'])->name('bookings.store');
         Route::patch('appointments/{appointment}/staff-notes', [Admin\DashboardController::class, 'staffNotes'])->name('appointments.staff-notes');
         // الروشتة: الدكتور (على حجوزاته) أو المالك عرض-فقط بالإعداد — الفحص التفصيلي جوه الكنترولر
-        Route::get('appointments/{appointment}/prescription', [Admin\PrescriptionController::class, 'edit'])->name('appointments.prescription');
-        Route::post('appointments/{appointment}/prescription', [Admin\PrescriptionController::class, 'store'])->middleware('throttle:20,1,t129')->name('appointments.prescription.store');
+        Route::get('appointments/{appointment}/prescription', [Admin\PrescriptionController::class, 'edit'])->middleware('prescriptions:read')->name('appointments.prescription');
+        Route::post('appointments/{appointment}/prescription', [Admin\PrescriptionController::class, 'store'])->middleware(['prescriptions:write', 'throttle:20,1,t129'])->name('appointments.prescription.store');
+        // صورة روشتة بخط اليد: رفع/مسح للدكتور، وعرض لنفس المسموح لهم بالروشتة
+        Route::post('appointments/{appointment}/prescription/attachment', [Admin\PrescriptionController::class, 'uploadAttachment'])->middleware(['prescriptions:write', 'throttle:10,1,t133'])->name('appointments.prescription.attachment.upload');
+        Route::delete('appointments/{appointment}/prescription/attachment', [Admin\PrescriptionController::class, 'deleteAttachment'])->middleware(['prescriptions:write', 'throttle:10,1,t134'])->name('appointments.prescription.attachment.delete');
+        Route::get('appointments/{appointment}/prescription/attachment', [Admin\PrescriptionController::class, 'attachment'])->middleware('prescriptions:read')->name('appointments.prescription.attachment');
+        // تذكيرات اليوم (واتساب يدوي): سكرتير/مدير/مالك
+        Route::get('reminders', [Admin\ReminderController::class, 'index'])->middleware('role:owner,admin,secretary')->name('reminders.index');
+        Route::patch('reminders/{appointment}/sent', [Admin\ReminderController::class, 'markSent'])->middleware(['role:owner,admin,secretary', 'throttle:60,1,t136'])->name('reminders.sent');
         Route::get('waitlist', [Admin\WaitlistController::class, 'index'])->name('waitlist.index');
         Route::post('waitlist', [Admin\WaitlistController::class, 'store'])->name('waitlist.store');
         Route::patch('waitlist/{entry}', [Admin\WaitlistController::class, 'update'])->name('waitlist.update');
@@ -131,6 +141,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // التحقق بخطوتين: إعداد وتفعيل وتعطيل
         Route::get('security/two-factor', [Admin\TwoFactorController::class, 'show'])->name('2fa');
         Route::post('security/two-factor/enable', [Admin\TwoFactorController::class, 'enable'])->middleware('throttle:10,1,t101')->name('2fa.enable');
+        Route::post('security/two-factor/recovery', [Admin\TwoFactorController::class, 'regenerate'])->middleware('throttle:5,1,t137')->name('2fa.recovery');
         Route::post('security/two-factor/disable', [Admin\TwoFactorController::class, 'disable'])->middleware('throttle:10,1,t102')->name('2fa.disable');
 
         // مدير أو صاحب العيادة
@@ -160,6 +171,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('backups/{filename}/download', [Admin\BackupController::class, 'download'])->name('backups.download');
             Route::post('backups/restore', [Admin\BackupController::class, 'restore'])->middleware('throttle:6,1,t126')->name('backups.restore');
             Route::delete('backups/{filename}', [Admin\BackupController::class, 'destroy'])->name('backups.destroy');
+            Route::post('settings/prescriptions', [Admin\SettingsController::class, 'prescriptionsMode'])->middleware('throttle:10,1,t139')->name('settings.prescriptions');
+            Route::get('system-status', [Admin\SystemStatusController::class, 'index'])->middleware('throttle:30,1,t138')->name('system-status');
             Route::get('activity', [Admin\ActivityController::class, 'index'])->name('activity');
         });
     });

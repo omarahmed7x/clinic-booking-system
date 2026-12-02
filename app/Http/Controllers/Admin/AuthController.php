@@ -25,6 +25,16 @@ class AuthController extends Controller
         return view('admin.login');
     }
 
+    /** بصمة (HMAC) آخر IP دخل منه الموظف. لو اتغيرت بعد أول دخول: سجل تنبيه في سجل النشاط. الـ IP نفسه مش بيتخزن. */
+    public static function trackLogin($user, Request $request): void
+    {
+        $hash = hash_hmac('sha256', (string) $request->ip(), (string) config('app.key'));
+        if ($user->last_login_ip_hash && ! hash_equals($user->last_login_ip_hash, $hash)) {
+            Audit::log('staff.login_new_ip', $user, $user);
+        }
+        $user->forceFill(['last_login_ip_hash' => $hash, 'last_login_at' => now()])->save();
+    }
+
     public function login(Request $request, LoginThrottle $throttle)
     {
         $credentials = $request->validate([
@@ -68,6 +78,7 @@ class AuthController extends Controller
             $throttle->clear(self::THROTTLE_SCOPE, $key);
             $request->session()->regenerate();
             Audit::log('staff.login', Auth::guard('staff')->user(), Auth::guard('staff')->user());
+            self::trackLogin(Auth::guard('staff')->user(), $request);
 
             return redirect()->intended(route('admin.dashboard'));
         }
@@ -142,7 +153,7 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'current_password' => 'required',
-            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+            'password' => ['required', 'confirmed', Password::min(12)->letters()->numbers()],
         ], [
             'current_password.required' => 'اكتب كلمة السر الحالية',
             'password.confirmed' => 'كلمتين السر مش متطابقين',

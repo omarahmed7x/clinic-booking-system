@@ -39,4 +39,10 @@ return [
         'driver' => env('MESSAGE_PROVIDER', 'log'),
     ],
 
+    // تنبيهات الموظفين على Telegram (اختياري، Bot API مجاني)
+    'telegram' => [
+        'token' => env('TELEGRAM_BOT_TOKEN'),
+        'chat_id' => env('TELEGRAM_CHAT_ID'),
+    ],
+
 ];

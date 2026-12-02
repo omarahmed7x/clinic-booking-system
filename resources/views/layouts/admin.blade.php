@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex,nofollow">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <title>@yield('title', 'لوحة التحكم') - {{ config('clinic.name') }}</title>
     <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         // تطبيق الوضع الداكن المحفوظ قبل رسم الصفحة (بدون وميض)
@@ -41,6 +44,11 @@
                 <x-icon name="plus" class="h-5 w-5" /> حجز جديد
             </a>
             @endunless
+            @unless ($me->isDoctor())
+            <a href="{{ route('admin.reminders.index') }}" class="side-link {{ request()->routeIs('admin.reminders.*') ? 'side-link-active' : '' }}">
+                <x-icon name="bell" class="h-5 w-5" /> تذكيرات اليوم
+            </a>
+            @endunless
             <a href="{{ route('admin.waitlist.index') }}" class="side-link {{ request()->routeIs('admin.waitlist.*') ? 'side-link-active' : '' }}">
                 <x-icon name="clock" class="h-5 w-5" /> قائمة الانتظار
             </a>
@@ -67,6 +75,9 @@
             @if ($me->isOwner())
                 <a href="{{ route('admin.backups.index') }}" class="side-link {{ request()->routeIs('admin.backups.*') ? 'side-link-active' : '' }}">
                     <x-icon name="database" class="h-5 w-5" /> النسخ الاحتياطي
+                </a>
+                <a href="{{ route('admin.system-status') }}" class="side-link {{ request()->routeIs('admin.system-status') ? 'side-link-active' : '' }}">
+                    <x-icon name="shield" class="h-5 w-5" /> حالة النظام
                 </a>
                 <a href="{{ route('admin.activity') }}" class="side-link {{ request()->routeIs('admin.activity') ? 'side-link-active' : '' }}">
                     <x-icon name="clipboard-check" class="h-5 w-5" /> سجل النشاط
@@ -131,6 +142,9 @@
 
         <main class="flex-1 p-4 sm:p-6">
             @include('partials.flash')
+            @if (\App\Support\Prescriptions::mode() !== 'on' && ($me->isOwner() || $me->isDoctor()))
+                <div class="mb-4 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-900 ring-1 ring-amber-200" role="status">وحدة الروشتات {{ \App\Support\Prescriptions::label(\App\Support\Prescriptions::mode()) }} دلوقتي.@if ($me->isOwner()) <a class="underline" href="{{ route('admin.settings.edit') }}#rx-module">تغيير الوضع</a>@endif</div>
+            @endif
             @yield('content')
         </main>
     </div>

@@ -37,5 +37,32 @@
     @if ($p->follow_up_date)
         <p class="mt-3 flex items-center gap-2 text-sm font-bold text-brand-700"><x-icon name="calendar-check" class="h-4.5 w-4.5" /> موعد المتابعة: {{ $p->follow_up_date->format('Y/m/d') }}</p>
     @endif
-    <button type="button" data-print class="btn btn-outline mt-5 w-full print:hidden"><x-icon name="print" class="h-4.5 w-4.5" /> طباعة الروشتة</button>
+
+    @if (! empty($attachmentUrl))
+        <div class="mt-5 border-t border-dashed border-slate-200 pt-4">
+            <div class="mb-2 flex items-center gap-2 text-sm font-extrabold text-slate-700"><x-icon name="camera" class="h-4.5 w-4.5 text-emerald-600" /> صورة الروشتة المكتوبة بخط الدكتور</div>
+            <a href="{{ $attachmentUrl }}" target="_blank" rel="noopener" class="block overflow-hidden rounded-2xl ring-1 ring-slate-200">
+                <img src="{{ $attachmentUrl }}" alt="صورة الروشتة المكتوبة بخط الدكتور" class="max-h-96 w-full bg-white object-contain">
+            </a>
+            <a href="{{ $attachmentUrl }}" download="prescription-{{ $a->code }}" class="btn btn-outline btn-sm mt-2.5"><x-icon name="download" class="h-4 w-4" /> تحميل صورة الروشتة</a>
+        </div>
+    @endif
+
+    <div class="mt-5 grid gap-2 sm:grid-cols-2 print:hidden">
+        <button type="button" data-rx-download="card{{ $p->id }}" class="btn btn-outline"><x-icon name="download" class="h-4.5 w-4.5" /> تحميل الروشتة صورة (PNG)</button>
+        <button type="button" data-print class="btn btn-outline"><x-icon name="print" class="h-4.5 w-4.5" /> طباعة / حفظ PDF</button>
+    </div>
+    <script type="application/json" id="rx-data-card{{ $p->id }}" nonce="{{ request()->attributes->get('csp_nonce') }}">{!! json_encode([
+        'clinic' => \App\Models\Setting::get('clinic_name', config('clinic.name')),
+        'code' => $a->code,
+        // صفحة التتبع للضيف بتعرض أقل بيانات (بدون اسم) — الاسم بيتحط بس في حساب المريض نفسه
+        'patient' => $pngPatient ?? null,
+        'doctor' => $p->doctor->name,
+        'date' => $a->date_label,
+        'diagnosis' => $p->diagnosis,
+        'instructions' => $p->instructions,
+        'follow_up' => $p->follow_up_date?->format('Y/m/d'),
+        'status' => 'منشورة',
+        'items' => $p->items->map(fn ($i) => ['name' => $i->drug_name, 'dose' => $i->dose, 'frequency' => $i->frequency, 'duration' => $i->duration, 'instructions' => $i->instructions])->values()->all(),
+    ]) !!}</script>
 </div>

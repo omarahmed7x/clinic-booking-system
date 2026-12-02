@@ -42,6 +42,12 @@
                         <div class="font-extrabold">{{ $e->patient_name }} <span class="text-xs font-bold text-slate-400" dir="ltr">{{ $e->patient_phone }}</span></div>
                         <div class="text-xs text-slate-500">{{ $e->doctor->name }}@if ($e->preferred_date) · يفضل {{ $e->preferred_date->format('Y/m/d') }} @endif @if ($e->note) · {{ $e->note }} @endif</div>
                     </div>
+                    @if (isset($offers[$e->id]))
+                        <div class="w-full rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30">
+                            فيه ميعاد فاضي: {{ $offers[$e->id]['label'] }}
+                            @unless ($ownDoctor)<a href="{{ $offers[$e->id]['wa'] }}" target="_blank" rel="noopener" class="ms-2 underline">ابعتله واتساب</a>@endunless
+                        </div>
+                    @endif
                     <div class="flex gap-1.5">
                         @unless ($ownDoctor)<a href="{{ route('admin.bookings.create', ['waitlist' => $e->id]) }}" class="btn btn-primary btn-sm">حجز ميعاد</a>@endunless
                         <form method="POST" action="{{ route('admin.waitlist.update', $e) }}" data-confirm="شيل المريض من قائمة الانتظار؟">@csrf @method('PATCH')<input type="hidden" name="status" value="cancelled"><button class="btn btn-danger btn-sm">إزالة</button></form>

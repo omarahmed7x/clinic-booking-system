@@ -12,36 +12,43 @@ class Doctor extends Model
 
     protected $casts = ['is_active' => 'boolean', 'is_featured' => 'boolean', 'sort_order' => 'integer'];
 
+    /** @return HasMany<WorkingHour, $this> */
     public function workingHours(): HasMany
     {
         return $this->hasMany(WorkingHour::class)->orderBy('weekday');
     }
 
+    /** @return BelongsTo<Specialty, $this> */
     public function specialtyModel(): BelongsTo
     {
         return $this->belongsTo(Specialty::class, 'specialty_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function account(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /** @return HasMany<DoctorBreak, $this> */
     public function breaks(): HasMany
     {
         return $this->hasMany(DoctorBreak::class)->orderBy('weekday')->orderBy('start_time');
     }
 
+    /** @return HasMany<DoctorLeave, $this> */
     public function leaves(): HasMany
     {
         return $this->hasMany(DoctorLeave::class)->orderBy('date');
     }
 
+    /** @return HasMany<DoctorException, $this> */
     public function exceptions(): HasMany
     {
         return $this->hasMany(DoctorException::class)->orderBy('date');
     }
 
+    /** @return HasMany<Appointment, $this> */
     public function appointments(): HasMany
     {
         return $this->hasMany(Appointment::class);

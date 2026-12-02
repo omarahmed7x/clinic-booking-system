@@ -12,6 +12,7 @@ class Specialty extends Model
 
     protected $casts = ['is_active' => 'boolean'];
 
+    /** @return HasMany<Doctor, $this> */
     public function doctors(): HasMany
     {
         return $this->hasMany(Doctor::class);

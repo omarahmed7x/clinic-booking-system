@@ -22,7 +22,7 @@ class Audit
                 'action' => $action,
                 'subject_type' => $subject ? strtolower(class_basename($subject)) : null,
                 'subject_id' => $subject?->getKey(),
-                'ip' => request()?->ip(),
+                'ip' => request()->ip(),
                 'created_at' => now(),
             ]);
         } catch (\Throwable $e) {
@@ -36,6 +36,11 @@ class Audit
             'staff.login' => 'دخول موظف',
             'staff.login_failed' => 'محاولة دخول فاشلة',
             'staff.login_locked' => 'قفل مؤقت للدخول',
+            'staff.login_new_ip' => 'دخول من شبكة جديدة',
+            'staff.2fa_recovery_regenerated' => 'تجديد اكواد الاسترداد',
+            'backup.verify_failed' => 'فشل فحص نسخة احتياطية',
+            'backup.remote_copied' => 'نسخة احتياطية خارجية',
+            'backup.remote_failed' => 'فشل النسخ الخارجي',
             'staff.logout' => 'خروج موظف',
             'staff.password_changed' => 'تغيير كلمة سر',
             'staff.created' => 'إضافة موظف',
@@ -75,6 +80,8 @@ class Audit
             'otp.sent' => 'إرسال كود تأكيد حجز',
             'otp.verified' => 'تأكيد موبايل بكود OTP',
             'reminder.sent' => 'إرسال تذكير ميعاد',
+            'reminder.manual' => 'تذكير اتبعت يدويًا',
+            'reminder.skipped_no_provider' => 'تذكير اتخطى (مفيش مزوّد رسائل حقيقي)',
             'backup.downloaded' => 'تحميل نسخة احتياطية',
             'backup.restored' => 'استعادة نسخة احتياطية',
             'backup.deleted' => 'حذف نسخة احتياطية',
@@ -84,9 +91,13 @@ class Audit
             'waitlist.deleted' => 'مسح من قائمة الانتظار',
             'booking.reception_create' => 'حجز من الاستقبال',
             'appointment.staff_notes' => 'تعديل ملاحظة داخلية',
+            'prescriptions.mode_changed' => 'تغيير وضع وحدة الروشتات',
+            'prescription.write_blocked' => 'محاولة كتابة روشتة محجوبة',
             'prescription.saved' => 'حفظ مسودة روشتة',
             'prescription.published' => 'نشر روشتة للمريض',
             'prescription.viewed' => 'عرض روشتة',
+            'prescription.attachment_uploaded' => 'رفع صورة روشتة',
+            'prescription.attachment_deleted' => 'مسح صورة روشتة',
         ];
     }
 }

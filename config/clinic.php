@@ -8,5 +8,9 @@ return [
     // رقم الواتساب بالصيغة الدولية بدون + (مصر: 20 + الرقم بدون صفر)
     'whatsapp' => env('CLINIC_WHATSAPP', '201000000000'),
     'address' => env('CLINIC_ADDRESS', 'الجيزة، حدائق أكتوبر، شارع الخدمات، بجوار المول التجاري'),
+    // قرص خارجي (S3 / Backblaze B2 / Cloudflare R2 / MinIO) لنسخة احتياطية تانية بره السيرفر. فاضي = معطّل.
+    'backup_remote_disk' => env('BACKUP_REMOTE_DISK'),
+    // مفتاح الإيقاف الطارئ للروشتات (الطبقة 1). false = إيقاف كامل ولا يقدر المالك يفتحه من الواجهة.
+    'prescriptions' => ['enabled' => (bool) env('PRESCRIPTIONS_ENABLED', true)],
     'hours_text' => env('CLINIC_HOURS_TEXT', 'يوميًا من 10 ص حتى 10 م (عدا الجمعة)'),
 ];

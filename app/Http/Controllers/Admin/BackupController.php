@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Support\Audit;
 use App\Support\DatabaseBackup;
+use App\Support\Prescriptions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -55,7 +56,7 @@ class BackupController extends Controller
         }
         Audit::log('backup.restored', null, null, $data['backup']->getClientOriginalName());
 
-        return back()->with('ok', 'تمت الاستعادة بنجاح. واتخزنت نسخة أمان من الوضع اللي كان قبلها: '.$safety);
+        return back()->with('ok', 'تمت الاستعادة بنجاح. واتخزنت نسخة أمان من الوضع اللي كان قبلها: '.$safety.'. تنبيه: وضع وحدة الروشتات فضل زي ما هو ('.Prescriptions::label(Prescriptions::mode()).') ومارجعش من النسخة.');
     }
 
     public function destroy(string $filename)
