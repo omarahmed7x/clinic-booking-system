@@ -6,13 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Prescription;
 use App\Models\PrescriptionRequest;
-use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\PrescriptionUpdatedForReception;
 use App\Support\Audit;
 use App\Support\PrescriptionAttachment;
-use App\Support\Prescriptions;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
@@ -31,16 +30,12 @@ class PrescriptionController extends Controller
         if ($user->isDoctor()) {
             // دكتور الحجز نفسه بس — حجز دكتور تاني 404
             abort_unless($appointment->doctor->user_id === $user->id, 404);
-            // الروشتة للدكتور بعد «تم الكشف» بس (مش قبل: لا معلق ولا مؤكد)
-            abort_unless($appointment->status === Appointment::COMPLETED, 403);
-
-            return [$appointment, Prescriptions::canWrite($user)];
         }
 
-        // المالك عرض فقط وبإعداد متفعل — غير كده (سكرتير/مدير) ممنوع نهائيًا
-        abort_unless($user->isOwner() && Setting::get('owner_can_view_prescriptions', '0') === '1', 403);
+        // القواعد في PrescriptionPolicy: الدكتور بعد «تم الكشف» بس، والمالك عرض بإعداد متفعل
+        abort_unless(Gate::forUser($user)->allows('prescription.view', $appointment), 403);
 
-        return [$appointment, false];
+        return [$appointment, Gate::forUser($user)->allows('prescription.write', $appointment)];
     }
 
     public function edit(Request $request, Appointment $appointment)

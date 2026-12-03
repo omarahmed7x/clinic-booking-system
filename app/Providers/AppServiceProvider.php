@@ -3,9 +3,13 @@
 namespace App\Providers;
 
 use App\Contracts\MessageProvider;
+use App\Models\Appointment;
 use App\Models\Setting;
+use App\Policies\AppointmentPolicy;
+use App\Policies\PrescriptionPolicy;
 use App\Services\Messaging\LogMessageProvider;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 
@@ -26,6 +30,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // السياسات: الحجز عبر AppointmentPolicy، والروشتة عبر PrescriptionPolicy بأسماء صريحة
+        Gate::policy(Appointment::class, AppointmentPolicy::class);
+        Gate::define('prescription.view', [PrescriptionPolicy::class, 'view']);
+        Gate::define('prescription.write', [PrescriptionPolicy::class, 'write']);
         // اكتشاف N+1 أثناء التطوير والاختبار (في الإنتاج مفيش استثناءات)
         Model::preventLazyLoading(! $this->app->isProduction());
 

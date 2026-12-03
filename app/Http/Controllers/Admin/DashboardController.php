@@ -18,6 +18,7 @@ use App\Support\PhoneHash;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 
 class DashboardController extends Controller
@@ -117,8 +118,9 @@ class DashboardController extends Controller
     public function closeCase(Request $request, Appointment $appointment)
     {
         $user = $request->user();
-        abort_unless($user->isDoctor() && $appointment->doctor?->user_id === $user->id, 403);
+        // الأول: الحجز ظاهر للدور ده؟ (404) — بعدها: مسموح له الإجراء؟ (403)
         abort_unless(Appointment::visibleTo($user)->whereKey($appointment->id)->exists(), 404);
+        abort_unless(Gate::forUser($user)->allows('closeCase', $appointment), 403);
 
         if ($appointment->status !== Appointment::COMPLETED || ! Prescription::publishedFor($appointment->id)) {
             $msg = 'مينفعش تقفل الحالة قبل ما تسجّل «تم الكشف» وتنشر الروشتة.';
@@ -141,13 +143,8 @@ class DashboardController extends Controller
         [$to, $okMessage] = self::ACTIONS[$action];
         $staff = $request->user();
         abort_unless(Appointment::visibleTo($staff)->whereKey($appointment->id)->exists(), 404);
-        abort_if($staff->isDoctor() && $action === 'reject', 403);
-
-        // «تم الكشف» للمالك أو الدكتور صاحب الحجز بس — الاستقبال والمدير ممنوعين (الواجهة + السيرفر)
-        if ($action === 'complete') {
-            $ownsCase = $staff->isDoctor() && $appointment->doctor?->user_id === $staff->id;
-            abort_unless($staff->isOwner() || $ownsCase, 403, 'تسجيل «تم الكشف» متاح للمالك أو الدكتور صاحب الحالة بس.');
-        }
+        // القواعد كلها في AppointmentPolicy (رفض الدكتور، «تم الكشف» للمالك أو صاحب الحالة)
+        abort_unless(Gate::forUser($staff)->allows('transition', [$appointment, $action]), 403);
 
         // الدكتور مايسجّلش «تم الكشف» قبل ميعاد الكشف بـ 10 دقايق (الموظفين التانيين من غير قيد)
         if ($staff->isDoctor() && $action === 'complete' && now()->lt($appointment->completableAt())) {
