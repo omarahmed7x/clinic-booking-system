@@ -17,6 +17,19 @@ class Service extends Model
     }
 
     /**
+     * السعر المستحق لأي حجز: «كشف جديد» (أو بدون خدمة) = سعر كشف الدكتور،
+     * وأي خدمة تانية = السعر الواحد اللي صاحب العيادة حدده للخدمة (مفيش سعر دكتور فيها).
+     */
+    public static function priceFor(?self $service, Doctor $doctor): int
+    {
+        if (! $service || $service->isCheckup()) {
+            return (int) $doctor->fee;
+        }
+
+        return (int) $service->price;
+    }
+
+    /**
      * أيقونات الخدمات (SVG حقيقية من components/icon.blade.php).
      * المفتاح اللي بيتخزن في قاعدة البيانات => اسم وصفي.
      */

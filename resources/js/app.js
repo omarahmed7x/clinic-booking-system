@@ -75,7 +75,7 @@ document.addEventListener('click', (e) => {
             let items = [];
             try { items = JSON.parse(b.dataset.dayItems || '[]'); } catch (err) { items = []; }
             title.textContent = 'حجوزات ' + (b.dataset.dayLabel || 'اليوم') + ' (' + items.length + ')';
-            list.innerHTML = items.map((a) => `<a href="${a.u}" class="mb-1.5 flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-bold ring-1 ${a.c}"><span class="font-mono" dir="ltr">${a.t}</span><span class="flex-1 truncate px-2">${a.p}</span><span class="shrink-0 opacity-80">${a.s}</span></a>`).join('')
+            list.innerHTML = items.map((a) => `<a href="${a.u}" class="mb-1.5 flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-bold ring-1 ${a.c}"><span class="font-mono" dir="ltr">${a.t}</span><span class="flex-1 truncate px-2">${a.p}<span class="ms-1 inline-flex items-center gap-1 font-semibold opacity-70"><span class="h-1.5 w-1.5 rounded-full ${a.dc || 'bg-slate-400'}"></span>${a.d || ''}</span></span><span class="shrink-0 opacity-80">${a.s}</span></a>`).join('')
                 || '<p class="py-6 text-center text-sm text-slate-400">مفيش حجوزات.</p>';
             list.scrollTop = 0;
             open();
@@ -227,11 +227,12 @@ document.addEventListener('click', (e) => {
     const parse = (v) => { const p = (v || '').split('-').map(Number); return p.length === 3 && p[0] ? new Date(p[0], p[1] - 1, p[2]) : null; };
     const label12 = (h, m) => (h % 12 === 0 ? 12 : h % 12) + ':' + pad(m) + ' ' + (h >= 12 ? 'م' : 'ص');
 
-    const pop = (wrap) => {
+    // البوب أب بيتحط في body بـposition:fixed — عشان مايتقصّش ولا يطلع غلط جوه مودال أو جدول فيه scroll
+    const pop = () => {
         const p = document.createElement('div');
         p.className = 'dp-pop';
         p.hidden = true;
-        wrap.appendChild(p);
+        document.body.appendChild(p);
         return p;
     };
 
@@ -249,8 +250,12 @@ document.addEventListener('click', (e) => {
         btn.className = 'dp-btn ' + inp.className.replace('dp-native', '');
         if (inp.getAttribute('aria-label')) btn.setAttribute('aria-label', inp.getAttribute('aria-label'));
         btn.innerHTML = '<span class="dp-label"></span>';
+        // الحقل الممنوع (يوم مقفول في الجدول مثلًا) مايفتحش أي منتقي
+        if (inp.disabled) btn.disabled = true;
+        new MutationObserver(() => { btn.disabled = inp.disabled; if (inp.disabled && !p.hidden) close(); })
+            .observe(inp, { attributes: true, attributeFilter: ['disabled'] });
         wrap.appendChild(btn);
-        const p = pop(wrap);
+        const p = pop();
         const label = btn.querySelector('.dp-label');
 
         const setVal = (v) => {
@@ -320,50 +325,94 @@ document.addEventListener('click', (e) => {
         };
 
         // ---- منتقي الوقت ----
+        // منتقي الوقت الجديد (v30): شبكة ساعات + شبكات دقايق ظاهرة مع بعض —
+        // تختار الساعة وتختار الدقيقة على طول من غير ما تدوس تاني، والدقيقة بتقفل المنتقي.
         const drawTime = () => {
             const cur = (inp.value || '09:00').slice(0, 5).split(':').map(Number);
-            let h = cur[0] || 9, m = cur[1] || 0;
+            let h = Number.isFinite(cur[0]) ? cur[0] : 9;
+            let m = Number.isFinite(cur[1]) ? cur[1] : 0;
             const render = () => {
-                let html = '<div class="dp-head"><span class="dp-title">' + (FMT24 ? pad(h) + ':' + pad(m) : label12(h, m)) + '</span></div><div class="dp-time">';
-                html += '<div class="dp-col">';
-                for (let i = 0; i < 24; i++) html += '<button type="button" class="dp-cell' + (i === h ? ' is-sel' : '') + '" data-h="' + i + '">' + (FMT24 ? pad(i) : (i % 12 === 0 ? 12 : i % 12)) + '</button>';
-                html += '</div><div class="dp-col">';
-                for (let i = 0; i < 60; i += 5) html += '<button type="button" class="dp-cell' + (i === m ? ' is-sel' : '') + '" data-min="' + i + '">' + pad(i) + '</button>';
-                html += '</div></div><div class="dp-foot"><button type="button" class="dp-link" data-ok>تم</button></div>';
+                const hours = FMT24 ? Array.from({ length: 24 }, (_, i) => i) : [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+                const mins = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+                const hLabel = (i) => (FMT24 ? pad(i) : (i % 12 === 0 ? 12 : i % 12));
+                let html = '<div class="tp-head"><span class="tp-title">' + (FMT24 ? pad(h) + ':' + pad(m) : label12(h, m)) + '</span>'
+                    + '<span class="tp-hint">اختار الساعة وبعدها الدقيقة</span></div>';
+                html += '<div class="tp-group"><span class="tp-label">الساعة</span><div class="tp-grid tp-hours">';
+                const hd = h % 12 === 0 ? 12 : h % 12; // ساعة العرض في نظام 12
+                hours.forEach((val) => {
+                    // في نظام 12: الرقم بيمثّل نفس نصف اليوم الحالي (ص/م بيتغير بزر لوحده)
+                    const real = FMT24 ? val : (val === 12 ? 0 : val) + (h >= 12 ? 12 : 0);
+                    const on = FMT24 ? val === h : val === hd;
+                    html += '<button type="button" class="tp-chip' + (on ? ' is-on' : '') + '" data-h="' + real + '">' + hLabel(val) + '</button>';
+                });
+                html += '</div></div><div class="tp-group"><span class="tp-label">الدقيقة</span><div class="tp-grid tp-mins">';
+                mins.forEach((val) => {
+                    html += '<button type="button" class="tp-chip' + (val === m ? ' is-on' : '') + '" data-min="' + val + '">' + pad(val) + '</button>';
+                });
+                html += '</div></div><div class="tp-foot"><button type="button" class="tp-ampm" data-ampm>' + (h >= 12 ? 'م' : 'ص') + '</button>'
+                    + '<button type="button" class="tp-done" data-ok>تم</button></div>';
                 p.innerHTML = html;
-                p.querySelectorAll('[data-h]').forEach((b) => b.addEventListener('click', () => { h = Number(b.dataset.h); setVal(pad(h) + ':' + pad(m)); render(); }));
-                p.querySelectorAll('[data-min]').forEach((b) => b.addEventListener('click', () => { m = Number(b.dataset.min); setVal(pad(h) + ':' + pad(m)); render(); }));
+
+                // تغيير الساعة: يفضل المنتقي مفتوح عشان تختار الدقيقة على طول
+                p.querySelectorAll('[data-h]').forEach((b) => b.addEventListener('click', () => {
+                    h = Number(b.dataset.h);
+                    setVal(pad(h) + ':' + pad(m));
+                    render();
+                }));
+                // اختيار الدقيقة: بيثبت القيمة ويقفل على طول
+                p.querySelectorAll('[data-min]').forEach((b) => b.addEventListener('click', () => {
+                    m = Number(b.dataset.min);
+                    setVal(pad(h) + ':' + pad(m));
+                    close();
+                    btn.focus();
+                }));
+                const ampm = p.querySelector('[data-ampm]');
+                if (ampm) ampm.addEventListener('click', () => { h = (h + 12) % 24; setVal(pad(h) + ':' + pad(m)); render(); });
                 p.querySelector('[data-ok]').addEventListener('click', () => { setVal(pad(h) + ':' + pad(m)); close(); btn.focus(); });
             };
             render();
         };
 
-        // البوب أب بيتثبت جوه الشاشة: لو خرج من الشمال/اليمين بيتزح، ولو مفيش مساحة تحت بيفتح لفوق
-        const fit = () => {
-            p.style.transform = '';
-            p.classList.remove('dp-up');
-            const r = p.getBoundingClientRect();
+        // مكان البوب أب: تحت الزرار بالظبط (fixed على الشاشة)، ولو مفيش مساحة تحت بيفتح فوقه
+        const place = () => {
             const pad = 8;
-            if (r.bottom > window.innerHeight - pad && r.top - r.height - 12 > pad) p.classList.add('dp-up');
-            const r2 = p.getBoundingClientRect();
-            let dx = 0;
-            if (r2.left < pad) dx = pad - r2.left;
-            else if (r2.right > window.innerWidth - pad) dx = (window.innerWidth - pad) - r2.right;
-            if (dx) p.style.transform = 'translateX(' + Math.round(dx) + 'px)';
+            const r = btn.getBoundingClientRect();
+            const w = Math.min(328, window.innerWidth - 2 * pad);
+            p.style.width = w + 'px';
+            p.style.visibility = 'hidden';
+            p.hidden = false;
+            const h = p.offsetHeight;
+            let left = document.documentElement.dir === 'rtl' ? r.right - w : r.left;
+            left = Math.min(Math.max(pad, left), window.innerWidth - w - pad);
+            let top = r.bottom + 6;
+            if (top + h > window.innerHeight - pad) top = Math.max(pad, r.top - h - 6);
+            p.style.left = Math.round(left) + 'px';
+            p.style.top = Math.round(top) + 'px';
+            p.style.visibility = '';
         };
+        const onScroll = () => { if (!p.hidden) place(); };
         const open = () => {
+            if (inp.disabled) return;
             sync();
             if (kind === 'month') drawMonth(); else if (kind === 'time') drawTime(); else drawDate();
             p.hidden = false; wrap.classList.add('is-open'); btn.setAttribute('aria-expanded', 'true');
-            fit();
+            place();
+            window.addEventListener('scroll', onScroll, true);
+            window.addEventListener('resize', onScroll);
         };
-        btn.addEventListener('click', () => (p.hidden ? open() : close()));
+        const detach = () => { window.removeEventListener('scroll', onScroll, true); window.removeEventListener('resize', onScroll); };
+        btn.addEventListener('click', () => (p.hidden ? open() : (detach(), close())));
         btn.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); p.hidden ? open() : close(); }
             else if (e.key === 'Escape') close();
         });
         p.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); btn.focus(); } });
-        document.addEventListener('click', (e) => { const path = e.composedPath ? e.composedPath() : []; if (!path.includes(wrap) && !wrap.contains(e.target)) close(); });
+        // أي كليك بره الغلاف أو بره البوب أب (اللي بقى في body) بيقفل المنتقي
+        document.addEventListener('click', (e) => {
+            const path = e.composedPath ? e.composedPath() : [];
+            if (path.includes(wrap) || path.includes(p) || wrap.contains(e.target) || p.contains(e.target)) return;
+            close();
+        });
         sync();
     };
 
@@ -1190,3 +1239,29 @@ document.addEventListener('change', (e) => {
     }
     form.submit();
 });
+
+// ---------- السعر المستحق (كشف جديد = سعر الدكتور، أي خدمة تانية = سعرها) ----------
+(function () {
+    const money = (n) => new Intl.NumberFormat('en-US').format(n);
+    const update = (box) => {
+        const out = box.querySelector('[data-price-out]');
+        if (!out) return;
+        const sel = box.querySelector('select[name=service_id]');
+        const opt = sel ? sel.selectedOptions[0] : null;
+        const serviceChosen = !!(opt && opt.value);
+        const isCheckup = !serviceChosen || opt.dataset.checkup === '1';
+        let fee = 0;
+        const doctorSel = box.querySelector('select[name=doctor_id]');
+        if (doctorSel && doctorSel.value) fee = Number(doctorSel.selectedOptions[0]?.dataset.fee || 0);
+        const radio = box.querySelector('[data-doctor-radio]:checked') || document.querySelector('[data-doctor-radio]:checked');
+        if (radio) fee = Number(radio.dataset.fee || 0);
+        const val = isCheckup ? fee : Number((opt && opt.dataset.price) || 0);
+        out.textContent = val > 0 ? money(val) + ' ' + (box.dataset.currency || '') : '—';
+    };
+    const boxes = () => Array.from(document.querySelectorAll('[data-price-box]'));
+    const run = () => boxes().forEach(update);
+    document.addEventListener('change', run);
+    document.addEventListener('DOMContentLoaded', run);
+    run();
+    new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
+})();

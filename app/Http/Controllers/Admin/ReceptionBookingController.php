@@ -28,7 +28,7 @@ class ReceptionBookingController extends Controller
             'doctors' => Doctor::where('is_active', true)->where('accepting_bookings', true)
                 ->when($user->isDoctor(), fn ($q) => $q->where('user_id', $user->id))
                 ->ordered()->get(['id', 'name', 'fee']),
-            'services' => Service::where('is_active', true)->get(['id', 'name']),
+            'services' => Service::where('is_active', true)->get(['id', 'name', 'price', 'is_checkup']),
         ]);
     }
 
@@ -68,7 +68,7 @@ class ReceptionBookingController extends Controller
                     'patient_name' => $data['patient_name'],
                     'patient_phone' => $phone,
                     'staff_notes' => $data['staff_notes'] ?? null,
-                    'amount_due' => (int) $doctor->fee,
+                    'amount_due' => Service::priceFor(isset($data['service_id']) ? Service::find($data['service_id']) : null, $doctor),
                     'payment_method' => 'cash',
                     'date' => $data['date'],
                     'start_time' => $start->format('H:i:s'),

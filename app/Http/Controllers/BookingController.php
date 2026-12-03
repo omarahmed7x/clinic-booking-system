@@ -171,7 +171,7 @@ class BookingController extends Controller
                     'patient_phone' => $phone,
                     'patient_email' => $user ? null : ($data['patient_email'] ?? null), // المسجّل بيتبلّغ على إيميل حسابه
                     'notes' => $data['notes'] ?? null,
-                    'amount_due' => (int) $doctor->fee,
+                    'amount_due' => Service::priceFor(isset($data['service_id']) ? Service::find($data['service_id']) : null, $doctor),
                     'payment_method' => 'cash',
                     'date' => $data['date'],
                     'start_time' => $start->format('H:i:s'),

@@ -2,7 +2,7 @@
 @section('title', $service->exists ? 'تعديل خدمة' : 'خدمة جديدة')
 
 @section('content')
-<form method="POST" action="{{ $service->exists ? route('admin.services.update', $service) : route('admin.services.store') }}" class="card max-w-xl space-y-4">
+<form method="POST" action="{{ $service->exists ? route('admin.services.update', $service) : route('admin.services.store') }}" class="card max-w-2xl space-y-4">
     @csrf
     @if ($service->exists) @method('PUT') @endif
     <div><label class="label" for="f-name">اسم الخدمة</label><input id="f-name" name="name" class="input" value="{{ old('name', $service->name) }}" required>@error('name')<p class="err">{{ $message }}</p>@enderror</div>

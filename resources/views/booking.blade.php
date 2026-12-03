@@ -52,7 +52,7 @@
             <div class="grid gap-3 sm:grid-cols-2" id="doctorGrid">
                 @foreach ($doctors as $doctor)
                     <label class="doctor-card cursor-pointer" data-specialty="{{ $doctor->specialty }}">
-                        <input type="radio" name="doctor_id" value="{{ $doctor->id }}" class="peer sr-only"
+                        <input type="radio" name="doctor_id" value="{{ $doctor->id }}" data-fee="{{ (int) $doctor->fee }}" data-doctor-radio class="peer sr-only"
                             @checked(old('doctor_id', $selectedDoctor) == $doctor->id)>
                         <div class="flex items-center gap-3 rounded-2xl border-2 border-slate-200 p-3.5 transition peer-checked:border-brand-600 peer-checked:bg-brand-50/60 peer-checked:shadow-md peer-checked:shadow-brand-600/10 hover:border-brand-300">
                             @if ($doctor->photo_url)
@@ -140,9 +140,16 @@
                 <select id="service_id" name="service_id" class="input">
                     <option value="">{{ __('كشف عادي') }}</option>
                     @foreach ($services as $s)
-                        <option value="{{ $s->id }}" @selected(old('service_id', $selectedService) == $s->id)>{{ $s->name }}{{ $s->price ? ' - '.$s->price.' جنيه' : '' }}</option>
+                        <option value="{{ $s->id }}" data-price="{{ (int) $s->price }}" data-checkup="{{ $s->isCheckup() ? '1' : '0' }}" @selected(old('service_id', $selectedService) == $s->id)>{{ $s->name }}{{ $s->isCheckup() ? '' : ' - '.$s->price.' جنيه' }}</option>
                     @endforeach
                 </select>
+                {{-- السعر المستحق: «كشف جديد» = سعر كشف الدكتور، وأي خدمة تانية = سعرها الواحد --}}
+                <div class="mt-3 flex items-center gap-2 rounded-xl bg-brand-50 px-4 py-2.5 text-sm font-extrabold text-brand-800 ring-1 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-200 dark:ring-brand-500/30"
+                     data-price-box data-currency="{{ __('جنيه') }}">
+                    <x-icon name="wallet" class="h-4.5 w-4.5" />
+                    <span>{{ __('السعر المستحق') }}:</span>
+                    <span data-price-out>—</span>
+                </div>
             </div>
             <div>
                 <label class="label" for="notes">{{ __('ملاحظات للدكتور (اختياري)') }}</label>

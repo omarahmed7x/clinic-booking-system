@@ -19,7 +19,7 @@
                 <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-cyan-500 font-black text-white">{{ mb_substr($m->name, 0, 1) }}</span>
             @endif
             <div class="min-w-0 flex-1">
-                <div class="font-bold">{{ $m->name }}</div>
+                <div class="break-words font-bold leading-6">{{ $m->name }}</div>
                 <div class="text-start text-xs text-slate-500" dir="ltr">{{ $m->username ?? 'بدون اسم مستخدم' }}</div>
                 @if ($m->role === 'doctor')
                     @if ($m->role === 'doctor')

@@ -2,7 +2,7 @@
 @section('title', $member->exists ? 'تعديل موظف' : 'إضافة موظف')
 
 @section('content')
-<form method="POST" action="{{ $member->exists ? route('admin.staff.update', $member) : route('admin.staff.store') }}" class="card max-w-xl space-y-4" autocomplete="off">
+<form method="POST" action="{{ $member->exists ? route('admin.staff.update', $member) : route('admin.staff.store') }}" class="card max-w-2xl space-y-4" autocomplete="off">
     @csrf
     @if ($member->exists) @method('PUT') @endif
     <div><label class="label" for="name">الاسم</label><input id="name" name="name" class="input" value="{{ old('name', $member->name) }}" required>@error('name')<p class="err">{{ $message }}</p>@enderror</div>
@@ -47,14 +47,14 @@
 </form>
 
 @if ($member->exists)
-<div class="card mt-4 max-w-xl space-y-3">
+<div class="card mt-4 max-w-2xl space-y-3">
     <h2 class="flex items-center gap-2 text-base font-extrabold"><x-icon name="camera" class="h-5 w-5 text-brand-600" /> الصورة الشخصية</h2>
     <p class="text-sm text-slate-500">صاحب العيادة بس هو اللي بيضيف أو بيغيّر صور الموظفين والأطباء.</p>
     <div class="flex flex-wrap items-center gap-4">
         @if ($member->avatar_url)
             <img src="{{ $member->avatar_url }}" alt="" width="80" height="80" class="h-20 w-20 rounded-full object-cover">
         @else
-            <span class="grid h-20 w-20 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-cyan-500 text-2xl font-black text-white">{{ mb_substr($member->name, 0, 1) }}</span>
+            <span class="grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-cyan-500 text-2xl font-black text-white">{{ mb_substr($member->name, 0, 1) }}</span>
         @endif
         <form method="POST" action="{{ route('admin.staff.avatar.update', $member) }}" enctype="multipart/form-data" class="flex flex-col gap-2">
             @csrf @method('PUT')

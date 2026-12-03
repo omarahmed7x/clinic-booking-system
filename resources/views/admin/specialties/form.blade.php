@@ -2,7 +2,7 @@
 @section('title', $specialty->exists ? 'تعديل تخصص' : 'تخصص جديد')
 
 @section('content')
-<form method="POST" action="{{ $specialty->exists ? route('admin.specialties.update', $specialty) : route('admin.specialties.store') }}" class="card max-w-xl space-y-4">
+<form method="POST" action="{{ $specialty->exists ? route('admin.specialties.update', $specialty) : route('admin.specialties.store') }}" class="card max-w-2xl space-y-4">
     @csrf
     @if ($specialty->exists) @method('PUT') @endif
     <div><label class="label" for="f-name">اسم التخصص</label><input id="f-name" name="name" class="input" value="{{ old('name', $specialty->name) }}" required>@error('name')<p class="err">{{ $message }}</p>@enderror</div>

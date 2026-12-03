@@ -14,7 +14,7 @@
         <span class="dcol-{{ $doctor->id }} grid h-11 w-11 shrink-0 place-items-center rounded-full text-base font-black text-white">{{ $doctor->initial }}</span>
     @endif
     <div class="min-w-0">
-        <div class="truncate text-sm font-extrabold text-slate-900 dark:text-white">{{ $doctor->name }}</div>
+        <div class="break-words text-sm font-extrabold leading-6 text-slate-900 dark:text-white">{{ $doctor->name }}</div>
         <div class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-bold text-slate-500">
             <span class="inline-flex items-center gap-1"><x-icon name="calendar-check" class="h-3.5 w-3.5 text-emerald-600" /> {{ $daysOn }} أيام عمل في الأسبوع</span>
             <span class="inline-flex items-center gap-1"><x-icon name="calendar" class="h-3.5 w-3.5 text-rose-500" /> {{ $upcoming }} إجازة جاية</span>

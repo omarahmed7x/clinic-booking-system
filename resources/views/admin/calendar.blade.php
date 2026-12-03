@@ -22,8 +22,12 @@
     $weekDays = [Carbon\Carbon::SATURDAY => 'السبت', Carbon\Carbon::SUNDAY => 'الأحد', Carbon\Carbon::MONDAY => 'الإثنين', Carbon\Carbon::TUESDAY => 'الثلاثاء', Carbon\Carbon::WEDNESDAY => 'الأربعاء', Carbon\Carbon::THURSDAY => 'الخميس', Carbon\Carbon::FRIDAY => 'الجمعة'];
     $chip = function ($a) use ($chipStyle) {
         $dim = in_array($a->status, ['cancelled', 'rejected'], true) ? ' opacity-60' : '';
-        return '<a href="'.e(route('admin.appointments.show', $a)).'" title="'.e($a->patient_name.' — '.$a->status_label).'" class="block truncate rounded-lg px-2 py-1 text-[11px] font-bold ring-1 '.e($chipStyle[$a->status] ?? $chipStyle['pending']).$dim.'">'
-            .'<span class="font-mono">'.e(\App\Support\TimeFmt::display($a->start_time)).'</span> '.e($a->patient_name).'</a>';
+        // اسم الدكتور بنقطة لونه جوه الشريحة — صاحب العيادة يشوف كل دكتور لمين
+        return '<a href="'.e(route('admin.appointments.show', $a)).'" title="'.e($a->patient_name.' — '.$a->doctor->name.' — '.$a->status_label).'" class="block truncate rounded-lg px-2 py-1 text-[11px] font-bold ring-1 '.e($chipStyle[$a->status] ?? $chipStyle['pending']).$dim.'">'
+            .'<span class="font-mono">'.e(\App\Support\TimeFmt::display($a->start_time)).'</span> '
+            .'<span class="dcol-'.$a->doctor->id.' me-0.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full align-middle"></span> '
+            .e($a->patient_name)
+            .'<span class="font-semibold opacity-70"> · '.e($a->doctor->displayName()).'</span></a>';
     };
     $leaveChip = fn ($l) => '<div class="block truncate rounded-lg bg-violet-100 px-2 py-1 text-[11px] font-bold text-violet-800 ring-1 ring-violet-300 dark:bg-violet-500/15 dark:text-violet-200 dark:ring-violet-500/40" title="إجازة" data-leave>إجازة: '.e($l->doctor->name).'</div>';
 @endphp
@@ -129,7 +133,7 @@
                         @if ($list->count() > 2)
                             <button type="button" class="block w-full rounded-lg text-center text-[10px] font-bold text-brand-600 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-navy-800" data-day-more
                                 data-day-label="{{ $d->locale('ar')->isoFormat('dddd D MMMM YYYY') }}"
-                                data-day-items="{{ $list->map(fn ($a) => ['t' => \App\Support\TimeFmt::display($a->start_time), 'p' => $a->patient_name, 's' => $a->status_label, 'c' => $chipStyle[$a->status] ?? $chipStyle['pending'], 'u' => route('admin.appointments.show', $a)])->toJson(JSON_UNESCAPED_UNICODE) }}">
+                                data-day-items="{{ $list->map(fn ($a) => ['t' => \App\Support\TimeFmt::display($a->start_time), 'p' => $a->patient_name, 'd' => $a->doctor->displayName(), 'dc' => 'dcol-'.$a->doctor->id, 's' => $a->status_label, 'c' => $chipStyle[$a->status] ?? $chipStyle['pending'], 'u' => route('admin.appointments.show', $a)])->toJson(JSON_UNESCAPED_UNICODE) }}">
                                 +{{ $list->count() - 2 }} تاني
                             </button>
                         @endif

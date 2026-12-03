@@ -132,7 +132,7 @@
                             <td class="py-2.5"><span class="rank-pill">{{ $i + 1 }}</span></td>
                             <td class="py-2.5 pe-2">
                                 <a href="{{ route('admin.reports.index', array_filter(['month' => $month, 'doctor' => $row->id, 'specialty' => $specialtyId ?: null, 'from' => request('from'), 'to' => request('to')])) }}"
-                                   class="block truncate font-bold {{ $row->revenue > 0 ? 'text-slate-800 hover:text-brand-700 hover:underline dark:text-slate-100' : 'text-slate-400' }}">{{ $row->name }}</a>
+                                   class="block break-words font-bold {{ $row->revenue > 0 ? 'text-slate-800 hover:text-brand-700 hover:underline dark:text-slate-100' : 'text-slate-400' }}">{{ $row->name }}</a>
                                 <span class="text-[11px] text-slate-400">{{ $row->specialty ?: 'بدون تخصص' }} · {{ $row->percent }}% للعيادة</span>
                             </td>
                             <td class="py-2.5 text-center font-bold">{{ $row->done }}</td>

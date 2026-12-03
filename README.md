@@ -73,7 +73,7 @@ php artisan serve
 ## 5) الاختبارات والجودة
 
 ```bash
-php artisan test          # 353 اختبار
+php artisan test          # 362 اختبار
 ./vendor/bin/pint --test  # تنسيق
 ./vendor/bin/phpstan analyse --memory-limit=1G
 npm run build

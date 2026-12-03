@@ -34,8 +34,16 @@
                     <label class="label" for="service_id">الخدمة (اختياري)</label>
                     <select id="service_id" name="service_id" class="input">
                         <option value="">كشف عادي</option>
-                        @foreach ($services as $sv)<option value="{{ $sv->id }}" @selected(old('service_id') == $sv->id)>{{ $sv->name }}</option>@endforeach
+                        @foreach ($services as $sv)<option value="{{ $sv->id }}" data-price="{{ (int) $sv->price }}" data-checkup="{{ $sv->isCheckup() ? '1' : '0' }}" @selected(old('service_id') == $sv->id)>{{ $sv->name }}{{ $sv->isCheckup() ? '' : ' — '.$sv->price.' جنيه' }}</option>@endforeach
                     </select>
+                </div>
+                <div class="sm:col-span-2" data-price-box data-currency="{{ \App\Models\Setting::get('currency', 'جنيه') }}">
+                    <label class="label">السعر المستحق</label>
+                    <div class="flex items-center gap-2 rounded-xl bg-brand-50 px-4 py-2.5 text-sm font-extrabold text-brand-800 ring-1 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-200 dark:ring-brand-500/30">
+                        <x-icon name="wallet" class="h-4.5 w-4.5" />
+                        <span data-price-out>—</span>
+                        <span class="text-xs font-semibold opacity-70">(يتحدد من الخدمة والدكتور)</span>
+                    </div>
                 </div>
                 <div class="sm:col-span-2">
                     <label class="label" for="date">اليوم</label>

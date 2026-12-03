@@ -6,41 +6,125 @@
     $isDoc = auth('staff')->user()->isDoctor();
     // الدكتور بيشوف الحالات المؤكدة وبعدها بس (مفيش انتظار/إلغاء/رفض)
     $statusLabels = $isDoc ? collect(\App\Models\Appointment::STATUS_LABELS)->only(\App\Models\Appointment::DOCTOR_VISIBLE)->all() : \App\Models\Appointment::STATUS_LABELS;
+    $byStatus = $stats['by_status'];
+    $totalAll = max(1, array_sum(array_map(fn ($k) => (int) ($byStatus[$k] ?? 0), array_keys($statusLabels))));
+
+    // كروت المؤشرات: الرقم + سطر توضيحي + نسبة من الإجمالي + شريط
     $cards = [
-        ['حجوزات النهاردة', $stats['today'], 'calendar-check', 'bg-brand-50 text-brand-700'],
-        ['قيد الانتظار', $stats['pending'], 'clock', 'bg-amber-50 text-amber-600'],
-        ['مؤكدة (جاية)', $stats['confirmed'], 'check-circle', 'bg-emerald-50 text-emerald-600'],
-        ['ملغية', $stats['cancelled'], 'x-circle', 'bg-rose-50 text-rose-600'],
+        ['حجوزات النهاردة', (int) $stats['today'], 'calendar-check', 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300', 'bg-brand-500',
+            'النهاردة في الجدول', (int) round(min(100, $stats['today'] / max(1, $stats['month_total']) * 100))],
+        ['قيد الانتظار', (int) $stats['pending'], 'clock', 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300', 'bg-amber-500',
+            'مستنية تأكيد العيادة', (int) round(min(100, $stats['pending'] / $totalAll * 100))],
+        ['مؤكدة (جاية)', (int) $stats['confirmed'], 'check-circle', 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300', 'bg-emerald-500',
+            'مؤكدة ولسه جاية', (int) round(min(100, $stats['confirmed'] / $totalAll * 100))],
+        ['ملغية', (int) $stats['cancelled'], 'x-circle', 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300', 'bg-rose-500',
+            'ملغية + مرفوضة', (int) round(min(100, $stats['cancelled'] / $totalAll * 100))],
     ];
-    if ($isDoc) { $cards = [$cards[0], $cards[2]]; }
+    if ($isDoc) {
+        $cards = [$cards[0], $cards[2]];
+    }
+
+    // صفوف توزيع الحالات (نسبة + عدد) — العرض بيتحسب هنا ويتكتب في <style nonce> (ممنوع style مضمّن)
+    $statusRows = [];
+    foreach ($statusLabels as $k => $label) {
+        $c = (int) ($byStatus[$k] ?? 0);
+        $statusRows[$k] = ['label' => $label, 'count' => $c, 'pct' => (int) round($c / $totalAll * 100)];
+    }
+    $topMax = max(1, (int) ($stats['top_doctors']->max('c') ?? 1));
+
+    $dynCss = '';
+    foreach ($cards as $i => $c) {
+        $dynCss .= '.kpi-fill-'.$i.'{width:'.max(2, (int) $c[6]).'%}';
+    }
+    foreach ($statusRows as $k => $r) {
+        $dynCss .= '.seg-'.$k.'{width:'.($r['count'] ? max(1, $r['pct']) : 0).'%}';
+    }
+    foreach ($stats['top_doctors'] as $i => $td) {
+        $dynCss .= '.td-fill-'.$i.'{width:'.max(3, (int) round(($td->c / $topMax) * 100)).'%}';
+    }
 @endphp
+<style nonce="{{ request()->attributes->get('csp_nonce') }}">{!! $dynCss !!}</style>
+
+{{-- ===== مؤشرات سريعة ===== --}}
 <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-    @foreach ($cards as [$l, $n, $ic, $cl])
-        <div class="card flex items-center gap-3 !p-4 sm:!p-5">
-            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl {{ $cl }}"><x-icon :name="$ic" class="h-6 w-6" /></span>
-            <div><div class="text-xs font-semibold text-slate-500">{{ $l }}</div><div class="text-2xl font-black text-slate-900">{{ $n }}</div></div>
+    @foreach ($cards as $i => [$label, $num, $ic, $tint, $bar, $hint, $share])
+        <div class="kpi-card">
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="kpi-label">{{ $label }}</p>
+                    <p class="kpi-num">{{ $num }}</p>
+                </div>
+                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl {{ $tint }}"><x-icon :name="$ic" class="h-5 w-5" /></span>
+            </div>
+            <div class="mt-3 flex items-center justify-between gap-2">
+                <span class="kpi-hint truncate">{{ $hint }}</span>
+                <span class="kpi-share">{{ $share }}%</span>
+            </div>
+            <div class="kpi-track"><span class="kpi-fill-{{ $i }} block h-full rounded-full {{ $bar }}"></span></div>
         </div>
     @endforeach
 </div>
 
 <div class="mt-5 grid gap-4 lg:grid-cols-3">
+    {{-- الرسم البياني --}}
     <div class="card lg:col-span-2">
-        <div class="mb-4 flex items-center justify-between"><h2 class="font-extrabold">الحجوزات في الـ 7 أيام الجاية</h2><span class="text-xs text-slate-500">حجوزات الشهر ده: <b>{{ $stats['month_total'] }}</b></span></div>
+        <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+            <div>
+                <h2 class="panel-title">الحجوزات في الـ 7 أيام الجاية</h2>
+                <p class="panel-sub mt-1">حجوزات الشهر ده: <b class="text-slate-700 dark:text-slate-200">{{ $stats['month_total'] }}</b> · النهاردة: <b class="text-slate-700 dark:text-slate-200">{{ $stats['today'] }}</b></p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-[11px] font-black text-brand-700 ring-1 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/30">
+                <span class="h-1.5 w-1.5 rounded-full bg-cyan-500"></span> النهاردة
+            </span>
+        </div>
         @include('partials.bar-chart', ['days' => $stats['days']])
     </div>
-    <div class="card">
-        <h2 class="mb-3 font-extrabold">حسب الحالة</h2>
-        <ul class="space-y-2 text-sm">
-            @foreach ($statusLabels as $k => $v)
-                <li class="flex items-center justify-between">@include('partials.status-badge', ['status' => $k, 'label' => $v])<b>{{ $stats['by_status'][$k] ?? 0 }}</b></li>
-            @endforeach
-        </ul>
-        <h2 class="mb-2 mt-5 font-extrabold">الأكثر حجزًا</h2>
-        <ul class="space-y-1.5 text-sm">
-            @foreach ($stats['top_doctors'] as $td)
-                <li class="flex items-center justify-between"><span class="flex items-center gap-2"><span class="dcol-{{ $td->id }} h-2.5 w-2.5 rounded-full"></span>{{ $td->name }}</span><b>{{ $td->c }}</b></li>
-            @endforeach
-        </ul>
+
+    {{-- توزيع الحالات + الأكثر حجزًا --}}
+    <div class="flex flex-col gap-4">
+        <div class="card">
+            <div class="mb-4 flex items-center justify-between">
+                <h2 class="panel-title">توزيع الحالات</h2>
+                <span class="panel-sub">إجمالي {{ array_sum(array_map(fn ($r) => $r['count'], $statusRows)) }}</span>
+            </div>
+            <div class="seg-track">
+                @foreach ($statusRows as $k => $r)
+                    @continue(! $r['count'])
+                    <span class="seg-{{ $k }} dot-{{ $k }} h-full" title="{{ $r['label'] }}: {{ $r['count'] }}"></span>
+                @endforeach
+            </div>
+            <ul class="mt-4 space-y-2.5">
+                @foreach ($statusRows as $k => $r)
+                    <li class="flex items-center gap-2 text-sm">
+                        <span class="dot-{{ $k }} h-2 w-2 shrink-0 rounded-full"></span>
+                        <span class="min-w-0 flex-1 truncate font-semibold text-slate-600 dark:text-slate-300">{{ $r['label'] }}</span>
+                        <span class="tabular-nums font-black text-slate-900 dark:text-white">{{ $r['count'] }}</span>
+                        <span class="w-9 text-end text-[11px] font-bold tabular-nums text-slate-400">{{ $r['pct'] }}%</span>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+
+        @unless ($isDoc)
+        <div class="card flex-1">
+            <h2 class="panel-title mb-4">الأكثر حجزًا</h2>
+            <ol class="space-y-3">
+                @forelse ($stats['top_doctors'] as $i => $td)
+                    <li class="flex items-center gap-2.5">
+                        <span class="rank-badge">{{ $i + 1 }}</span>
+                        <span class="dcol-{{ $td->id }} grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-black text-white">{{ mb_substr(trim(preg_replace('/^(د\.?|دكتور|دكتورة)\s*/u', '', $td->name)), 0, 1) }}</span>
+                        <div class="min-w-0 flex-1">
+                            <div class="line-clamp-2 text-[13px] font-bold leading-5 text-slate-800 dark:text-slate-100">{{ $td->name }}</div>
+                            <div class="mini-track"><span class="td-fill-{{ $i }} block h-full rounded-full bg-brand-500"></span></div>
+                        </div>
+                        <span class="tabular-nums text-sm font-black text-slate-900 dark:text-white">{{ $td->c }}</span>
+                    </li>
+                @empty
+                    <li class="text-sm font-semibold text-slate-400">مفيش حجوزات لسه.</li>
+                @endforelse
+            </ol>
+        </div>
+        @endunless
     </div>
 </div>
 
