@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 
@@ -93,6 +94,9 @@ class BookingController extends Controller
     public function store(StoreBookingRequest $request, SlotService $slots)
     {
         $data = $request->validated();
+
+        // حماية من الحجوزات الوهمية للزوار (شغالة حتى لو الـ OTP مقفول)
+        $this->guardGuestBookings($request);
 
         $doctor = Doctor::where('is_active', true)->where('accepting_bookings', true)->findOrFail($data['doctor_id']);
         $user = Auth::guard('web')->user();
@@ -296,5 +300,27 @@ class BookingController extends Controller
             .'عايز أأكد الحجز.';
 
         return 'https://wa.me/'.config('clinic.whatsapp').'?text='.rawurlencode($text);
+    }
+
+    /**
+     * سقف يومي لكل IP للزوار: بيمنع حد يعمل حجوزات وهمية بأرقام موبايل مختلفة
+     * ويقفل مواعيد الدكتور. الافتراضي 6 حجوزات في اليوم لكل IP (قابل للتغيير من الإعدادات).
+     */
+    private function guardGuestBookings(Request $request): void
+    {
+        if (Auth::guard('web')->check()) {
+            return;
+        }
+
+        $cap = max(1, (int) Setting::get('booking_ip_daily_cap', '6'));
+        $key = 'guest-bookings:'.$request->ip().':'.now()->toDateString();
+
+        if (RateLimiter::tooManyAttempts($key, $cap)) {
+            throw ValidationException::withMessages([
+                'patient_phone' => 'عدد الحجوزات من الشبكة دي وصل الحد النهاردة. جرّب بكرة أو اتصل بالعيادة مباشرة.',
+            ]);
+        }
+
+        RateLimiter::hit($key, 86400);
     }
 }

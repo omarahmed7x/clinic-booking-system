@@ -53,6 +53,7 @@ class Appointment extends Model
         'code', 'doctor_id', 'service_id', 'patient_name', 'patient_phone', 'patient_email', 'notes', 'staff_notes', 'closed_by_doctor_at',
         'date', 'start_time', 'end_time', 'status', 'slot_key',
         'user_id', 'cancelled_by', 'confirmed_at', 'amount_due',
+        // @deprecated: الحقول المرتبطة بالمدفوعات القديمة (شوف docs/DEPRECATED.md). payment_method دايمًا cash ومش بيتحسب عليها أي منطق مالي.
         'payment_method', 'payment_reference', 'payment_receipt_path',
         'otp_verified_at', 'reminder_sent_at', 'privacy_consented_at',
     ];

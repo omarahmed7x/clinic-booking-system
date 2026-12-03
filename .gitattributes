@@ -1,11 +1,11 @@
 * text=auto eol=lf
 
-*.blade.php diff=html
-*.css diff=css
-*.html diff=html
-*.md diff=markdown
-*.php diff=php
-
+# مش محتاجينهم في أي تصدير/أرشيف
+/.phpunit.result.cache export-ignore
+/.phpunit.cache export-ignore
 /.github export-ignore
-CHANGELOG.md export-ignore
-.styleci.yml export-ignore
+/tests export-ignore
+/storage/framework/testing export-ignore
+/storage/logs/* export-ignore
+/node_modules export-ignore
+/docs/archive export-ignore

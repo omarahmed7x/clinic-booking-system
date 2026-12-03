@@ -54,6 +54,15 @@ class DatabaseSeeder extends Seeder
             $this->command?->warn('سجّلها دلوقتي (مش هتتعرض تاني) وغيّرها فورًا بعد أول دخول.');
         }
 
+        // أمان: كلمة السر الثابتة (password123) للديمو المحلي الصريح أو الاختبارات بس.
+        // أي تشغيل حقيقي (Docker بدون DEMO_MODE=true، أو سيرفر) بيولّد كلمة سر عشوائية تتطبع مرة واحدة.
+        $demoMode = env('DEMO_MODE') === 'true';
+        if (! $demoMode && ! app()->environment('testing')) {
+            $this->seedPassword = Str::random(14);
+            $this->command?->warn('كلمة السر المؤقتة للحسابات التجريبية: '.$this->seedPassword);
+            $this->command?->warn('سجّلها دلوقتي (مش هتتعرض تاني) وغيّرها فورًا بعد أول دخول.');
+        }
+
         // حسابات تجريبية. لو الحساب موجود منلمسوش.
         // !! غيّر الباسوردات دي أو احذف الحسابات قبل ما تنشر الموقع لعيادة حقيقية !!
         $this->account(['username' => 'owner', 'name' => 'صاحب العيادة'], User::OWNER);

@@ -30,6 +30,8 @@
     <span class="sr-only" aria-live="polite" id="stepsLive"></span>
 
     <form method="POST" action="{{ route('booking.store') }}" id="bookingForm" class="mt-5 space-y-5">
+        {{-- مصيدة بوتات: خانة مخفية عن الناس، أي حد يملأها بيترفض --}}
+        <div class="hidden" aria-hidden="true"><label for="website">موقع</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
         @csrf
         <input type="hidden" name="time" id="timeInput" value="{{ old('time', $presetTime) }}">
 

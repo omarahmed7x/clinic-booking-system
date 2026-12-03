@@ -29,6 +29,8 @@ class StoreBookingRequest extends FormRequest
             'payment_method' => ['nullable', 'string', Rule::in(['cash'])],
             'payment_reference' => 'nullable|string|max:0',
             'privacy' => ['accepted'],
+            // مصيدة بوتات: الخانة مخفية، ولو اتملت الطلب بيترفض
+            'website' => ['nullable', 'prohibited'],
         ];
     }
 
@@ -36,6 +38,7 @@ class StoreBookingRequest extends FormRequest
     {
         return [
             'privacy.accepted' => 'لازم توافق على سياسة الخصوصية والشروط قبل الحجز.',
+            'website.prohibited' => 'الطلب مش صالح. جرّب تاني من المتصفح.',
             'patient_phone.regex' => 'اكتب رقم موبايل مصري صحيح (مثال: 01012345678)',
             'patient_email.email' => 'اكتب إيميل صحيح أو سيب الخانة فاضية.',
             'time.required' => 'اختار ميعاد من المواعيد المتاحة',
