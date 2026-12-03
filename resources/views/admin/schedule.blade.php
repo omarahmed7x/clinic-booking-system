@@ -77,7 +77,7 @@
                 @endphp
                 <div class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 p-2.5 transition dark:border-navy-700 {{ $off ? 'bg-slate-50/60 dark:bg-navy-800/40' : '' }}" data-day-row>
                     <label class="flex min-w-[6.5rem] items-center gap-2.5 {{ $isClinicOff ? 'cursor-not-allowed' : 'cursor-pointer' }}">
-                        <input type="checkbox" class="day-toggle peer sr-only" @checked(! $off) @disabled($isClinicOff)>
+                        <input type="checkbox" class="day-toggle peer peer-toggle" @checked(! $off) @disabled($isClinicOff)>
                         <span class="switch-track"></span>
                         <span class="text-sm font-extrabold {{ $off ? 'text-slate-400' : 'text-slate-900 dark:text-white' }}" data-day-label>{{ $label }}</span>
                     </label>
@@ -199,7 +199,7 @@
                     </div>
                     <div id="breakDays" class="flex flex-wrap gap-1.5">
                         @foreach ($days as $wd => $label)
-                            <label><input type="checkbox" name="weekdays[]" value="{{ $wd }}" class="peer sr-only" @checked(in_array($wd, (array) old('weekdays', [])))><span class="day-chip">{{ $label }}</span></label>
+                            <label><input type="checkbox" name="weekdays[]" value="{{ $wd }}" class="peer peer-toggle" @checked(in_array($wd, (array) old('weekdays', [])))><span class="day-chip">{{ $label }}</span></label>
                         @endforeach
                     </div>
                     @error('weekdays')<p class="err">{{ $message }}</p>@enderror

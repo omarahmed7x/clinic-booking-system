@@ -509,11 +509,11 @@ html.dark select.pill-tab {
 .sel { position: relative; min-width: 0; }
 .sel-native { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0 !important; pointer-events: none !important; }
 .sel-btn { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .5rem; text-align: start; cursor: pointer; }
-.sel-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sel-caret { width: 1rem; height: 1rem; flex: none; background-repeat: no-repeat; background-position: center; background-size: 1rem 1rem; }
+.sel-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sel-caret { width: 1rem; height: 1rem; flex: none; margin-inline-start: .6rem; background-repeat: no-repeat; background-position: center; background-size: 1rem 1rem; }
 .sel.is-open .sel-caret { transform: rotate(180deg); }
-.sel-list { position: absolute; z-index: 60; inset-inline: 0; margin-top: .35rem; max-height: 16rem; overflow-y: auto; border-radius: .9rem; border: 1px solid rgb(226 232 240); background: #fff; padding: .3rem; box-shadow: 0 20px 45px -22px rgb(13 23 52 / .45); }
-.sel-opt { padding: .55rem .75rem; border-radius: .6rem; font-size: .875rem; font-weight: 700; color: #334155; cursor: pointer; }
+.sel-list { position: absolute; z-index: 300; inset-inline-start: 0; inset-inline-end: auto; width: max-content; min-width: 100%; max-width: min(24rem, 92vw); margin-top: .35rem; max-height: 16rem; overflow-y: auto; border-radius: .9rem; border: 1px solid rgb(226 232 240); background: #fff; padding: .3rem; box-shadow: 0 20px 45px -22px rgb(13 23 52 / .45); }
+.sel-opt { padding: .55rem .75rem; border-radius: .6rem; font-size: .875rem; font-weight: 700; color: #334155; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sel-opt:hover, .sel-opt.is-active { background: #eff6ff; color: #1d4ed8; }
 .sel-opt.is-on { background: #eef2ff; color: #1e3a8a; }
 .sel-opt.is-disabled { opacity: .45; cursor: not-allowed; }
@@ -722,7 +722,11 @@ html.dark .bk-select { background: #0f1a2e; border-color: #24304a; color: #e2e8f
 .bk-tab.is-on { background: var(--color-brand-600); border-color: var(--color-brand-600); color: #fff; }
 
 .bk-list { margin-top: .75rem; display: grid; gap: .75rem; }
-.bk-day { border: 1px solid #e8edf4; border-radius: .9rem; background: #fff; overflow: hidden; }
+.bk-day { border: 1px solid #e8edf4; border-radius: .9rem; background: #fff; }
+/* مفيش overflow:hidden هنا — كان بيقص قائمة «المزيد» اللي بتفتح جوه الصف.
+   الزوايا بتتقص بالـradius على الرأس وآخر صف بدل القص على الكارت كله. */
+.bk-day-head { border-start-start-radius: .9rem; border-start-end-radius: .9rem; }
+.bk-row:last-child { border-end-start-radius: .9rem; border-end-end-radius: .9rem; }
 html.dark .bk-day { background: var(--color-navy-900); border-color: #1e293b; }
 .bk-day-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .55rem .9rem; background: #fafcff; border-bottom: 1px solid #eef2f7; }
 html.dark .bk-day-head { background: #0d1729; border-color: #1e293b; }
@@ -804,3 +808,17 @@ html.dark .rg-act-label { color: #e2e8f0; }
     .rg-act { grid-template-columns: 1fr; gap: .15rem; }
     .rg-act-subject { justify-self: start; }
 }
+
+/* تبديل مخفي لكنه في مسار الصفحة (مش absolute زي sr-only).
+   sr-only بيحط العنصر absolute في أول الصفحة، ولما اللابل يضغط عليه المتصفح بيعمل focus
+   ويسحب السكرول لأول المستند — ده كان سبب «الصفحة بتطلع لفوق لوحدها» في مودال تعديل الدكتور. */
+.peer-toggle { position: static; width: 0; height: 0; margin: 0; padding: 0; border: 0; opacity: 0; appearance: none; }
+
+/* v37: الحقل اللي فيه خطأ فاليديشن — إطار أحمر واضح */
+.is-invalid { border-color: #e11d48 !important; box-shadow: 0 0 0 3px rgb(225 29 72 / .12); }
+
+/* v37: قايمة الاختيار فوق أي محتوى، وبخلفية صلبة، وعرضها بياخد أطول اختيار */
+.sel { position: relative; }
+.sel.is-open { z-index: 310; }
+.sel-list { background: #fff; box-shadow: 0 24px 60px -20px rgb(13 23 52 / .55), 0 0 0 1px rgb(226 232 240); }
+html.dark .sel-list { box-shadow: 0 24px 60px -20px rgb(0 0 0 / .7), 0 0 0 1px #24304a; }

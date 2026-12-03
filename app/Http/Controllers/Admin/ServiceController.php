@@ -35,7 +35,7 @@ class ServiceController extends Controller
 
     public function update(Request $request, Service $service)
     {
-        $service->update($this->validated($request));
+        $service->update($this->validated($request, $service));
         Audit::log('service.updated', $service);
 
         return redirect()->route('admin.services.index')->with('ok', 'تم حفظ التعديلات');
@@ -57,17 +57,25 @@ class ServiceController extends Controller
         return $service instanceof Service && $service->isCheckup();
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, ?Service $current = null): array
     {
+        // v37: في التعديل بنطلب بس اللي الفورم بيعرضه. أي حقل مش موجود في الطلب بيفضل زي ما هو
+        // (عمر 5:01 م: كان بيعدّل السعر بس فيرفض «الحقل ده مطلوب» على حقل تاني).
+        $editing = $current !== null;
         $data = $request->validate([
-            'name' => 'required|string|max:100',
+            'name' => [$editing ? 'nullable' : 'required', 'string', 'max:100'],
             'description' => 'nullable|string|max:500',
             'price' => ['nullable', 'integer', 'min:1', Rule::requiredIf(fn () => ! $this->isCheckupRequest($request))],
-            'icon' => ['required', Rule::in(array_keys(Service::ICONS))],
+            'icon' => [$editing ? 'nullable' : 'required', Rule::in(array_keys(Service::ICONS))],
         ]);
-        $data['is_active'] = $request->boolean('is_active');
+        $data = collect($data)->filter(fn ($v, $k) => $request->has($k))->all();
+        if (! $editing || $request->has('is_active')) {
+            $data['is_active'] = $request->boolean('is_active');
+        }
         // «كشف جديد» سعره لكل دكتور (مفيش سعر ثابت)، وأي خدمة تانية سعرها واحد بيتحدد هنا
-        $data['price'] = $this->isCheckupRequest($request) ? 0 : (int) $data['price'];
+        if (array_key_exists('price', $data)) {
+            $data['price'] = $this->isCheckupRequest($request) ? 0 : (int) $data['price'];
+        }
 
         return $data;
     }

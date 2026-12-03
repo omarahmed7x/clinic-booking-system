@@ -13,7 +13,7 @@
         <div class="grid grid-cols-4 gap-2 sm:grid-cols-6">
             @foreach (\App\Models\Service::ICONS as $key => $label)
                 <label class="cursor-pointer" title="{{ $label }}">
-                    <input type="radio" name="icon" value="{{ $key }}" class="peer sr-only" @checked($cur === $key)>
+                    <input type="radio" name="icon" value="{{ $key }}" class="peer peer-toggle" @checked($cur === $key)>
                     <span class="flex flex-col items-center gap-1 rounded-xl border border-slate-200 bg-white p-2.5 text-center text-[11px] font-semibold text-slate-500 transition peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-700 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-400 hover:border-slate-300">
                         <x-icon :name="$key" class="h-6 w-6" /> <span class="leading-tight">{{ $label }}</span>
                     </span>

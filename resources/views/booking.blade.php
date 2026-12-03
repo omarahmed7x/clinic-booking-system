@@ -46,7 +46,6 @@
                 <div>
                     <label class="label" for="service_id">{{ __('الكشف / الخدمة') }}</label>
                     <select id="service_id" name="service_id" class="input">
-                        <option value="">{{ __('كشف عادي (سعر الدكتور)') }}</option>
                         @foreach ($services->where('is_checkup', true) as $s)
                             <option value="{{ $s->id }}" data-price="{{ (int) $s->price }}" data-checkup="1" @selected(old('service_id', $selectedService) == $s->id)>{{ $s->name }}</option>
                         @endforeach
@@ -76,7 +75,7 @@
             <div class="grid gap-3 sm:grid-cols-2" id="doctorGrid">
                 @foreach ($doctors as $doctor)
                     <label class="doctor-card cursor-pointer" data-specialty="{{ $doctor->specialty }}" data-specialty-id="{{ $doctor->specialty_id }}">
-                        <input type="radio" name="doctor_id" value="{{ $doctor->id }}" data-fee="{{ (int) $doctor->fee }}" data-doctor-radio class="peer sr-only"
+                        <input type="radio" name="doctor_id" value="{{ $doctor->id }}" data-fee="{{ (int) $doctor->fee }}" data-doctor-radio class="peer peer-toggle"
                             @checked(old('doctor_id', $selectedDoctor) == $doctor->id)>
                         <div class="flex items-center gap-3 rounded-2xl border-2 border-slate-200 p-3.5 transition peer-checked:border-brand-600 peer-checked:bg-brand-50/60 peer-checked:shadow-md peer-checked:shadow-brand-600/10 hover:border-brand-300">
                             @if ($doctor->photo_url)

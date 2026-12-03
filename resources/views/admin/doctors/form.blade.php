@@ -76,7 +76,7 @@
                 @php $h = old("hours.$day", $hours[$day]); $off = ! empty($h['is_off']); @endphp
                 <div class="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 p-3 transition {{ $off ? 'opacity-50' : '' }}" data-day-row>
                     <label class="flex w-32 cursor-pointer items-center gap-2.5">
-                        <input type="checkbox" class="day-toggle peer sr-only" @checked(! $off)>
+                        <input type="checkbox" class="day-toggle peer peer-toggle" @checked(! $off)>
                         <span class="switch-track"></span>
                         <span class="text-sm font-extrabold">{{ $label }}</span>
                     </label>

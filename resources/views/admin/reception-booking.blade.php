@@ -25,7 +25,6 @@
                 <div>
                     <label class="label" for="service_id">الكشف / الخدمة</label>
                     <select id="service_id" name="service_id" class="input">
-                        <option value="">كشف عادي (سعر الدكتور)</option>
                         @foreach ($services->where('is_checkup', true) as $sv)<option value="{{ $sv->id }}" data-price="{{ (int) $sv->price }}" data-checkup="1" @selected(old('service_id') == $sv->id)>{{ $sv->name }}</option>@endforeach
                         @foreach ($services->where('is_checkup', false) as $sv)<option value="{{ $sv->id }}" data-price="{{ (int) $sv->price }}" data-checkup="0" @selected(old('service_id') == $sv->id)>{{ $sv->name }} — {{ $sv->price }} جنيه</option>@endforeach
                     </select>

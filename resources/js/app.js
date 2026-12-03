@@ -461,6 +461,26 @@ document.addEventListener('touchstart', (e) => {
     setTimeout(() => t.removeAttribute('data-tip-open'), 3000);
 }, { passive: true });
 
+
+// ---------- v37: أخطاء الفاليديشن — نعلّم الحقل وننزّل عليه ----------
+function markErrors(scope) {
+    const root = scope || document;
+    const errs = root.querySelectorAll('.err');
+    if (!errs.length) return;
+    errs.forEach((p) => {
+        const box = p.parentElement;
+        const inp = box && box.querySelector('input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"]), select, textarea');
+        if (inp) { inp.classList.add('is-invalid'); inp.setAttribute('aria-invalid', 'true'); }
+    });
+    const first = errs[0];
+    const box = first.parentElement;
+    const target = box && box.querySelector('input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"]), select, textarea');
+    first.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (target) setTimeout(() => target.focus({ preventScroll: true }), 250);
+}
+document.addEventListener('DOMContentLoaded', () => markErrors(document));
+document.addEventListener('clinic:content-swapped', () => markErrors(document));
+
 // ---------- قائمة "المزيد" ----------
 (function () {
     const closeAll = () => document.querySelectorAll('[data-menu] .menu-panel').forEach((p) => p.classList.add('hidden'));
@@ -783,7 +803,7 @@ document.addEventListener('submit', async (e) => {
         doc.querySelectorAll('[data-flash-toast]').forEach((el, i) => setTimeout(() => toast(el.getAttribute('data-flash-toast'), el.getAttribute('data-flash-kind') || 'ok'), 120 * i));
         if (pageBody) {
             const same = new URL(res.url).pathname === new URL(pageBody.dataset.pageUrl, location.origin).pathname;
-            if (same) { fillPage(pageBody, next); return; } // أخطاء فاليديشن: النموذج يفضل مفتوح
+            if (same) { fillPage(pageBody, next); markErrors(pageBody); return; } // أخطاء فاليديشن: النموذج يفضل مفتوح
             if (doc.querySelector('[data-flash-kind="error"]')) return; // رفض من السيرفر: النموذج يفضل مفتوح بمدخلاته والتوست بيشرح السبب
             document.getElementById('m-page').classList.add('hidden');
             const fresh = await fetch(location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' }, credentials: 'same-origin' });
@@ -792,6 +812,7 @@ document.addEventListener('submit', async (e) => {
             return;
         }
         main.innerHTML = next.innerHTML;
+        markErrors(main);
         if (res.url && new URL(res.url).pathname !== location.pathname) history.pushState({ inplace: 1 }, '', res.url);
         document.title = doc.title || document.title;
         document.dispatchEvent(new CustomEvent('clinic:content-swapped'));
@@ -913,16 +934,26 @@ document.addEventListener('change', (e) => {
     const toggle = e.target.closest && e.target.closest('.day-toggle');
     if (!toggle) return;
     const row = toggle.closest('[data-day-row]');
-    // نحفظ مكان السكرول جوه المودال قبل أي تغيير وبعدين نرجّعه —
-    // عشان الضغط على يوم ما يخليش الكارت يقفز لأوله (عمر 4:11 م)
-    const card = toggle.closest('.modal-card');
-    const keep = card ? card.scrollTop : null;
+    // v37: تثبيت مكان السكرول في كل الحاويات (الصفحة + أي كارت/مودال) قبل أي تغيير وبعده.
+    // السبب مش متأكد منه 100% (متصفح بيسحب السكرول لما الفوكس يتحرك)، فبنثبّت المكان
+    // مهما كان مصدر القفزة بدل ما نخمّن. عمر 4:59 م: «بتاعة يوم الجمعة بترجع تطلع لفوق لوحدها».
+    const winY = window.scrollY;
+    const scrollers = [];
+    for (let el = toggle.parentElement; el && el !== document.body; el = el.parentElement) {
+        if (el.scrollTop) scrollers.push([el, el.scrollTop]);
+    }
+    const pin = () => {
+        scrollers.forEach(([el, y]) => { if (Math.abs(el.scrollTop - y) > 1) el.scrollTop = y; });
+        if (Math.abs(window.scrollY - winY) > 1) window.scrollTo({ top: winY, left: window.scrollX, behavior: 'instant' });
+    };
     const off = !toggle.checked;
     row.querySelector('.off-flag')?.toggleAttribute('disabled', !off);
     row.querySelectorAll('input[type="time"]').forEach((t) => { t.disabled = off; });
     row.querySelector('[data-off-badge]')?.toggleAttribute('hidden', !off);
     row.querySelector('[data-day-label]')?.classList.toggle('text-slate-400', off);
-    if (card && keep !== null) requestAnimationFrame(() => { card.scrollTop = keep; });
+    pin();
+    requestAnimationFrame(pin);
+    setTimeout(pin, 80);
 });
 document.addEventListener('click', (e) => {
     const copy = e.target.closest && e.target.closest('.copy-day');

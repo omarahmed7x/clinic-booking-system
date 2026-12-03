@@ -48,7 +48,7 @@
             <label class="label">أيام الأسبوع المغلقة (العيادة كلها)</label>
             <div class="flex flex-wrap gap-1.5">
                 @foreach (\App\Models\WorkingHour::DAYS as $wd => $label)
-                    <label><input type="checkbox" name="closed_weekdays[]" value="{{ $wd }}" class="peer sr-only" @checked(in_array($wd, \App\Models\Setting::closedWeekdays()))><span class="day-chip">{{ $label }}</span></label>
+                    <label><input type="checkbox" name="closed_weekdays[]" value="{{ $wd }}" class="peer peer-toggle" @checked(in_array($wd, \App\Models\Setting::closedWeekdays()))><span class="day-chip">{{ $label }}</span></label>
                 @endforeach
             </div>
             <p class="mt-1 text-xs text-slate-500">اليوم المغلق مش بيتختار في صفحة الحجز خالص (مثلاً الجمعة). اليوم الاستثنائي للدكتور بيقدر يفتح يوم مغلق.</p>
@@ -72,7 +72,7 @@
         <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="database" class="h-5 w-5 text-rose-600" /> الاحتفاظ بالبيانات</h2>
         <div class="rounded-xl bg-rose-50 p-3 text-sm font-bold leading-7 text-rose-800 ring-1 ring-rose-200" role="alert">تحذير: الحذف نهائي ولا يمكن التراجع عنه. الأرشفة بتخفي البيانات من القوائم من غير ما تمسحها. السياسة مقفولة افتراضيًا ومفيش حاجة بتتمسح لحد ما تفعّلها بنفسك.</div>
         <label class="flex cursor-pointer items-center gap-3">
-            <input type="checkbox" name="retention_enabled" value="1" class="peer sr-only" @checked(\App\Support\Retention::enabled())>
+            <input type="checkbox" name="retention_enabled" value="1" class="peer peer-toggle" @checked(\App\Support\Retention::enabled())>
             <span class="switch-track"></span>
             <span class="text-sm font-bold">تفعيل التنفيذ اليومي التلقائي (3:30 ص)</span>
         </label>
@@ -104,7 +104,7 @@
     <div class="card max-w-3xl space-y-4">
         <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="calendar" class="h-5 w-5 text-rose-600" /> إجازات الأطباء</h2>
         <label class="flex cursor-pointer items-center gap-3">
-            <input type="checkbox" name="vacation_self_enabled" value="1" class="peer sr-only" @checked($s('vacation_self_enabled', '1') === '1')>
+            <input type="checkbox" name="vacation_self_enabled" value="1" class="peer peer-toggle" @checked($s('vacation_self_enabled', '1') === '1')>
             <span class="switch-track"></span>
             <span class="text-sm font-bold">الدكتور يقدر يضيف إجازته بنفسه</span>
         </label>
@@ -119,14 +119,14 @@
         <p class="text-xs text-slate-500">القيود دي على الدكتور بس. المالك والمدير يضيفوا ويعدّلوا أي إجازة من غير قيود. الإجازة بتمنع الحجوزات الجديدة بس ومبتلغيش حجز موجود.</p>
         <hr class="border-slate-200 dark:border-navy-700">
         <label class="flex cursor-pointer items-center gap-3">
-            <input type="checkbox" name="doctors_edit_hours" value="1" class="peer sr-only" @checked($s('doctors_edit_hours', '1') === '1')>
+            <input type="checkbox" name="doctors_edit_hours" value="1" class="peer peer-toggle" @checked($s('doctors_edit_hours', '1') === '1')>
             <span class="switch-track"></span>
             <span class="text-sm font-bold">الأطباء يعدّلوا ساعات عملهم بنفسهم</span>
         </label>
         <p class="text-xs text-slate-500">لما يتقفل، قسم ساعات العمل بيختفي خالص من صفحة جدول الدكتور، وأي محاولة تعديل من الدكتور بترجع مرفوضة.</p>
         <hr class="border-slate-200 dark:border-navy-700">
         <label class="flex cursor-pointer items-center gap-3">
-            <input type="checkbox" name="schedule_lock_all" value="1" class="peer sr-only" @checked($s('schedule_lock_all', '0') === '1')>
+            <input type="checkbox" name="schedule_lock_all" value="1" class="peer peer-toggle" @checked($s('schedule_lock_all', '0') === '1')>
             <span class="switch-track"></span>
             <span class="text-sm font-bold">قفل جدول كل الأطباء</span>
         </label>
@@ -159,7 +159,7 @@
     <div class="card max-w-3xl">
         <h2 class="mb-3 flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="shield" class="h-5 w-5 text-brand-600" /> الخصوصية والصلاحيات</h2>
         <label class="flex cursor-pointer items-center gap-3">
-            <input type="checkbox" name="owner_can_view_prescriptions" value="1" class="peer sr-only" @checked($s('owner_can_view_prescriptions', '0') === '1')>
+            <input type="checkbox" name="owner_can_view_prescriptions" value="1" class="peer peer-toggle" @checked($s('owner_can_view_prescriptions', '0') === '1')>
             <span class="switch-track"></span>
             <span class="text-sm font-bold">صاحب العيادة يقدر يشوف محتوى الروشتات (عرض فقط)</span>
         </label>
@@ -186,7 +186,7 @@
             <input type="hidden" name="booking_otp_enabled" value="{{ $s('booking_otp_enabled', '0') === '1' ? '1' : '0' }}">
         @endif
         <label class="flex items-center gap-3 {{ $noProvider ? 'cursor-not-allowed opacity-60' : 'cursor-pointer' }}">
-            <input type="checkbox" {!! $noProvider ? '' : 'name="booking_otp_enabled" value="1"' !!} class="peer sr-only" @checked($s('booking_otp_enabled', '0') === '1') @disabled($noProvider)>
+            <input type="checkbox" {!! $noProvider ? '' : 'name="booking_otp_enabled" value="1"' !!} class="peer peer-toggle" @checked($s('booking_otp_enabled', '0') === '1') @disabled($noProvider)>
             <span class="switch-track"></span>
             <span class="text-sm font-bold">تأكيد موبايل الزائر بكود (OTP) قبل إتمام الحجز</span>
         </label>
@@ -218,7 +218,7 @@
             </div>
         </div>
         <label class="flex cursor-pointer items-center gap-3">
-            <input type="checkbox" name="backup_include_uploads" value="1" class="peer sr-only" @checked($s('backup_include_uploads', '0') === '1')>
+            <input type="checkbox" name="backup_include_uploads" value="1" class="peer peer-toggle" @checked($s('backup_include_uploads', '0') === '1')>
             <span class="switch-track"></span>
             <span class="text-sm font-bold">النسخة المجدولة تضمّن الملفات المرفوعة (zip)</span>
         </label>

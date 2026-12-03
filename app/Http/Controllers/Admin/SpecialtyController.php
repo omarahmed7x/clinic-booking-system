@@ -58,12 +58,17 @@ class SpecialtyController extends Controller
 
     private function validated(Request $request, ?Specialty $current = null): array
     {
+        // v37: التعديل بيطلب بس الحقول اللي في الفورم، والباقي بيفضل زي ما هو
+        $editing = $current !== null;
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:80', Rule::unique('specialties', 'name')->ignore($current?->id)],
+            'name' => [$editing ? 'nullable' : 'required', 'string', 'max:80', Rule::unique('specialties', 'name')->ignore($current?->id)],
             'description' => 'nullable|string|max:255',
-            'icon' => ['required', Rule::in(array_keys(Service::ICONS))],
+            'icon' => [$editing ? 'nullable' : 'required', Rule::in(array_keys(Service::ICONS))],
         ], ['name.unique' => 'التخصص ده موجود قبل كده.']);
-        $data['is_active'] = $request->boolean('is_active');
+        $data = collect($data)->filter(fn ($v, $k) => $request->has($k))->all();
+        if (! $editing || $request->has('is_active')) {
+            $data['is_active'] = $request->boolean('is_active');
+        }
 
         return $data;
     }
