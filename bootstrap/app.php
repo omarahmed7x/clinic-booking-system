@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsurePatient;
 use App\Http\Middleware\EnsurePrescriptions;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureStaff;
+use App\Http\Middleware\LogSlowRequests;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -26,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'prescriptions' => EnsurePrescriptions::class,
         ]);
         $middleware->appendToGroup('web', SecurityHeaders::class);
+        // تشخيص البطء: أي طلب فوق 1.5 ثانية بيتسجل في storage/logs/laravel.log
+        $middleware->append(LogSlowRequests::class);
         // لو غير مسجّل دخول: الإدارة لصفحة دخولها والمرضى لصفحة دخولهم
         $middleware->redirectGuestsTo(fn (Request $r) => $r->is('admin*') ? route('admin.login') : route('login'));
         $middleware->redirectUsersTo(fn (Request $r) => $r->is('admin*') ? route('admin.dashboard') : route('account.index'));

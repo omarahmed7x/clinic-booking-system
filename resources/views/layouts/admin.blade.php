@@ -169,13 +169,6 @@
             @if (\App\Support\Prescriptions::mode() !== 'on' && ($me->isOwner() || $me->isDoctor()))
                 <div class="mb-4 rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-900 ring-1 ring-amber-200" role="status">وحدة الروشتات {{ \App\Support\Prescriptions::label(\App\Support\Prescriptions::mode()) }} دلوقتي.@if ($me->isOwner()) <a class="underline" href="{{ route('admin.settings.edit') }}#rx-module">تغيير الوضع</a>@endif</div>
             @endif
-            @if ($me->isOwner() && ! \App\Services\Messaging\EmailChannel::available())
-                {{-- بانر ثابت للمالك طول ما مفيش مزوّد إيميل حقيقي: تأكيدات الحجز وروابط كلمة السر مش بتوصل --}}
-                <div class="mail-warn sticky top-16 z-20 flex items-start gap-2.5 border-b border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-800 sm:px-6 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200" data-mail-warn>
-                    <x-icon name="warning" class="mt-0.5 h-5 w-5 shrink-0 text-rose-500" />
-                    <span class="min-w-0 flex-1">الإيميل مش متظبط: تأكيدات الحجز وروابط استعادة كلمة السر مش بتوصل لأي حد. ظبّط SMTP من <a href="{{ route('admin.settings.edit') }}" class="underline">الإعدادات</a>.</span>
-                </div>
-            @endif
             @yield('content')
         </main>
     </div>

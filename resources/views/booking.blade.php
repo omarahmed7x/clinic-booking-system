@@ -210,8 +210,10 @@
         slotsCtl?.abort(); slotsCtl = new AbortController();
         let slots;
         try {
-            const res = await fetch(`${slotsUrl}?doctor_id=${doctor}&date=${date}`, { headers: { Accept: 'application/json' }, signal: slotsCtl.signal });
+            const guard = withTimeout(8000);
+            const res = await fetch(`${slotsUrl}?doctor_id=${doctor}&date=${date}`, { headers: { Accept: 'application/json' }, signal: guard.signal });
             ({ slots } = await res.json());
+            guard.done();
         } catch (err) { if (err.name !== 'AbortError') box.textContent = 'حصلت مشكلة في تحميل المواعيد. حاول تاني.'; return; }
 
         if (!slots.length) {
@@ -241,11 +243,25 @@
     // v7: شريط الأيام بيتبني حسب الدكتور المختار (إجازة الدكتور / العيادة مغلقة / مكتمل)
     const strip = document.querySelector('[data-day-strip]');
     const esc = (t) => { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; };
+    // مهلة قصوى لأي طلب: مفيش صفحة تفضل «بتحمّل» للأبد (عمر 3:46 م)
+    const withTimeout = (ms) => {
+        const ctl = new AbortController();
+        const t = setTimeout(() => ctl.abort(), ms);
+        return { signal: ctl.signal, done: () => clearTimeout(t) };
+    };
     async function refreshDays() {
         if (!strip || !strip.dataset.daysUrl) return;
         const doctor = selectedDoctor();
-        const res = await fetch(`${strip.dataset.daysUrl}${doctor ? '?doctor_id=' + doctor : ''}`, { headers: { Accept: 'application/json' } });
-        const { days } = await res.json();
+        // مفيش دكتور مختار؟ الشريط متولّد من السيرفر أصلًا — مفيش داعي لأي طلب
+        if (!doctor) return;
+        const guard = withTimeout(8000);
+        let days;
+        try {
+            const res = await fetch(`${strip.dataset.daysUrl}?doctor_id=${doctor}`, { headers: { Accept: 'application/json' }, signal: guard.signal });
+            ({ days } = await res.json());
+        } catch (err) {
+            return; // الشريط القديم بيفضل زي ما هو، مفيش تعليق للصفحة
+        } finally { guard.done(); }
         const current = dateInput.value;
         let stillOpen = false;
         strip.innerHTML = '';
