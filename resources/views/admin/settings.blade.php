@@ -176,7 +176,7 @@
         @endphp
         {{-- v33: الإيميل مش متظبط — سطر هادي هنا بس، مفيش بانر أحمر في أي صفحة (طلب عمر 3:42 م) --}}
         @if (! \App\Services\Messaging\EmailChannel::available())
-            <p class="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-[12px] font-semibold text-slate-500 ring-1 ring-slate-200 dark:bg-white/5 dark:text-slate-400 dark:ring-white/10" data-mail-note>
+            <p class="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500 ring-1 ring-slate-200 dark:bg-white/5 dark:text-slate-400 dark:ring-white/10" data-mail-note>
                 <x-icon name="info" class="h-4 w-4 shrink-0" />
                 <span>الإيميل مش متظبط (الدرايفر: {{ config('mail.default') }}) — تأكيدات الحجز وروابط استعادة كلمة السر مش بتوصل. ظبّط <code class="font-mono">MAIL_*</code> في <code class="font-mono">.env</code>.</span>
             </p>

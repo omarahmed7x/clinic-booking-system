@@ -36,7 +36,7 @@
                         <option value="">كل التخصصات</option>
                         @foreach ($specialties as $sp)<option value="{{ $sp->id }}" @selected((string) old('specialty_id') === (string) $sp->id)>{{ $sp->name }}</option>@endforeach
                     </select>
-                    <p class="mt-1.5 text-[11px] font-semibold text-slate-400">اختار التخصص الأول عشان تشوف دكاترته بس.</p>
+                    <p class="mt-1.5 text-xs font-semibold text-slate-400">اختار التخصص الأول عشان تشوف دكاترته بس.</p>
                 </div>
                 <div class="sm:col-span-2">
                     <label class="label" for="doctor_id">الدكتور</label>
