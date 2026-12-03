@@ -18,6 +18,7 @@ class StoreBookingRequest extends FormRequest
     {
         return [
             'doctor_id' => 'required|exists:doctors,id',
+            'specialty_id' => 'nullable|exists:specialties,id',
             'service_id' => 'nullable|exists:services,id',
             'date' => 'required|date_format:Y-m-d',
             'time' => 'required|date_format:H:i',

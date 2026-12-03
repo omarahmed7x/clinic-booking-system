@@ -60,7 +60,7 @@ class ReportController extends Controller
 
         $totals = [];
         if ($withMoney) {
-            foreach ($base->with(['service:id,price', 'doctor:id,fee,clinic_percent'])->get(['id', 'doctor_id', 'service_id']) as $a) {
+            foreach ($base->with(['service:id,price', 'doctor:id,fee,clinic_percent'])->get(['id', 'doctor_id', 'service_id', 'amount_due']) as $a) {
                 $totals[$a->doctor_id] = ($totals[$a->doctor_id] ?? 0) + Revenue::amountOf($a);
             }
         }

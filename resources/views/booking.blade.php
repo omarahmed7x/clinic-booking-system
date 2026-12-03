@@ -41,17 +41,41 @@
                 <span class="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-sm text-white shadow-md shadow-brand-600/25">1</span>
                 {{ __('اختار الدكتور') }}
             </div>
-            @if ($specialties->count() > 1)
-                <div class="mb-4 flex flex-wrap gap-2" id="specialtyFilter">
-                    <button type="button" data-spec="" class="spec-chip rounded-full bg-brand-600 px-4 py-1.5 text-xs font-bold text-white ring-2 ring-brand-600">{{ __('الكل') }}</button>
-                    @foreach ($specialties as $sp)
-                        <button type="button" data-spec="{{ $sp->name }}" class="spec-chip rounded-full bg-white px-4 py-1.5 text-xs font-bold text-slate-600 ring-1 ring-slate-200 transition hover:ring-brand-300">{{ $sp->name }}</button>
-                    @endforeach
+            {{-- الترتيب المطلوب: الكشف/الخدمة ← التخصص ← الدكتور --}}
+            <div class="mb-4 grid gap-3 sm:grid-cols-2">
+                <div>
+                    <label class="label" for="service_id">{{ __('الكشف / الخدمة') }}</label>
+                    <select id="service_id" name="service_id" class="input">
+                        <option value="">{{ __('كشف عادي (سعر الدكتور)') }}</option>
+                        @foreach ($services->where('is_checkup', true) as $s)
+                            <option value="{{ $s->id }}" data-price="{{ (int) $s->price }}" data-checkup="1" @selected(old('service_id', $selectedService) == $s->id)>{{ $s->name }}</option>
+                        @endforeach
+                        @foreach ($services->where('is_checkup', false) as $s)
+                            <option value="{{ $s->id }}" data-price="{{ (int) $s->price }}" data-checkup="0" @selected(old('service_id', $selectedService) == $s->id)>{{ $s->name }}{{ $s->price ? ' - '.$s->price.' جنيه' : '' }}</option>
+                        @endforeach
+                    </select>
+                    <div class="mt-2 flex items-center gap-2 rounded-xl bg-brand-50 px-3 py-2 text-[12px] font-extrabold text-brand-800 ring-1 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-200 dark:ring-brand-500/30"
+                         data-price-box data-currency="{{ __('جنيه') }}">
+                        <x-icon name="wallet" class="h-4 w-4" />
+                        <span>{{ __('السعر المستحق') }}:</span>
+                        <span data-price-out>—</span>
+                    </div>
                 </div>
-            @endif
+                <div>
+                    <label class="label" for="specialty_pick">{{ __('التخصص') }}</label>
+                    <select id="specialty_pick" name="specialty_id" class="input" data-doctor-filter>
+                        <option value="">{{ __('كل التخصصات') }}</option>
+                        @foreach ($specialties as $sp)
+                            <option value="{{ $sp->id }}" @selected((string) old('specialty_id') === (string) $sp->id)>{{ $sp->name }}</option>
+                        @endforeach
+                    </select>
+                    <p class="mt-1.5 text-[11px] font-semibold text-slate-400">{{ __('اختار التخصص وهتشوف دكاترته بس تحت.') }}</p>
+                </div>
+            </div>
+
             <div class="grid gap-3 sm:grid-cols-2" id="doctorGrid">
                 @foreach ($doctors as $doctor)
-                    <label class="doctor-card cursor-pointer" data-specialty="{{ $doctor->specialty }}">
+                    <label class="doctor-card cursor-pointer" data-specialty="{{ $doctor->specialty }}" data-specialty-id="{{ $doctor->specialty_id }}">
                         <input type="radio" name="doctor_id" value="{{ $doctor->id }}" data-fee="{{ (int) $doctor->fee }}" data-doctor-radio class="peer sr-only"
                             @checked(old('doctor_id', $selectedDoctor) == $doctor->id)>
                         <div class="flex items-center gap-3 rounded-2xl border-2 border-slate-200 p-3.5 transition peer-checked:border-brand-600 peer-checked:bg-brand-50/60 peer-checked:shadow-md peer-checked:shadow-brand-600/10 hover:border-brand-300">
@@ -68,6 +92,7 @@
                     </label>
                 @endforeach
             </div>
+            <p class="mt-3 hidden rounded-xl bg-amber-50 px-3 py-2 text-[12px] font-bold text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30" data-doctor-empty hidden>{{ __('مفيش دكاترة متاحين في التخصص ده دلوقتي — جرّب تخصص تاني.') }}</p>
             @error('doctor_id') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ __('اختار دكتور') }}</p> @enderror
         </div>
 
@@ -135,22 +160,6 @@
                 @error('patient_email') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ $message }}</p> @enderror
             </div>
             @endunless
-            <div>
-                <label class="label" for="service_id">{{ __('نوع الخدمة (اختياري)') }}</label>
-                <select id="service_id" name="service_id" class="input">
-                    <option value="">{{ __('كشف عادي') }}</option>
-                    @foreach ($services as $s)
-                        <option value="{{ $s->id }}" data-price="{{ (int) $s->price }}" data-checkup="{{ $s->isCheckup() ? '1' : '0' }}" @selected(old('service_id', $selectedService) == $s->id)>{{ $s->name }}{{ $s->isCheckup() ? '' : ' - '.$s->price.' جنيه' }}</option>
-                    @endforeach
-                </select>
-                {{-- السعر المستحق: «كشف جديد» = سعر كشف الدكتور، وأي خدمة تانية = سعرها الواحد --}}
-                <div class="mt-3 flex items-center gap-2 rounded-xl bg-brand-50 px-4 py-2.5 text-sm font-extrabold text-brand-800 ring-1 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-200 dark:ring-brand-500/30"
-                     data-price-box data-currency="{{ __('جنيه') }}">
-                    <x-icon name="wallet" class="h-4.5 w-4.5" />
-                    <span>{{ __('السعر المستحق') }}:</span>
-                    <span data-price-out>—</span>
-                </div>
-            </div>
             <div>
                 <label class="label" for="notes">{{ __('ملاحظات للدكتور (اختياري)') }}</label>
                 <textarea id="notes" name="notes" rows="3" class="input" placeholder="{{ __('أي حاجة تحب الدكتور يعرفها قبل الكشف') }}">{{ old('notes') }}</textarea>

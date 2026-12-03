@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\Service;
+use App\Models\Specialty;
 use App\Services\SlotService;
 use App\Support\Audit;
 use App\Support\DoctorAlerts;
@@ -27,8 +28,9 @@ class ReceptionBookingController extends Controller
             // الدكتور بيحجز لنفسه بس — الاستقبال والإدارة لأي دكتور
             'doctors' => Doctor::where('is_active', true)->where('accepting_bookings', true)
                 ->when($user->isDoctor(), fn ($q) => $q->where('user_id', $user->id))
-                ->ordered()->get(['id', 'name', 'fee']),
+                ->ordered()->get(['id', 'name', 'fee', 'specialty_id']),
             'services' => Service::where('is_active', true)->get(['id', 'name', 'price', 'is_checkup']),
+            'specialties' => Specialty::activeCached(),
         ]);
     }
 
@@ -42,6 +44,7 @@ class ReceptionBookingController extends Controller
             'patient_name' => 'required|string|min:3|max:100',
             'patient_phone' => ['required', 'regex:'.RegisterController::PHONE_REGEX],
             'staff_notes' => 'nullable|string|max:500',
+            'specialty_id' => 'nullable|exists:specialties,id',
         ], [
             'patient_phone.regex' => 'اكتب رقم موبايل مصري صحيح (مثال: 01012345678)',
             'time.required' => 'اختار ميعاد من المواعيد المتاحة',
@@ -50,6 +53,10 @@ class ReceptionBookingController extends Controller
         $doctor = Doctor::where('is_active', true)->where('accepting_bookings', true)->findOrFail($data['doctor_id']);
         // الدكتور ميحجزش لغيره — أي doctor_id تاني بيترفض
         abort_if($request->user()->isDoctor() && $doctor->user_id !== $request->user()->id, 403);
+        // الدكتور لازم يكون من التخصص المختار (لو الموظف اختار تخصص)
+        if ($request->filled('specialty_id') && (int) $doctor->specialty_id !== (int) $request->input('specialty_id')) {
+            throw ValidationException::withMessages(['doctor_id' => 'الدكتور ده مش من التخصص المختار، اختار دكتور من نفس التخصص.']);
+        }
         $phone = RegisterController::normalizePhone($data['patient_phone']);
         $staff = $request->user();
 

@@ -28,16 +28,13 @@ class Revenue
         return $own === null ? self::defaultPercent() : max(0, min(100, (int) $own));
     }
 
-    /** قيمة الكشف: سعر الخدمة إن وجدت، وإلا كشف الدكتور. */
+    /**
+     * قيمة الكشف على الحجز = السعر المتفق عليه وقت الحجز نفسه (amount_due).
+     * تغيير سعر الدكتور أو الخدمة بعد كده مينفعش يغيّر تقارير شهور قديمة.
+     */
     public static function amountOf(Appointment $a): float
     {
-        // «كشف جديد» سعره لكل دكتور، وأي خدمة تانية سعرها واحد من الإعدادات
-        $service = $a->service;
-        if ($service && ! $service->isCheckup() && (float) $service->price > 0) {
-            return (float) $service->price;
-        }
-
-        return (float) ($a->doctor->fee ?? 0);
+        return (float) $a->amount_due;
     }
 
     /** @return array{clinic: float, doctor: float} */

@@ -23,19 +23,28 @@
             </div>
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
+                    <label class="label" for="service_id">الكشف / الخدمة</label>
+                    <select id="service_id" name="service_id" class="input">
+                        <option value="">كشف عادي (سعر الدكتور)</option>
+                        @foreach ($services->where('is_checkup', true) as $sv)<option value="{{ $sv->id }}" data-price="{{ (int) $sv->price }}" data-checkup="1" @selected(old('service_id') == $sv->id)>{{ $sv->name }}</option>@endforeach
+                        @foreach ($services->where('is_checkup', false) as $sv)<option value="{{ $sv->id }}" data-price="{{ (int) $sv->price }}" data-checkup="0" @selected(old('service_id') == $sv->id)>{{ $sv->name }} — {{ $sv->price }} جنيه</option>@endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="label" for="specialty_pick">التخصص</label>
+                    <select id="specialty_pick" class="input" data-doctor-filter data-target="#doctor_id">
+                        <option value="">كل التخصصات</option>
+                        @foreach ($specialties as $sp)<option value="{{ $sp->id }}" @selected((string) old('specialty_id') === (string) $sp->id)>{{ $sp->name }}</option>@endforeach
+                    </select>
+                    <p class="mt-1.5 text-[11px] font-semibold text-slate-400">اختار التخصص الأول عشان تشوف دكاترته بس.</p>
+                </div>
+                <div class="sm:col-span-2">
                     <label class="label" for="doctor_id">الدكتور</label>
                     <select id="doctor_id" name="doctor_id" class="input" required>
                         <option value="">اختار الدكتور</option>
-                        @foreach ($doctors as $d)<option value="{{ $d->id }}" data-fee="{{ $d->fee }}" @selected(old('doctor_id', null) == $d->id)>{{ $d->displayName() }} — {{ $d->fee }} جنيه</option>@endforeach
+                        @foreach ($doctors as $d)<option value="{{ $d->id }}" data-fee="{{ $d->fee }}" data-specialty-id="{{ $d->specialty_id }}" @selected(old('doctor_id', null) == $d->id)>{{ $d->displayName() }} — {{ $d->fee }} جنيه</option>@endforeach
                     </select>
                     @error('doctor_id')<p class="err">{{ $message }}</p>@enderror
-                </div>
-                <div>
-                    <label class="label" for="service_id">الخدمة (اختياري)</label>
-                    <select id="service_id" name="service_id" class="input">
-                        <option value="">كشف عادي</option>
-                        @foreach ($services as $sv)<option value="{{ $sv->id }}" data-price="{{ (int) $sv->price }}" data-checkup="{{ $sv->isCheckup() ? '1' : '0' }}" @selected(old('service_id') == $sv->id)>{{ $sv->name }}{{ $sv->isCheckup() ? '' : ' — '.$sv->price.' جنيه' }}</option>@endforeach
-                    </select>
                 </div>
                 <div class="sm:col-span-2" data-price-box data-currency="{{ \App\Models\Setting::get('currency', 'جنيه') }}">
                     <label class="label">السعر المستحق</label>

@@ -79,6 +79,7 @@ class BookingController extends Controller
     {
         $data = $request->validate([
             'doctor_id' => 'required|exists:doctors,id',
+            'specialty_id' => 'nullable|exists:specialties,id',
             'date' => 'required|date_format:Y-m-d',
         ]);
 
@@ -99,6 +100,10 @@ class BookingController extends Controller
         $this->guardGuestBookings($request);
 
         $doctor = Doctor::where('is_active', true)->where('accepting_bookings', true)->findOrFail($data['doctor_id']);
+        // الدكتور لازم يكون من التخصص المختار (لو المريض اختار تخصص)
+        if (filled($data['specialty_id'] ?? null) && (int) $doctor->specialty_id !== (int) $data['specialty_id']) {
+            throw ValidationException::withMessages(['doctor_id' => 'الدكتور ده مش من التخصص المختار، اختار دكتور من نفس التخصص.']);
+        }
         $user = Auth::guard('web')->user();
         $phone = RegisterController::normalizePhone($data['patient_phone']);
 

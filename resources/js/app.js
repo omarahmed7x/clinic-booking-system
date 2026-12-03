@@ -1258,3 +1258,35 @@ document.addEventListener('change', (e) => {
     run();
     new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
 })();
+
+// ---------- فلترة الأطباء بالتخصص (حجز الموقع) ----------
+document.addEventListener('change', (e) => {
+    const sel = e.target.closest && e.target.closest('[data-doctor-filter]');
+    if (!sel) return;
+    const want = sel.value;
+    // (أ) قائمة دكتور في select (الاستقبال): إخفاء الأوبشنز
+    const target = sel.dataset.target ? document.querySelector(sel.dataset.target) : null;
+    if (target) {
+        Array.from(target.options).forEach((opt) => {
+            if (!opt.value) return;
+            const match = !want || opt.dataset.specialtyId === want;
+            opt.hidden = !match;
+            opt.disabled = !match;
+            if (!match && opt.selected) target.value = '';
+        });
+        return;
+    }
+    const grid = document.querySelector('#doctorGrid');
+    if (!grid) return;
+    let visible = 0;
+    grid.querySelectorAll('.doctor-card').forEach((card) => {
+        const match = !want || card.dataset.specialtyId === want;
+        card.hidden = !match;
+        if (!match) {
+            const r = card.querySelector('input[name=doctor_id]');
+            if (r && r.checked) r.checked = false;
+        } else { visible++; }
+    });
+    const empty = document.querySelector('[data-doctor-empty]');
+    if (empty) empty.hidden = visible !== 0;
+});
