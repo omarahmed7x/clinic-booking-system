@@ -93,7 +93,8 @@ class Retention
         }
         if ($mode === 'delete') {
             self::backupBeforeDelete();
-            Appointment::whereIn('id', $ids)->each(fn (Appointment $a) => $a->delete());
+            // v36: الحجز بقى SoftDeletes، وسياسة الاحتفاظ لازم تمسح فعلاً — فالـforceDelete هنا مقصود
+            Appointment::withTrashed()->whereIn('id', $ids)->each(fn (Appointment $a) => $a->forceDelete());
         } else {
             Appointment::whereIn('id', $ids)->update(['archived_at' => now()]);
         }

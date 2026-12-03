@@ -259,9 +259,11 @@ class DashboardController extends Controller
     public function destroy(Appointment $appointment)
     {
         Audit::log('appointment.deleted', $appointment);
+        // v36: حذف ناعم — الميعاد بيتفضّى عشان يتحجز تاني، والسجل يقدر يستعيده
+        $appointment->update(['slot_key' => null]);
         $appointment->delete();
 
-        return back()->with('ok', 'تم حذف الحجز');
+        return back()->with('ok', 'تم حذف الحجز — تقدر تستعيده من «السجل»');
     }
 
     /** تصدير الحجوزات CSV بنفس الفلاتر. بيتسجّل في سجل النشاط. */

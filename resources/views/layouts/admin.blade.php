@@ -72,6 +72,11 @@
                     <x-icon name="sliders" class="h-5 w-5" /> الإعدادات
                 </a>
             @endif
+            @if ($me->isOwner())
+                <a href="{{ route('admin.registry') }}" class="side-link {{ request()->routeIs('admin.registry*') ? 'side-link-active' : '' }}">
+                    <x-icon name="history" class="h-5 w-5" /> السجل
+                </a>
+            @endif
             @if ($me->isDoctor() && $me->doctorProfile)
                 <a href="{{ route('admin.schedule.show', $me->doctorProfile) }}" class="side-link {{ request()->routeIs('admin.schedule.*') ? 'side-link-active' : '' }}">
                     <x-icon name="calendar" class="h-5 w-5" /> جدولي

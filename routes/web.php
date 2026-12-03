@@ -174,6 +174,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::put('staff/{staff}/avatar', [Admin\StaffController::class, 'avatarUpdate'])->middleware('throttle:10,1,t122')->name('staff.avatar.update');
             Route::delete('staff/{staff}/avatar', [Admin\StaffController::class, 'avatarDelete'])->name('staff.avatar.delete');
             Route::delete('appointments/{appointment}', [Admin\DashboardController::class, 'destroy'])->name('appointments.destroy');
+            // v36: السجل — صاحب العيادة بس
+            Route::get('registry', [Admin\RegistryController::class, 'index'])->name('registry');
+            Route::patch('registry/appointments/{appointment}/restore', [Admin\RegistryController::class, 'restore'])
+                ->middleware('throttle:10,1,t155')->withTrashed()->name('registry.restore');
             Route::post('settings/prescriptions', [Admin\SettingsController::class, 'prescriptionsMode'])->middleware('throttle:10,1,t139')->name('settings.prescriptions');
         });
     });

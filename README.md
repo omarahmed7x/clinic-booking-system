@@ -118,3 +118,23 @@ npm run build
 - `docs/rx-reception-guide.md` — دليل الاستقبال في الروشتات.
 - `docs/DEPRECATED.md` — المهمَل.
 - `docs/archive/` — توثيق قديم (مش مصدر حقيقة).
+
+## 11) النشر على GitHub
+
+المستودع جاهز للنشر: `.env` و`database/*.sqlite` و`vendor` و`node_modules` و`public/build` و`storage/*` كلها مستثناة في `.gitignore`، ومفيش أي مفاتيح أو كلمات سر حقيقية في الملفات (كلمة سر السيدر `password123` للديمو/الاختبارات بس، والسيدر بيولّد كلمة سر عشوائية في أي تشغيل حقيقي).
+
+```bash
+git remote add origin git@github.com:<USER>/<REPO>.git
+git push -u origin main
+```
+
+بعد الـclone على جهاز جديد:
+
+```bash
+composer install
+cp .env.example .env && php artisan key:generate
+php artisan migrate --seed   # أو clinic:owner لإنشاء صاحب العيادة بس
+npm install && npm run build
+```
+
+`.github/workflows/ci.yml` بيشغّل `php artisan test` و`pint --test` على كل push.

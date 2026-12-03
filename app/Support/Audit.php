@@ -62,6 +62,7 @@ class Audit
             'appointment.case_closed' => 'الدكتور قفل الحالة بعد الروشتة',
             'appointment.no_show' => 'تسجيل عدم حضور',
             'appointment.deleted' => 'حذف حجز',
+            'appointment.restored' => 'استعادة حجز من السجل',
             'appointments.exported' => 'تصدير حجوزات CSV',
             'appointment.rescheduled' => 'تغيير ميعاد حجز',
             'specialty.created' => 'إضافة تخصص',

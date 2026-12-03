@@ -324,46 +324,70 @@ document.addEventListener('click', (e) => {
             render();
         };
 
-        // ---- منتقي الوقت ----
-        // منتقي وقت صغير وحديث (v31): ساعة ← دقيقة ← «تم»، وص/م تحت.
+        // ---- منتقي الوقت: كتابة الساعة والدقيقة بالإيد + ص/م ----
+        // مفيش شبكات ولا سكرول: خانتين رقميتين + زر ص/م، والقيمة بتتخزن 24 ساعة دايمًا.
         const drawTime = () => {
             const cur = (inp.value || '09:00').slice(0, 5).split(':').map(Number);
-            let h = Number.isFinite(cur[0]) ? cur[0] : 9;
-            let m = Number.isFinite(cur[1]) ? cur[1] : 0;
-            const render = () => {
-                const hours = FMT24 ? Array.from({ length: 24 }, (_, i) => i) : [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-                const mins = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
-                const hd = h % 12 === 0 ? 12 : h % 12;
-                let html = '<div class="tp-head"><span class="tp-title">' + (FMT24 ? pad(h) + ':' + pad(m) : label12(h, m)) + '</span></div>';
-                html += '<div class="tp-grid tp-hours">';
-                hours.forEach((val) => {
-                    const real = FMT24 ? val : (val === 12 ? 0 : val) + (h >= 12 ? 12 : 0);
-                    const on = FMT24 ? val === h : val === hd;
-                    html += '<button type="button" class="tp-chip' + (on ? ' is-on' : '') + '" data-h="' + real + '">' + (FMT24 ? pad(val) : val) + '</button>';
-                });
-                html += '</div><div class="tp-sep"></div><div class="tp-grid tp-mins">';
-                mins.forEach((val) => {
-                    html += '<button type="button" class="tp-chip' + (val === m ? ' is-on' : '') + '" data-min="' + val + '">' + pad(val) + '</button>';
-                });
-                html += '</div><div class="tp-foot"><button type="button" class="tp-ampm" data-ampm>' + (h >= 12 ? 'م' : 'ص') + '</button>'
-                    + '<button type="button" class="tp-done" data-ok>تم</button></div>';
-                p.innerHTML = html;
+            let h24 = Number.isFinite(cur[0]) ? Math.min(23, Math.max(0, cur[0])) : 9;
+            let m = Number.isFinite(cur[1]) ? Math.min(59, Math.max(0, cur[1])) : 0;
 
-                // اختيار الساعة: يفضل مفتوح عشان تختار الدقيقة بعده
-                p.querySelectorAll('[data-h]').forEach((b) => b.addEventListener('click', () => {
-                    h = Number(b.dataset.h);
-                    render();
-                }));
-                p.querySelectorAll('[data-min]').forEach((b) => b.addEventListener('click', () => {
-                    m = Number(b.dataset.min);
-                    render();
-                }));
-                const ampm = p.querySelector('[data-ampm]');
-                if (ampm) ampm.addEventListener('click', () => { h = (h + 12) % 24; render(); });
-                // «تم» هو اللي بيثبت القيمة ويقفل
-                p.querySelector('[data-ok]').addEventListener('click', () => { setVal(pad(h) + ':' + pad(m)); close(); btn.focus(); });
+            const to12 = (v) => (v % 12 === 0 ? 12 : v % 12);
+            const isPm = () => h24 >= 12;
+
+            let html = '<div class="tw" dir="rtl">'
+                + '<div class="tw-fields">'
+                + '<input class="tw-in" data-h type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="الساعة" value="' + (FMT24 ? pad(h24) : to12(h24)) + '">'
+                + '<span class="tw-colon">:</span>'
+                + '<input class="tw-in" data-m type="text" inputmode="numeric" maxlength="2" autocomplete="off" aria-label="الدقيقة" value="' + pad(m) + '">'
+                + (FMT24 ? '' : '<button type="button" class="tw-ampm" data-ampm>' + (isPm() ? 'م' : 'ص') + '</button>')
+                + '</div>'
+                + '<div class="tw-foot"><button type="button" class="tw-ok" data-ok>تم</button></div>'
+                + '</div>';
+            p.innerHTML = html;
+
+            const hi = p.querySelector('[data-h]');
+            const mi = p.querySelector('[data-m]');
+            const ampm = p.querySelector('[data-ampm]');
+            const digits = (el) => { el.value = el.value.replace(/[^0-9]/g, '').slice(0, 2); };
+
+            const commit = (silent) => {
+                let hv = Number(hi.value || 0);
+                let mv = Number(mi.value || 0);
+                if (FMT24) {
+                    hv = Math.min(23, Math.max(0, hv));
+                } else {
+                    hv = Math.min(12, Math.max(1, hv || 12));
+                    hv = (hv % 12) + (isPm() ? 12 : 0);
+                }
+                mv = Math.min(59, Math.max(0, mv));
+                h24 = hv; m = mv;
+                if (!silent) { setVal(pad(h24) + ':' + pad(m)); close(); btn.focus(); }
             };
-            render();
+
+            hi.addEventListener('input', () => {
+                digits(hi);
+                // انتقال تلقائي للدقيقة بعد رقمين
+                if (hi.value.length >= 2) mi.focus();
+            });
+            mi.addEventListener('input', () => digits(mi));
+            hi.addEventListener('blur', () => { if (hi.value !== '') { commit(true); hi.value = FMT24 ? pad(h24) : to12(h24); } });
+            mi.addEventListener('blur', () => { if (mi.value !== '') { commit(true); mi.value = pad(m); } });
+            if (ampm) ampm.addEventListener('click', () => { ampm.textContent = ampm.textContent === 'م' ? 'ص' : 'م'; commit(true); });
+            p.querySelector('[data-ok]').addEventListener('click', () => commit(false));
+            p.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); commit(false); }
+                if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    const el = e.target === mi ? mi : hi;
+                    const d = e.key === 'ArrowUp' ? 1 : -1;
+                    const max = el === mi ? 59 : (FMT24 ? 23 : 12);
+                    const min = el === mi ? 0 : (FMT24 ? 0 : 1);
+                    let v = Number(el.value || 0) + d;
+                    if (v > max) v = min; if (v < min) v = max;
+                    el.value = el.dataset.m !== undefined || el === mi ? pad(v) : String(v);
+                }
+            });
+            setTimeout(() => { hi.focus(); hi.select(); }, 30);
         };
 
         // مكان البوب أب: تحت الزرار بالظبط (fixed على الشاشة)، ولو مفيش مساحة تحت بيفتح فوقه
@@ -889,12 +913,16 @@ document.addEventListener('change', (e) => {
     const toggle = e.target.closest && e.target.closest('.day-toggle');
     if (!toggle) return;
     const row = toggle.closest('[data-day-row]');
+    // نحفظ مكان السكرول جوه المودال قبل أي تغيير وبعدين نرجّعه —
+    // عشان الضغط على يوم ما يخليش الكارت يقفز لأوله (عمر 4:11 م)
+    const card = toggle.closest('.modal-card');
+    const keep = card ? card.scrollTop : null;
     const off = !toggle.checked;
     row.querySelector('.off-flag')?.toggleAttribute('disabled', !off);
     row.querySelectorAll('input[type="time"]').forEach((t) => { t.disabled = off; });
     row.querySelector('[data-off-badge]')?.toggleAttribute('hidden', !off);
     row.querySelector('[data-day-label]')?.classList.toggle('text-slate-400', off);
-
+    if (card && keep !== null) requestAnimationFrame(() => { card.scrollTop = keep; });
 });
 document.addEventListener('click', (e) => {
     const copy = e.target.closest && e.target.closest('.copy-day');
@@ -1251,14 +1279,18 @@ document.addEventListener('change', (e) => {
         const radio = box.querySelector('[data-doctor-radio]:checked') || document.querySelector('[data-doctor-radio]:checked');
         if (radio) fee = Number(radio.dataset.fee || 0);
         const val = isCheckup ? fee : Number((opt && opt.dataset.price) || 0);
-        out.textContent = val > 0 ? money(val) + ' ' + (box.dataset.currency || '') : '—';
+        const next = val > 0 ? money(val) + ' ' + (box.dataset.currency || '') : '—';
+        if (out.textContent !== next) out.textContent = next; // ممنوع كتابة نفس القيمة (تفادي لوب التحديث)
     };
     const boxes = () => Array.from(document.querySelectorAll('[data-price-box]'));
     const run = () => boxes().forEach(update);
     document.addEventListener('change', run);
     document.addEventListener('DOMContentLoaded', run);
+    // كان فيه MutationObserver على كل الـbody بيستدعي run، وrun بيكتب في نفس العنصر
+    // → mutation → run تاني → لوب لا نهائي بيعلّق المتصفح (وده سبب إن «حجز جديد» مكانت بتفتح خالص).
+    // بدل المراقب: بنعيد الحساب عند تغيير المحتوى (سواب) أو تغيير أي قيمة.
+    document.addEventListener('clinic:content-swapped', run);
     run();
-    new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
 })();
 
 // ---------- فلترة الأطباء بالتخصص (حجز الموقع) ----------
@@ -1292,3 +1324,24 @@ document.addEventListener('change', (e) => {
     const empty = document.querySelector('[data-doctor-empty]');
     if (empty) empty.hidden = visible !== 0;
 });
+
+// ---------- حارس تحميل — لو الصفحة ما خلصتش خلال 12 ثانية، تظهر رسالة واضحة بدل تعليق ----------
+(function () {
+    const warn = () => {
+        if (document.readyState === 'complete' || document.getElementById('slowLoadNote')) return;
+        const box = document.createElement('div');
+        box.id = 'slowLoadNote';
+        box.setAttribute('role', 'alert');
+        box.style.cssText = 'position:fixed;inset-inline:0;bottom:0;z-index:9999;display:flex;align-items:center;gap:.6rem;justify-content:center;padding:.75rem 1rem;background:#0f172a;color:#fff;font:700 13px/1.4 system-ui,sans-serif;';
+        box.innerHTML = '<span>الصفحة بتاخد وقت أطول من المتوقع في التحميل.</span>';
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = 'إعادة تحميل';
+        b.style.cssText = 'background:#fff;color:#0f172a;border:0;border-radius:.5rem;padding:.35rem .8rem;font-weight:800;cursor:pointer;';
+        b.onclick = () => location.reload();
+        box.appendChild(b);
+        document.body.appendChild(box);
+    };
+    if (document.readyState === 'complete') return;
+    setTimeout(warn, 12000);
+})();
