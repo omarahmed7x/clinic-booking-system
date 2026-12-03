@@ -21,13 +21,13 @@
                 @php $offset -= $pct; @endphp
             @endforeach
         @endif
-        <text x="21" y="20" text-anchor="middle" class="chart-value" style="font-size: 8px;">{{ $total }}</text>
-        <text x="21" y="26.5" text-anchor="middle" class="chart-tick" style="font-size: 3.4px;">حجز</text>
+        <text x="21" y="20" text-anchor="middle" class="chart-value chart-value-sm">{{ $total }}</text>
+        <text x="21" y="26.5" text-anchor="middle" class="chart-tick chart-tick-sm">حجز</text>
     </svg>
     <ul class="flex-1 space-y-1.5 text-sm">
         @foreach ($colors as $key => $color)
             <li class="flex items-center justify-between gap-2">
-                <span class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style="background: {{ $color }}"></span>{{ \App\Models\Appointment::STATUS_LABELS[$key] }}</span>
+                <span class="flex items-center gap-2"><span class="dot-{{ $key }} h-2.5 w-2.5 rounded-full"></span>{{ \App\Models\Appointment::STATUS_LABELS[$key] }}</span>
                 <b>{{ (int) ($byStatus[$key] ?? 0) }}</b>
             </li>
         @endforeach

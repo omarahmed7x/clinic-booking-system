@@ -7,7 +7,7 @@
 {{-- ترويسة الطباعة --}}
 <div class="mb-4 hidden items-center gap-3 print:flex">
     @if ($logoUrl = \App\Models\Setting::logoUrl())
-        <img src="{{ $logoUrl }}" alt="" class="h-12 w-12 object-contain">
+        <img src="{{ $logoUrl }}" alt="" width="48" height="48" class="h-12 w-12 object-contain">
     @endif
     <div>
         <div class="text-lg font-black">{{ config('clinic.name') }}</div>

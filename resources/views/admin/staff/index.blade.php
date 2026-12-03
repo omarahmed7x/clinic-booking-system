@@ -14,13 +14,13 @@
         @php $canManage = $me->isOwner() || in_array($m->role, ['secretary', 'doctor'], true); @endphp
         <div class="flex flex-wrap items-center gap-4 p-4">
             @if ($m->avatar_url)
-                <img src="{{ $m->avatar_url }}" alt="" class="h-11 w-11 shrink-0 rounded-full object-cover">
+                <img src="{{ $m->avatar_url }}" alt="" width="44" height="44" class="h-11 w-11 shrink-0 rounded-full object-cover">
             @else
                 <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-cyan-500 font-black text-white">{{ mb_substr($m->name, 0, 1) }}</span>
             @endif
             <div class="min-w-0 flex-1">
                 <div class="font-bold">{{ $m->name }}</div>
-                <div class="text-xs text-slate-500" dir="ltr" style="text-align:start">{{ $m->username ?? 'بدون اسم مستخدم' }}</div>
+                <div class="text-start text-xs text-slate-500" dir="ltr">{{ $m->username ?? 'بدون اسم مستخدم' }}</div>
                 @if ($m->role === 'doctor')
                     @if ($m->role === 'doctor')
                         <div class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">حساب طبيب · {{ $m->doctorProfile?->specialty ?: 'بدون تخصص' }}</div>

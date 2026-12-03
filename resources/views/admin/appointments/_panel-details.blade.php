@@ -18,7 +18,7 @@
         <div class="modal-body mt-3 space-y-4">
             <div class="grid grid-cols-2 gap-2.5">
                 <div class="{{ $cell }}"><div class="text-[10px] font-bold text-slate-400">المريض</div><div class="mt-0.5 break-words text-[13px] font-extrabold">{{ $a->patient_name }}</div></div>
-                @unless (auth('staff')->user()->isDoctor())<div class="{{ $cell }}"><div class="text-[10px] font-bold text-slate-400">الموبايل</div><div class="mt-0.5 text-[13px] font-extrabold" dir="ltr" style="text-align:right">{{ $a->patient_phone }}</div></div>@endunless
+                @unless (auth('staff')->user()->isDoctor())<div class="{{ $cell }}"><div class="text-[10px] font-bold text-slate-400">الموبايل</div><div class="mt-0.5 text-right text-[13px] font-extrabold" dir="ltr">{{ $a->patient_phone }}</div></div>@endunless
                 <div class="{{ $cell }}"><div class="text-[10px] font-bold text-slate-400">الدكتور</div><div class="mt-0.5 text-[13px] font-extrabold">{{ $a->doctor->name }}</div></div>
                 <div class="{{ $cell }}"><div class="text-[10px] font-bold text-slate-400">الخدمة</div><div class="mt-0.5 text-[13px] font-extrabold">{{ $a->service?->name ?? 'كشف عادي' }}</div></div>
                 <div class="{{ $cell }} col-span-2"><div class="text-[10px] font-bold text-slate-400">الموعد</div><div class="mt-0.5 text-[13px] font-extrabold" data-when-cell>{{ $a->date_label }} <span class="text-brand-700">{{ $a->time_label }}</span></div></div>

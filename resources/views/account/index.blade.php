@@ -23,7 +23,7 @@
     @forelse ($upcoming as $a)
         <div class="card mb-3 flex flex-col gap-4 sm:flex-row sm:items-center">
             <div class="flex flex-1 items-center gap-4">
-                <span class="grid h-13 w-13 shrink-0 place-items-center rounded-2xl text-lg font-black text-white" style="height:3.25rem;width:3.25rem;background: {{ $a->doctor->color }}">{{ $a->doctor->initial }}</span>
+                <span class="dcol-{{ $a->doctor->id }} grid h-13 w-13 shrink-0 place-items-center rounded-2xl text-lg font-black text-white">{{ $a->doctor->initial }}</span>
                 <div>
                     <div class="font-extrabold text-slate-900">{{ $a->doctor->name }} <span class="text-xs font-semibold text-slate-400">· {{ $a->service?->name ?? 'كشف' }}</span></div>
                     <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-slate-500">
@@ -57,7 +57,7 @@
             @foreach ($past as $a)
                 <div class="flex items-center justify-between gap-3 px-5 py-3.5 text-sm">
                     <div class="flex items-center gap-3">
-                        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-xs font-black text-white" style="background: {{ $a->doctor->color }}">{{ $a->doctor->initial }}</span>
+                        <span class="dcol-{{ $a->doctor->id }} grid h-9 w-9 shrink-0 place-items-center rounded-xl text-xs font-black text-white">{{ $a->doctor->initial }}</span>
                         <span class="font-bold text-slate-800">{{ $a->doctor->name }}</span>
                         <span class="hidden text-xs text-slate-400 sm:inline">{{ $a->date_label }} · {{ $a->time_label }}</span>
                     </div>

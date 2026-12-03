@@ -16,7 +16,7 @@
 
 {{-- ===== Hero ===== --}}
 <section class="bg-hero-grid relative overflow-hidden text-white">
-    <div class="pointer-events-none absolute inset-0 opacity-[0.07]" style="background-image: linear-gradient(rgb(255 255 255 / .6) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .6) 1px, transparent 1px); background-size: 44px 44px;"></div>
+    <div class="grid-pattern pointer-events-none absolute inset-0 opacity-[0.07]"></div>
     <div class="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:py-20 lg:grid-cols-2 lg:py-24">
         <div>
             <span class="badge bg-white/10 text-brand-100 ring-1 ring-white/20">
@@ -66,7 +66,7 @@
                 </div>
                 <div class="mt-6 flex items-center justify-between rounded-2xl bg-navy-950/60 px-4 py-3 text-xs ring-1 ring-white/10">
                     <span class="flex items-center gap-1.5"><x-icon name="clock" class="h-4 w-4 text-cyan-300" /> {{ __('الحجز ياخد أقل من دقيقة') }}</span>
-                    <span class="font-extrabold text-cyan-300">{{ $doctors->count() }}+ أطباء</span>
+                    <span class="font-extrabold text-cyan-300">{{ $totalDoctors }} {{ $totalDoctors === 1 ? __('دكتور') : __('أطباء') }}</span>
                 </div>
             </div>
         </div>
@@ -78,7 +78,7 @@
 <section class="relative z-10 mx-auto -mt-10 max-w-6xl px-4">
     <div class="trust-strip grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-slate-200/70 shadow-soft ring-1 ring-slate-200/70 lg:grid-cols-4">
         @foreach ([
-            ['stethoscope', $totalDoctors.'+', 'أطباء متخصصين'],
+            ['stethoscope', (string) $totalDoctors, 'أطباء متخصصين'],
             ['sparkles', $services->count().'', 'خدمة طبية'],
             ['clock', '٧ أيام', 'حجز أونلاين على مدار اليوم'],
             ['whatsapp', 'واتساب', 'تأكيد سريع من العيادة'],
@@ -102,7 +102,7 @@
         @foreach ($services as $service)
             <div class="card card-hover">
                 <div class="flex items-start justify-between">
-                    <span class="grid h-13 w-13 place-items-center rounded-2xl bg-gradient-to-br from-brand-50 to-cyan-50 text-brand-600 ring-1 ring-brand-100" style="height:3.25rem;width:3.25rem">
+                    <span class="grid h-13 w-13 place-items-center rounded-2xl bg-gradient-to-br from-brand-50 to-cyan-50 text-brand-600 ring-1 ring-brand-100">
                         <x-icon :name="$service->icon" class="h-6.5 w-6.5" />
                     </span>
                     @if ($service->isCheckup())
@@ -156,9 +156,9 @@
                 <div class="card card-hover flex flex-col">
                     <div class="flex items-center gap-4">
                         @if ($doctor->photo_url)
-                            <img src="{{ $doctor->photo_url }}" alt="" loading="lazy" class="h-14 w-14 shrink-0 rounded-full object-cover shadow-lg">
+                            <img src="{{ $doctor->photo_url }}" alt="" width="56" height="56" loading="lazy" class="h-14 w-14 shrink-0 rounded-full object-cover shadow-lg">
                         @else
-                            <span class="grid h-14 w-14 shrink-0 place-items-center rounded-full text-xl font-black text-white shadow-lg" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</span>
+                            <span class="dcol-{{ $doctor->id }} grid h-14 w-14 shrink-0 place-items-center rounded-full text-xl font-black text-white shadow-lg">{{ $doctor->initial }}</span>
                         @endif
                         <div>
                             <h3 class="font-extrabold text-slate-900">{{ $doctor->displayName() }}</h3>

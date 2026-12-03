@@ -26,7 +26,7 @@
             $x = $W - $padX - ($i + 1) * $bw - $i * $gap;
             $y = $padTop + $plotH - $h;
         @endphp
-        <rect x="{{ $x }}" y="{{ $y }}" width="{{ $bw }}" height="{{ $h }}" rx="7" fill="url(#barGrad)" opacity="{{ $d['count'] ? '1' : '0.25' }}" style="cursor:pointer">
+        <rect x="{{ $x }}" y="{{ $y }}" width="{{ $bw }}" height="{{ $h }}" rx="7" fill="url(#barGrad)" opacity="{{ $d['count'] ? '1' : '0.25' }}" class="cursor-pointer">
             <title>{{ $d['label'] }} — {{ $d['count'] }} {{ $d['count'] === 1 ? 'حجز' : 'حجوزات' }}</title>
         </rect>
         <text x="{{ $x + $bw / 2 }}" y="{{ $y - 7 }}" text-anchor="middle" class="chart-value">{{ $d['count'] }}</text>

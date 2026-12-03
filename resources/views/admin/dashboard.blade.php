@@ -38,7 +38,7 @@
         <h2 class="mb-2 mt-5 font-extrabold">الأكثر حجزًا</h2>
         <ul class="space-y-1.5 text-sm">
             @foreach ($stats['top_doctors'] as $td)
-                <li class="flex items-center justify-between"><span class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style="background: {{ $td->color }}"></span>{{ $td->name }}</span><b>{{ $td->c }}</b></li>
+                <li class="flex items-center justify-between"><span class="flex items-center gap-2"><span class="dcol-{{ $td->id }} h-2.5 w-2.5 rounded-full"></span>{{ $td->name }}</span><b>{{ $td->c }}</b></li>
             @endforeach
         </ul>
     </div>

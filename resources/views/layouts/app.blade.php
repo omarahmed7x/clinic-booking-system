@@ -21,6 +21,8 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <title>@yield('title', config('clinic.name'))</title>
+    {{-- v27: ألوان أفاتار الأطباء كـCSS classes بدل style مضمّن (CSP) --}}
+    <style nonce="{{ request()->attributes->get('csp_nonce') }}">{!! \App\Support\DoctorColors::css() !!}</style>
     <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         // الوضع الداكن المحفوظ قبل الرسم (بدون وميض)
         try { if (localStorage.getItem('clinic-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
@@ -36,7 +38,7 @@
         <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
             <a href="{{ route('home') }}" class="flex items-center gap-2.5">
                 @if ($logoUrl = \App\Models\Setting::logoUrl())
-                    <img src="{{ $logoUrl }}" alt="لوجو {{ config('clinic.name') }}" class="h-10 w-10 rounded-2xl object-contain ring-1 ring-slate-200">
+                    <img src="{{ $logoUrl }}" alt="لوجو {{ config('clinic.name') }}" width="40" height="40" class="h-10 w-10 rounded-2xl object-contain ring-1 ring-slate-200">
                 @else
                     <span class="grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/30">
                         <x-icon name="building" class="h-5.5 w-5.5" />
@@ -117,7 +119,7 @@
             <div class="sm:col-span-2 lg:col-span-1">
                 <div class="flex items-center gap-2.5">
                     @if ($logoUrl = \App\Models\Setting::logoUrl())
-                        <img src="{{ $logoUrl }}" alt="" class="h-10 w-10 rounded-2xl bg-white/95 object-contain p-1 ring-1 ring-white/15">
+                        <img src="{{ $logoUrl }}" alt="" width="40" height="40" class="h-10 w-10 rounded-2xl bg-white/95 object-contain p-1 ring-1 ring-white/15">
                     @else
                         <span class="grid h-10 w-10 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/15">
                             <x-icon name="building" class="h-5 w-5" />

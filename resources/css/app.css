@@ -564,3 +564,24 @@ html.dark .dp-foot { border-color: #1e2a4a; }
 
 /* العنصر الأصلي جوه الغلاف المخصص مخفي دائمًا (الاحتياطي بدون JS لسه شغال) */
 .dp > input { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0 !important; pointer-events: none !important; }
+
+/* ===== v27: بدائل الأنماط المضمّنة (عشان CSP يقفل style-src من غير unsafe-inline) ===== */
+/* خلفية شبكة الهيرو */
+.grid-pattern {
+    background-image: linear-gradient(rgb(255 255 255 / .6) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(255 255 255 / .6) 1px, transparent 1px);
+    background-size: 44px 44px;
+}
+/* خط صغير جوه دونات الحالات */
+.chart-value-sm { font-size: 8px; }
+.chart-tick-sm { font-size: 3.4px; }
+/* نقط ألوان حالات الحجز (ثابتة) */
+.dot-pending { background: #f59e0b; }
+.dot-confirmed { background: #2558eb; }
+.dot-completed { background: #10b981; }
+.dot-cancelled { background: #94a3b8; }
+.dot-rejected { background: #f43f5e; }
+.dot-no_show { background: #fb923c; }
+/* أزرار صفحة تذكرة الحجز (صفحة طباعة مستقلة) */
+.slip-actions { margin-top: 12px; text-align: center; }
+.slip-print { border: 1px solid #cbd5e1; background: #fff; border-radius: 10px; padding: 8px 18px; font-weight: 700; cursor: pointer; }

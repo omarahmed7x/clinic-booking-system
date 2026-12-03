@@ -9,6 +9,7 @@ use App\Models\PrescriptionRequest;
 use App\Models\User;
 use App\Notifications\PrescriptionUpdatedForReception;
 use App\Support\Audit;
+use App\Support\Media;
 use App\Support\PrescriptionAttachment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -52,6 +53,7 @@ class PrescriptionController extends Controller
             'a' => $appointment,
             'p' => $prescription,
             'canWrite' => $canWrite,
+            'attachmentDims' => Media::dims($prescription?->attachment_path),
             'attachmentUrl' => $prescription?->hasAttachment()
                 ? route('admin.appointments.prescription.attachment', $appointment)
                 : null,

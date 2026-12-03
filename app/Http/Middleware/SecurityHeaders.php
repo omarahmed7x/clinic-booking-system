@@ -24,7 +24,8 @@ class SecurityHeaders
         $response->headers->set('X-Permitted-Cross-Domain-Policies', 'none');
 
         $scriptSrc = "'self' 'nonce-{$nonce}'";
-        $styleSrc = "'self' 'unsafe-inline'"; // ألوان الدكاترة بتتحط inline
+        // v27: مفيش أي style مضمّن في القوالب — ألوان الأطباء بقت classes في <style nonce>
+        $styleSrc = "'self' 'nonce-{$nonce}'";
         $connect = "'self'";
         // وضع التطوير (vite dev server) بس
         if (app()->environment('local') && file_exists(public_path('hot'))) {

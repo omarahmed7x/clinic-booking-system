@@ -57,7 +57,7 @@ php artisan serve
 ## 5) الاختبارات والجودة
 
 ```bash
-php artisan test          # 346 اختبار
+php artisan test          # 353 اختبار
 ./vendor/bin/pint --test  # تنسيق
 ./vendor/bin/phpstan analyse --memory-limit=1G
 npm run build
@@ -80,6 +80,7 @@ npm run build
 - صيغة الوقت 12/24 ساعة من الإعدادات (الافتراضي 12).
 - أسماء الأطباء دايمًا «د. …»، والصور دايرة كاملة.
 - رسالة الخطأ بتظهر مرة واحدة (جوه الكارت + توست)، مفيش بانر خطأ فوق.
+- كل الصور لها أبعاد معلنة، والصورة المصغّرة بتتقدّم من `/media` بـETag (304) ونسخة مصغّرة — وأي `style` مضمّن ممنوع (CSP بـnonce).
 
 ## 8) مهمَل (Deprecated) — مش محذوف
 

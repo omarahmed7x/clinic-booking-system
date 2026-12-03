@@ -12,13 +12,13 @@
     <div class="bg-amber-400 px-3 py-1.5 text-center text-xs font-bold text-amber-950" data-demo-bar>نسخة تجريبية: كل البيانات وهمية وبتتصفّر كل يوم. دخول الإدارة: owner / secretary / doctor وكلمة السر password123</div>
 @endif
 <div class="bg-hero-grid relative min-h-screen overflow-hidden">
-<div class="pointer-events-none absolute inset-0 opacity-[0.07]" style="background-image: linear-gradient(rgb(255 255 255 / .6) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .6) 1px, transparent 1px); background-size: 44px 44px;"></div>
+<div class="grid-pattern pointer-events-none absolute inset-0 opacity-[0.07]"></div>
 <main class="relative flex min-h-screen items-center justify-center px-4 py-10">
     <div class="w-full max-w-md">
         <div class="mb-6 flex flex-col items-center text-white">
             <span class="grid h-14 w-14 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/20"><x-icon name="shield" class="h-7 w-7 text-cyan-300" /></span>
             @if ($logoUrl = \App\Models\Setting::logoUrl())
-                <img src="{{ $logoUrl }}" alt="" class="mx-auto mt-2 h-16 w-16 rounded-2xl bg-white/90 object-contain p-1.5 ring-1 ring-white/20">
+                <img src="{{ $logoUrl }}" alt="" width="64" height="64" class="mx-auto mt-2 h-16 w-16 rounded-2xl bg-white/90 object-contain p-1.5 ring-1 ring-white/20">
             @endif
             <h1 class="mt-4 text-2xl font-black">{{ config('clinic.name') }}</h1>
             <p class="mt-1 text-sm font-semibold text-slate-300">دخول الموظفين</p>

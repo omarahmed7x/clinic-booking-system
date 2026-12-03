@@ -63,7 +63,7 @@ class User extends Authenticatable
     {
         // يتقدم من روت الميديا (من غير symlink) + نسخة بتتغير مع آخر تعديل عشان الكاش
         return ($this->avatar_path && Storage::disk('local')->exists($this->avatar_path))
-            ? route('media.avatar', $this).'?v='.optional($this->updated_at)->timestamp
+            ? route('media.avatar', $this).'?v='.optional($this->updated_at)->timestamp.'&w=160'
             : null;
     }
 

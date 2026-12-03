@@ -9,9 +9,9 @@
 @endphp
 <div class="card mb-4 flex flex-wrap items-center gap-3 !p-4">
     @if ($doctor->photo_url)
-        <img src="{{ $doctor->photo_url }}" alt="" class="h-11 w-11 shrink-0 rounded-full object-cover">
+        <img src="{{ $doctor->photo_url }}" alt="" width="44" height="44" class="h-11 w-11 shrink-0 rounded-full object-cover">
     @else
-        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full text-base font-black text-white" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</span>
+        <span class="dcol-{{ $doctor->id }} grid h-11 w-11 shrink-0 place-items-center rounded-full text-base font-black text-white">{{ $doctor->initial }}</span>
     @endif
     <div class="min-w-0">
         <div class="truncate text-sm font-extrabold text-slate-900 dark:text-white">{{ $doctor->name }}</div>

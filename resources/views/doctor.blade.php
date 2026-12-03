@@ -20,9 +20,9 @@
     <div class="card mt-4">
         <div class="flex items-center gap-4">
             @if ($doctor->photo_url)
-                <img src="{{ $doctor->photo_url }}" alt="{{ $doctor->displayName() }}" class="h-20 w-20 shrink-0 rounded-full object-cover shadow-lg">
+                <img src="{{ $doctor->photo_url }}" alt="{{ $doctor->displayName() }}" width="80" height="80" class="h-20 w-20 shrink-0 rounded-full object-cover shadow-lg">
             @else
-                <span class="grid h-20 w-20 shrink-0 place-items-center rounded-full text-3xl font-black text-white shadow-lg" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</span>
+                <span class="dcol-{{ $doctor->id }} grid h-20 w-20 shrink-0 place-items-center rounded-full text-3xl font-black text-white shadow-lg">{{ $doctor->initial }}</span>
             @endif
             <div>
                 <h1 class="text-2xl font-black text-slate-900">{{ $doctor->displayName() }}</h1>

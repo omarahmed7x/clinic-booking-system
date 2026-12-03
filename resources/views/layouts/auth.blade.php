@@ -34,7 +34,7 @@
 
         {{-- بانل جانبي --}}
         <div class="bg-hero-grid relative hidden items-center justify-center overflow-hidden p-12 text-white lg:flex">
-            <div class="pointer-events-none absolute inset-0 opacity-[0.07]" style="background-image: linear-gradient(rgb(255 255 255 / .6) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .6) 1px, transparent 1px); background-size: 44px 44px;"></div>
+            <div class="grid-pattern pointer-events-none absolute inset-0 opacity-[0.07]"></div>
             <div class="relative max-w-md">
                 <span class="grid h-14 w-14 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/20"><x-icon name="heart" class="h-7 w-7 text-cyan-300" /></span>
                 <h2 class="mt-6 text-3xl font-black leading-snug">رعايتك الصحية تبدأ بخطوة</h2>

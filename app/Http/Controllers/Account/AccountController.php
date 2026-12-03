@@ -8,6 +8,7 @@ use App\Models\Appointment;
 use App\Models\Prescription;
 use App\Models\Setting;
 use App\Support\Audit;
+use App\Support\Media;
 use App\Support\PrescriptionAttachment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -70,7 +71,7 @@ class AccountController extends Controller
             ? route('account.prescription.attachment', $appointment)
             : null;
 
-        return view('account.prescription', ['a' => $appointment->load(['doctor', 'service']), 'p' => $p, 'attachmentUrl' => $attachmentUrl]);
+        return view('account.prescription', ['a' => $appointment->load(['doctor', 'service']), 'p' => $p, 'attachmentUrl' => $attachmentUrl, 'attachmentDims' => Media::dims($p->attachment_path)]);
     }
 
     /** صورة الروشتة المنشورة لحجز المريض نفسه */

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>تذكرة حجز {{ $a->code }}</title>
-<style>
+<style nonce="{{ request()->attributes->get('csp_nonce') }}">
     * { box-sizing: border-box; }
     body { font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; background: #f1f5f9; color: #0f172a; display: grid; place-items: center; min-height: 100vh; }
     .slip { width: 340px; background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 10px 40px rgb(13 23 52 / .15); }
@@ -37,8 +37,8 @@
         <div class="pay">الدفع كاش في العيادة عند الزيارة</div>
         <div class="foot">أطُبع {{ now()->format('Y/m/d H:i') }} · {{ config('clinic.name') }}</div>
     </div>
-    <div class="noprint" style="margin-top:12px;text-align:center">
-        <button data-print-slip style="border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:8px 18px;font-weight:700;cursor:pointer">طباعة</button>
+    <div class="noprint slip-actions">
+        <button data-print-slip class="slip-print">طباعة</button>
     </div>
 </div>
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">

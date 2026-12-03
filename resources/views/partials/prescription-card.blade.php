@@ -42,7 +42,7 @@
         <div class="mt-5 border-t border-dashed border-slate-200 pt-4">
             <div class="mb-2 flex items-center gap-2 text-sm font-extrabold text-slate-700"><x-icon name="camera" class="h-4.5 w-4.5 text-emerald-600" /> صورة الروشتة المكتوبة بخط الدكتور</div>
             <a href="{{ $attachmentUrl }}" target="_blank" rel="noopener" class="block overflow-hidden rounded-2xl ring-1 ring-slate-200">
-                <img src="{{ $attachmentUrl }}" alt="صورة الروشتة المكتوبة بخط الدكتور" class="max-h-96 w-full bg-white object-contain">
+                <img src="{{ $attachmentUrl }}" alt="صورة الروشتة المكتوبة بخط الدكتور" @if (! empty($attachmentDims)) width="{{ $attachmentDims[0] }}" height="{{ $attachmentDims[1] }}" @endif class="max-h-96 w-full bg-white object-contain">
             </a>
             <a href="{{ $attachmentUrl }}" download="prescription-{{ $a->code }}" class="btn btn-secondary btn-sm mt-2.5"><x-icon name="download" class="h-4 w-4" /> تحميل صورة الروشتة</a>
         </div>

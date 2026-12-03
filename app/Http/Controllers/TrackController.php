@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Models\Appointment;
 use App\Models\Prescription;
 use App\Support\Audit;
+use App\Support\Media;
 use App\Support\PhoneHash;
 use App\Support\PrescriptionAttachment;
 use Illuminate\Http\Request;
@@ -96,7 +97,7 @@ class TrackController extends Controller
             : null;
 
         return response()
-            ->view('track-medications', ['a' => $appointment, 'p' => $prescription, 'attachmentUrl' => $attachmentUrl])
+            ->view('track-medications', ['a' => $appointment, 'p' => $prescription, 'attachmentUrl' => $attachmentUrl, 'attachmentDims' => Media::dims($prescription?->attachment_path)])
             ->header('Cache-Control', 'no-store');
     }
 

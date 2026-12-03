@@ -9,7 +9,7 @@
 </head>
 <body>
 <div class="bg-hero-grid relative min-h-screen overflow-hidden">
-<div class="pointer-events-none absolute inset-0 opacity-[0.07]" style="background-image: linear-gradient(rgb(255 255 255 / .6) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .6) 1px, transparent 1px); background-size: 44px 44px;"></div>
+<div class="grid-pattern pointer-events-none absolute inset-0 opacity-[0.07]"></div>
 <main class="relative flex min-h-screen items-center justify-center px-4 py-10">
     <div class="w-full max-w-md">
         <div class="mb-6 flex flex-col items-center text-white">

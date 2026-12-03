@@ -56,9 +56,9 @@
                             @checked(old('doctor_id', $selectedDoctor) == $doctor->id)>
                         <div class="flex items-center gap-3 rounded-2xl border-2 border-slate-200 p-3.5 transition peer-checked:border-brand-600 peer-checked:bg-brand-50/60 peer-checked:shadow-md peer-checked:shadow-brand-600/10 hover:border-brand-300">
                             @if ($doctor->photo_url)
-                                <img src="{{ $doctor->photo_url }}" alt="" loading="lazy" class="h-12 w-12 shrink-0 rounded-full object-cover">
+                                <img src="{{ $doctor->photo_url }}" alt="" width="48" height="48" loading="lazy" class="h-12 w-12 shrink-0 rounded-full object-cover">
                             @else
-                                <span class="grid h-12 w-12 shrink-0 place-items-center rounded-full text-lg font-black text-white" style="background: {{ $doctor->color }}">{{ $doctor->initial }}</span>
+                                <span class="dcol-{{ $doctor->id }} grid h-12 w-12 shrink-0 place-items-center rounded-full text-lg font-black text-white">{{ $doctor->initial }}</span>
                             @endif
                             <span>
                                 <span class="block font-bold text-slate-900">{{ $doctor->name }}</span>

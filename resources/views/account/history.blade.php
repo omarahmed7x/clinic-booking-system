@@ -19,7 +19,7 @@
         <div class="card mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             @php $rx = \App\Models\Prescription::publishedFor($a->id); @endphp
             <div class="flex items-center gap-4">
-                <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-base font-black text-white" style="background: {{ $a->doctor->color }}">{{ $a->doctor->initial }}</span>
+                <span class="dcol-{{ $a->doctor->id }} grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-base font-black text-white">{{ $a->doctor->initial }}</span>
                 <div>
                     <div class="font-extrabold text-slate-900">{{ $a->doctor->name }} <span class="text-xs font-semibold text-slate-400">· {{ $a->service?->name ?? 'كشف' }}</span></div>
                     <div class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-500">

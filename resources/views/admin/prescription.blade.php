@@ -147,7 +147,7 @@
         @if ($attachmentUrl)
             <div class="mt-4">
                 <a href="{{ $attachmentUrl }}" target="_blank" rel="noopener" class="block overflow-hidden rounded-2xl ring-1 ring-slate-200 dark:ring-navy-700">
-                    <img src="{{ $attachmentUrl }}" alt="صورة الروشتة المرفوعة" class="max-h-96 w-full bg-white object-contain">
+                    <img src="{{ $attachmentUrl }}" alt="صورة الروشتة المرفوعة" @if (! empty($attachmentDims)) width="{{ $attachmentDims[0] }}" height="{{ $attachmentDims[1] }}" @endif class="max-h-96 w-full bg-white object-contain">
                 </a>
                 <div class="mt-2.5 flex flex-wrap gap-2">
                     <a href="{{ $attachmentUrl }}" download="prescription-{{ $a->code }}" class="btn btn-secondary btn-sm"><x-icon name="download" class="h-4 w-4" /> تحميل الصورة</a>

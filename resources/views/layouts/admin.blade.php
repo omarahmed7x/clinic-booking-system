@@ -8,6 +8,8 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <title>@yield('title', 'لوحة التحكم') - {{ config('clinic.name') }}</title>
+    {{-- v27: ألوان أفاتار الأطباء كـCSS classes بدل style مضمّن (CSP) --}}
+    <style nonce="{{ request()->attributes->get('csp_nonce') }}">{!! \App\Support\DoctorColors::css() !!}</style>
     <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         // تطبيق الوضع الداكن المحفوظ قبل رسم الصفحة (بدون وميض)
         try { if (localStorage.getItem('clinic-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
@@ -25,7 +27,7 @@
     <aside id="sidebar" class="fixed inset-y-0 right-0 z-50 flex h-screen w-64 translate-x-full flex-col border-l border-slate-200/80 bg-white/95 transition-transform duration-300 lg:sticky lg:top-0 lg:translate-x-0 dark:border-navy-800 dark:bg-navy-900/95">
         <div class="flex h-16 shrink-0 items-center gap-2.5 border-b border-slate-200/70 px-5 dark:border-navy-800">
             @if ($logo)
-                <img src="{{ $logo }}" alt="لوجو العيادة" class="h-9 w-9 rounded-xl object-contain ring-1 ring-slate-200 dark:ring-navy-700">
+                <img src="{{ $logo }}" alt="لوجو العيادة" width="36" height="36" class="h-9 w-9 rounded-xl object-contain ring-1 ring-slate-200 dark:ring-navy-700">
             @else
                 <span class="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-md shadow-brand-600/25"><x-icon name="building" class="h-5 w-5" /></span>
             @endif
@@ -87,7 +89,7 @@
         <div class="shrink-0 border-t border-slate-200/70 p-4 dark:border-navy-800">
             <div class="flex items-center gap-3">
                 @if ($me->avatar_url)
-                    <img src="{{ $me->avatar_url }}" alt="" class="h-10 w-10 shrink-0 rounded-full object-cover">
+                    <img src="{{ $me->avatar_url }}" alt="" width="40" height="40" class="h-10 w-10 shrink-0 rounded-full object-cover">
                 @else
                     <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-cyan-500 text-sm font-black text-white">{{ mb_substr($me->name, 0, 1) }}</span>
                 @endif

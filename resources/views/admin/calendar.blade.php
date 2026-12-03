@@ -65,7 +65,7 @@
         @forelse ($dayList as $a)
             <a href="{{ route('admin.appointments.show', $a) }}" class="flex items-center gap-3 border-b border-slate-100 px-4 py-3 transition last:border-0 hover:bg-slate-50 dark:border-navy-800 dark:hover:bg-navy-800/60">
                 <span class="w-16 shrink-0 text-center font-mono text-sm font-black text-brand-700 dark:text-brand-300" dir="ltr">{{ \App\Models\Appointment::arTime($a->start_time) }}</span>
-                <span class="h-9 w-1.5 shrink-0 rounded-full" style="background: {{ $a->doctor->color }}"></span>
+                <span class="dcol-{{ $a->doctor->id }} h-9 w-1.5 shrink-0 rounded-full"></span>
                 <span class="min-w-0 flex-1">
                     <span class="block truncate font-bold text-slate-900 dark:text-white">{{ $a->patient_name }}</span>
                     <span class="block truncate text-xs text-slate-500 dark:text-slate-400">{{ $a->doctor->name }} — {{ $a->service?->name ?? 'كشف عادي' }}</span>

@@ -239,7 +239,7 @@
     <p class="text-sm text-slate-500">بيظهر في الموقع ولوحة التحكم وصفحة الدخول والطباعة. PNG أو JPG أو WebP، أقل من 1 ميجا.</p>
     <div class="flex flex-wrap items-center gap-4">
         @if ($logo)
-            <img src="{{ $logo }}" alt="اللوجو الحالي" class="h-16 w-16 rounded-2xl bg-white object-contain ring-1 ring-slate-200">
+            <img src="{{ $logo }}" alt="اللوجو الحالي" width="64" height="64" class="h-16 w-16 rounded-2xl bg-white object-contain ring-1 ring-slate-200">
         @else
             <span class="grid h-16 w-16 place-items-center rounded-2xl bg-slate-100 text-slate-400"><x-icon name="image" class="h-7 w-7" /></span>
         @endif
