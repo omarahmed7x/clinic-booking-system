@@ -30,7 +30,7 @@ class ReceptionBookingController extends Controller
                 ->when($user->isDoctor(), fn ($q) => $q->where('user_id', $user->id))
                 ->ordered()->get(['id', 'name', 'fee', 'specialty_id']),
             'services' => Service::where('is_active', true)->get(['id', 'name', 'price', 'is_checkup']),
-            'specialties' => Specialty::activeCached(),
+            'specialties' => Specialty::activeList(),
         ]);
     }
 

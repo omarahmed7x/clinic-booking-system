@@ -47,8 +47,8 @@
     <input type="date" name="from" value="{{ request('from') }}" class="bk-select" aria-label="من تاريخ">
     <input type="date" name="to" value="{{ request('to') }}" class="bk-select" aria-label="إلى تاريخ">
     <button class="btn btn-primary btn-sm">بحث</button>
-    @if (request()->hasAny(['q', 'doctor', 'from', 'to']))
-        <a href="{{ route('admin.registry', ['tab' => $tab]) }}" class="bk-clear" title="مسح الفلاتر"><x-icon name="x" class="h-4 w-4" /></a>
+    @if (filled(request('q')) || filled(request('doctor')) || filled(request('from')) || filled(request('to')))
+        <a href="{{ route('admin.registry', ['tab' => $tab]) }}" class="bk-clear" title="مسح الفلاتر"><x-icon name="reset" class="h-3.5 w-3.5" /> مسح الفلاتر</a>
     @endif
 </form>
 @else

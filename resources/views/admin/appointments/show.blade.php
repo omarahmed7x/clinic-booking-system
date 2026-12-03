@@ -16,28 +16,62 @@
 
 <div class="grid gap-4 lg:grid-cols-3" data-appt-row>
     <div class="space-y-4 lg:col-span-2">
-        {{-- بيانات الحجز --}}
-        <div class="card">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-                @unless ($me->isDoctor())
-                <div>
-                    <div class="text-xs text-slate-400">كود الحجز</div>
-                    <div class="font-mono text-xl font-black" dir="ltr">{{ $a->code }}</div>
+        {{-- بيانات الحجز — كارت حديث: المريض عنوان، والحالة والوقت جنبه، والباقي سطور هادية --}}
+        <div class="card overflow-hidden !p-0">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 bg-slate-50/60 px-5 py-4 dark:border-white/10 dark:bg-white/[.03]">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <h2 class="text-xl font-black leading-7 text-slate-900 dark:text-white">{{ $a->patient_name }}</h2>
+                        <span data-status-cell>@include('partials.status-badge', ['status' => $a->status, 'label' => \App\Models\Appointment::labelForStatus($a->status, $me)])</span>
+                    </div>
+                    <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-bold text-slate-600 dark:text-slate-300" data-when-cell>
+                        <span class="inline-flex items-center gap-1"><x-icon name="calendar" class="h-4 w-4 text-slate-400" /> {{ $a->date_label }}</span>
+                        <span class="inline-flex items-center gap-1 text-brand-700 dark:text-brand-300"><x-icon name="clock" class="h-4 w-4" /> {{ $a->time_label }}</span>
+                    </div>
                 </div>
+                @unless ($me->isDoctor())
+                    <div class="text-end">
+                        <div class="text-[11px] font-bold text-slate-400">كود الحجز</div>
+                        <div class="font-mono text-base font-black text-slate-700 dark:text-slate-200" dir="ltr">{{ $a->code }}</div>
+                    </div>
                 @endunless
-                <span data-status-cell>@include('partials.status-badge', ['status' => $a->status, 'label' => $a->status_label])</span>
             </div>
-            <dl class="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-                <div><dt class="text-xs text-slate-400">المريض</dt><dd class="font-bold">{{ $a->patient_name }}</dd></div>
-                @unless (auth('staff')->user()->isDoctor())<div><dt class="text-xs text-slate-400">الموبايل</dt><dd><a dir="ltr" class="font-semibold text-brand-700" href="{{ \App\Support\WhatsApp::telUrl($a->patient_phone) }}">{{ $a->patient_phone }}</a></dd></div>@endunless
-                <div><dt class="text-xs text-slate-400">النوع</dt><dd class="font-semibold">{{ $a->user_id ? 'حجز بحساب' : 'حجز بدون حساب' }}</dd></div>
-                <div><dt class="text-xs text-slate-400">الدكتور</dt><dd class="font-bold">{{ $a->doctor->name }}</dd></div>
-                <div><dt class="text-xs text-slate-400">الخدمة</dt><dd class="font-semibold">{{ $a->service?->name ?? 'كشف عادي' }}</dd></div>
-                <div><dt class="text-xs text-slate-400">الموعد</dt><dd class="font-bold" data-when-cell>{{ $a->date_label }} <span class="text-brand-700">{{ $a->time_label }}</span></dd></div>
-                <div><dt class="text-xs text-slate-400">اتعمل</dt><dd class="font-semibold">{{ $a->created_at->format('Y-m-d h:i A') }}</dd></div>
-            </dl>
-            @if ($a->notes)<p class="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">ملاحظة: {{ $a->notes }}</p>@endif
-            <div class="mt-4 border-t border-slate-100 pt-4" data-actions-cell>
+
+            <div class="space-y-2 px-5 py-4">
+                @unless ($me->isDoctor())
+                    <div class="flex items-center gap-2 text-sm">
+                        <x-icon name="stethoscope" class="h-4 w-4 shrink-0 text-slate-400" />
+                        <span class="font-bold text-slate-800 dark:text-slate-100">{{ $a->doctor->name }}</span>
+                        <span class="text-slate-300 dark:text-slate-600">·</span>
+                        <span class="text-slate-500 dark:text-slate-400">{{ $a->specialty ?? $a->doctor->specialty }}</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-sm">
+                        <x-icon name="wallet" class="h-4 w-4 shrink-0 text-slate-400" />
+                        <span class="text-slate-500 dark:text-slate-400">الخدمة</span>
+                        <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $a->service?->name ?? 'كشف عادي' }}</span>
+                        @if ($a->service?->price)
+                            <span class="text-slate-300 dark:text-slate-600">·</span>
+                            <span class="font-bold text-slate-700 dark:text-slate-200">{{ (int) $a->service->price }} جنيه</span>
+                        @endif
+                    </div>
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                        <a dir="ltr" class="inline-flex items-center gap-1 font-semibold text-brand-700 dark:text-brand-300" href="{{ \App\Support\WhatsApp::telUrl($a->patient_phone) }}"><x-icon name="phone" class="h-4 w-4" /> {{ $a->patient_phone }}</a>
+                        <span class="text-slate-300 dark:text-slate-600">·</span>
+                        <span class="text-slate-500 dark:text-slate-400">{{ $a->user_id ? 'حجز بحساب' : 'حجز بدون حساب' }}</span>
+                        <span class="text-slate-300 dark:text-slate-600">·</span>
+                        <span class="text-slate-400">اتعمل {{ $a->created_at->format('Y-m-d h:i A') }}</span>
+                    </div>
+                @else
+                    <div class="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                        <x-icon name="wallet" class="h-4 w-4 shrink-0" /> {{ $a->service?->name ?? 'كشف عادي' }}
+                    </div>
+                @endunless
+                @if ($a->notes)
+                    <p class="mt-1 rounded-xl bg-slate-50 p-3 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">ملاحظة: {{ $a->notes }}</p>
+                @endif
+            </div>
+
+            <div class="border-t border-slate-100 bg-slate-50/40 px-5 py-3 dark:border-white/10 dark:bg-white/[.02]" data-actions-cell>
                 @include('admin._actions', ['a' => $a, 'inPage' => true])
             </div>
             @if ($canRxView)
@@ -62,10 +96,10 @@
                 @forelse ($history as $h)
                     <li class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-100 px-3 py-2 text-sm">
                         @if ($h->from_status)
-                            <span class="text-slate-500">{{ \App\Models\Appointment::STATUS_LABELS[$h->from_status] ?? $h->from_status }}</span>
+                            <span class="text-slate-500">{{ \App\Models\Appointment::labelForStatus($h->from_status, $me) }}</span>
                             <x-icon name="chevron-left" class="h-4 w-4 text-slate-300" />
                         @endif
-                        <span class="font-bold">{{ \App\Models\Appointment::STATUS_LABELS[$h->to_status] ?? $h->to_status }}</span>
+                        <span class="font-bold">{{ \App\Models\Appointment::labelForStatus($h->to_status, $me) }}</span>
                         @if ($h->note === 'rescheduled')<span class="badge bg-amber-50 text-amber-700 ring-1 ring-amber-200">تغيير ميعاد</span>@endif
                         <span class="text-xs text-slate-400">{{ $actorLabels[$h->actor_type] ?? $h->actor_type }}</span>
                         <span class="ms-auto font-mono text-xs text-slate-400" dir="ltr">{{ \Illuminate\Support\Carbon::parse($h->created_at)->format('Y-m-d H:i') }}</span>

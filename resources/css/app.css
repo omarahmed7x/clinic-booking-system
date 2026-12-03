@@ -715,7 +715,11 @@ html.dark .bk-toolbar { background: rgb(11 20 36 / .96); border-color: #1e293b; 
 html.dark .bk-search-input { background: #0f1a2e; border-color: #24304a; color: #e2e8f0; }
 .bk-select { height: 2.25rem; padding-inline: .6rem; border-radius: .6rem; border: 1px solid #e2e8f0; background: #fff; font-size: .78rem; font-weight: 700; color: #334155; }
 html.dark .bk-select { background: #0f1a2e; border-color: #24304a; color: #e2e8f0; }
-.bk-clear { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: .6rem; color: #e11d48; border: 1px solid #fecdd3; background: #fff1f2; }
+/* «مسح الفلاتر» زر هادي ثانوي — أيقونة صغيرة + كلمة، مش بلوك أحمر */
+.bk-clear { display: inline-flex; align-items: center; gap: .35rem; height: 2.25rem; padding: 0 .7rem; border-radius: .6rem; font-size: .75rem; font-weight: 700; color: #64748b; border: 1px solid transparent; background: transparent; text-decoration: none; }
+.bk-clear:hover { background: #f1f5f9; color: #334155; border-color: #e2e8f0; }
+html.dark .bk-clear { color: #94a3b8; }
+html.dark .bk-clear:hover { background: rgb(255 255 255 / .06); color: #e2e8f0; border-color: rgb(255 255 255 / .1); }
 
 .bk-tabs { display: flex; gap: .4rem; margin-top: .75rem; }
 .bk-tab { display: inline-flex; align-items: center; gap: .35rem; padding: .4rem .8rem; border-radius: .6rem; border: 1px solid #e2e8f0; font-size: .75rem; font-weight: 800; color: #475569; background: #fff; }
@@ -822,3 +826,28 @@ html.dark .rg-act-label { color: #e2e8f0; }
 .sel.is-open { z-index: 310; }
 .sel-list { background: #fff; box-shadow: 0 24px 60px -20px rgb(13 23 52 / .55), 0 0 0 1px rgb(226 232 240); }
 html.dark .sel-list { box-shadow: 0 24px 60px -20px rgb(0 0 0 / .7), 0 0 0 1px #24304a; }
+
+/* قائمة «المزيد» جوه كروت الأطباء (details/summary — من غير JS) */
+.card-menu > summary { list-style: none; }
+.card-menu > summary::-webkit-details-marker { display: none; }
+.card-menu[open] { z-index: 60; }
+.card-menu .menu-panel { z-index: 400; }
+.menu-item { display: flex; width: 100%; align-items: center; gap: .5rem; padding: .5rem .6rem; border-radius: .6rem; font-size: .8rem; font-weight: 700; color: #334155; text-align: start; }
+.menu-item:hover { background: #f1f5f9; }
+html.dark .menu-item { color: #cbd5e1; }
+html.dark .menu-item:hover { background: rgb(255 255 255 / .06); }
+
+/* قواعد موحّدة لكل القوائم المنسدلة في الموقع (كلها بتمر على نفس الكومبوننت في app.js) */
+.sel { min-width: 11rem; max-width: 100%; }
+.sel-list { width: max-content; min-width: max(100%, 11rem); max-width: min(26rem, 92vw); z-index: 400; }
+.sel-opt { white-space: nowrap; overflow: visible; text-overflow: clip; }
+.sel-btn { min-width: 0; }
+.sel-caret { margin-inline-start: .55rem; }
+/* الكروت مش بتقص أي قايمة بتفتح جواها */
+.card, .bk-card { overflow: visible; }
+
+/* في الوضع الليلي أي حدود/فواصل لسه على ألوان الفاتح تتحول لتوكن داكن */
+html.dark .border-slate-100, html.dark .border-slate-200, html.dark .border-slate-300 { border-color: rgb(255 255 255 / .1) !important; }
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: rgb(255 255 255 / .1) !important; }
+html.dark .ring-slate-100, html.dark .ring-slate-200 { --tw-ring-color: rgb(255 255 255 / .1) !important; }

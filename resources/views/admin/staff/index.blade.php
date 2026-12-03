@@ -9,7 +9,7 @@
     </form>
     <a href="{{ route('admin.staff.create') }}" class="btn btn-primary btn-sm"><x-icon name="user-plus" class="h-4 w-4" /> إضافة موظف</a>
 </div>
-<div class="card divide-y divide-slate-100 !p-0">
+<div class="card divide-y divide-slate-100 !p-0 dark:divide-white/10">
     @forelse ($members as $m)
         @php $canManage = $me->isOwner() || in_array($m->role, ['secretary', 'doctor'], true); @endphp
         <div class="flex flex-wrap items-center gap-4 p-4">
@@ -23,7 +23,7 @@
                 <div class="text-start text-xs text-slate-500" dir="ltr">{{ $m->username ?? 'بدون اسم مستخدم' }}</div>
                 @if ($m->role === 'doctor')
                     @if ($m->role === 'doctor')
-                        <div class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">حساب طبيب · {{ $m->doctorProfile?->specialty ?: 'بدون تخصص' }}</div>
+                        <div class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">حساب طبيب · {{ $m->doctorProfile?->specialtyModel?->name ?: ($m->doctorProfile?->specialty ?: 'بدون تخصص') }}</div>
                     @endif
                 @endif
             </div>

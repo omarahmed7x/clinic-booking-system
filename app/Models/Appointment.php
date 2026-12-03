@@ -39,6 +39,30 @@ class Appointment extends Model
         self::NO_SHOW => 'لم يحضر',
     ];
 
+    /**
+     * الحالة كما تظهر لدور معيّن.
+     * السكرتير مش بتشوف «تم الكشف» خالص (بتلخبطها) — الحجز اللي خلص بيظهرلها «مؤكد».
+     * صاحب العيادة والدكتور بيشوفوا كل الحالات.
+     */
+    public static function labelForStatus(string $status, ?User $user): string
+    {
+        if ($user && $user->isSecretary() && $status === self::COMPLETED) {
+            return self::STATUS_LABELS[self::CONFIRMED];
+        }
+
+        return self::STATUS_LABELS[$status] ?? $status;
+    }
+
+    /** الحالات اللي الدور ده بيتعامل بيها */
+    public static function statusesFor(?User $user): array
+    {
+        if ($user && $user->isSecretary()) {
+            return [self::PENDING, self::CONFIRMED, self::CANCELLED, self::NO_SHOW];
+        }
+
+        return array_keys(self::STATUS_LABELS);
+    }
+
     /** جدول الانتقالات المسموحة. أي انتقال تاني بيترفض. */
     public const TRANSITIONS = [
         self::PENDING => [self::CONFIRMED, self::REJECTED, self::CANCELLED],

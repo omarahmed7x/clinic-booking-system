@@ -22,12 +22,22 @@
     $weekDays = [Carbon\Carbon::SATURDAY => 'السبت', Carbon\Carbon::SUNDAY => 'الأحد', Carbon\Carbon::MONDAY => 'الإثنين', Carbon\Carbon::TUESDAY => 'الثلاثاء', Carbon\Carbon::WEDNESDAY => 'الأربعاء', Carbon\Carbon::THURSDAY => 'الخميس', Carbon\Carbon::FRIDAY => 'الجمعة'];
     $chip = function ($a) use ($chipStyle) {
         $dim = in_array($a->status, ['cancelled', 'rejected'], true) ? ' opacity-60' : '';
+        $me = auth('staff')->user();
+        $isDoc = $me && $me->isDoctor();
+        // السكرتير بيشوف الحجز اللي خلص بلون «مؤكد» (مفيش «تم الكشف» عندها)
+        $styleKey = ($me && $me->isSecretary() && $a->status === 'completed') ? 'confirmed' : $a->status;
         // اسم الدكتور بنقطة لونه جوه الشريحة — صاحب العيادة يشوف كل دكتور لمين
-        return '<a href="'.e(route('admin.appointments.show', $a)).'" title="'.e($a->patient_name.' — '.$a->doctor->name.' — '.$a->status_label).'" class="block truncate rounded-lg px-2 py-1 text-[11px] font-bold ring-1 '.e($chipStyle[$a->status] ?? $chipStyle['pending']).$dim.'">'
-            .'<span class="font-mono">'.e(\App\Support\TimeFmt::display($a->start_time)).'</span> '
-            .'<span class="dcol-'.$a->doctor->id.' me-0.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full align-middle"></span> '
-            .e($a->patient_name)
-            .'<span class="font-semibold opacity-70"> · '.e($a->doctor->displayName()).'</span></a>';
+        $tip = $a->patient_name.' — '.$a->doctor->displayName().' — '.\App\Support\TimeFmt::display($a->start_time).' — '.\App\Models\Appointment::labelForStatus($a->status, $me);
+
+        // الشريحة سطرين — الساعة والاسم فوق، الدكتور والحالة تحت (الحالة مكتوبة مش لون بس)
+        return '<a href="'.e(route('admin.appointments.show', $a)).'" data-tip="'.e($tip).'" class="block rounded-lg px-2 py-1 text-[11px] font-bold leading-4 ring-1 '.e($chipStyle[$styleKey] ?? $chipStyle['pending']).$dim.'">'
+            .'<span class="flex items-start gap-1">'
+            .'<span class="shrink-0 font-mono">'.e(\App\Support\TimeFmt::display($a->start_time)).'</span>'
+            .'<span class="dcol-'.$a->doctor->id.' mt-1 inline-block h-1.5 w-1.5 shrink-0 rounded-full"></span>'
+            .'<span class="min-w-0 flex-1 break-words">'.e($a->patient_name).'</span>'
+            .'</span>'
+            .'<span class="mt-0.5 block break-words text-[10px] font-semibold opacity-75">'.($isDoc ? '' : e($a->doctor->displayName()).' · ').e(\App\Models\Appointment::labelForStatus($a->status, $me)).'</span>'
+            .'</a>';
     };
     $leaveChip = fn ($l) => '<div class="block truncate rounded-lg bg-violet-100 px-2 py-1 text-[11px] font-bold text-violet-800 ring-1 ring-violet-300 dark:bg-violet-500/15 dark:text-violet-200 dark:ring-violet-500/40" title="إجازة" data-leave>إجازة: '.e($l->doctor->name).'</div>';
 @endphp
@@ -74,7 +84,7 @@
                     <span class="block truncate font-bold text-slate-900 dark:text-white">{{ $a->patient_name }}</span>
                     <span class="block truncate text-xs text-slate-500 dark:text-slate-400">{{ $a->doctor->name }} — {{ $a->service?->name ?? 'كشف عادي' }}</span>
                 </span>
-                @include('partials.status-badge', ['status' => $a->status, 'label' => $a->status_label])
+                @include('partials.status-badge', ['status' => $a->status, 'label' => \App\Models\Appointment::labelForStatus($a->status, auth('staff')->user())])
             </a>
         @empty
             <div class="py-14 text-center text-slate-400">مفيش حجوزات في اليوم ده</div>
@@ -133,7 +143,7 @@
                         @if ($list->count() > 2)
                             <button type="button" class="block w-full rounded-lg text-center text-[10px] font-bold text-brand-600 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-navy-800" data-day-more
                                 data-day-label="{{ $d->locale('ar')->isoFormat('dddd D MMMM YYYY') }}"
-                                data-day-items="{{ $list->map(fn ($a) => ['t' => \App\Support\TimeFmt::display($a->start_time), 'p' => $a->patient_name, 'd' => $a->doctor->displayName(), 'dc' => 'dcol-'.$a->doctor->id, 's' => $a->status_label, 'c' => $chipStyle[$a->status] ?? $chipStyle['pending'], 'u' => route('admin.appointments.show', $a)])->toJson(JSON_UNESCAPED_UNICODE) }}">
+                                data-day-items="{{ $list->map(fn ($a) => ['t' => \App\Support\TimeFmt::display($a->start_time), 'p' => $a->patient_name, 'd' => auth('staff')->user()->isDoctor() ? '' : $a->doctor->displayName(), 'dc' => 'dcol-'.$a->doctor->id, 's' => \App\Models\Appointment::labelForStatus($a->status, auth('staff')->user()), 'c' => $chipStyle[(auth('staff')->user()->isSecretary() && $a->status === 'completed') ? 'confirmed' : $a->status] ?? $chipStyle['pending'], 'u' => route('admin.appointments.show', $a)])->toJson(JSON_UNESCAPED_UNICODE) }}">
                                 +{{ $list->count() - 2 }} تاني
                             </button>
                         @endif

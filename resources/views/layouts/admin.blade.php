@@ -115,7 +115,7 @@
 
     {{-- المحتوى --}}
     <div class="flex min-w-0 flex-1 flex-col">
-        <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200/80 bg-white/95 px-4 sm:px-6">
+        <header class="sticky top-0 z-[60] flex h-16 items-center gap-3 border-b border-slate-200/80 bg-white/95 px-4 sm:px-6">
             <button id="sidebarToggle" class="icon-btn lg:hidden" aria-label="القايمة"><x-icon name="menu" class="h-6 w-6" /></button>
             <h1 class="text-lg font-black text-slate-900 dark:text-white">@yield('title', 'لوحة التحكم')</h1>
             {{-- البحث العام اتشال من الترويسة (كل صفحة عندها بحثها وفلاترها) — المجموعة دايمًا على الشمال --}}
@@ -131,7 +131,7 @@
                             <span class="absolute -top-1 -start-1 grid h-4.5 min-w-[1.125rem] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-black leading-4 text-white ring-2 ring-white dark:ring-navy-900" data-bell-count>{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>
                         @endif
                     </button>
-                    <div id="bellPanel" class="menu-panel hidden w-[21rem] max-w-[calc(100vw-1.5rem)] !p-0" data-bell-panel>
+                    <div id="bellPanel" class="menu-panel hidden w-[23rem] max-w-[calc(100vw-1.5rem)] !p-0" data-bell-panel>
                         <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2 dark:border-navy-800">
                             <span class="text-sm font-black text-slate-900 dark:text-white">الإشعارات</span>
                             @if ($unreadCount)
@@ -141,21 +141,44 @@
                                 </form>
                             @endif
                         </div>
-                        <div class="max-h-[min(60vh,22rem)] overflow-y-auto overscroll-contain">
-                            @forelse ($bellItems as $n)
+                        <div class="relative">
+                        <div class="overflow-visible">
+                            @forelse (collect($bellItems)->take(2) as $n)
                                 <a href="{{ route('admin.notifications.open', $n->id) }}" class="flex items-start gap-2.5 border-b border-slate-100 px-3 py-2.5 transition last:border-0 hover:bg-slate-50 dark:border-navy-800 dark:hover:bg-navy-800/60 {{ $n->unread() ? 'bg-brand-50/60 dark:bg-brand-500/5' : '' }}">
                                     <span class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full {{ $n->unread() ? 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-300' : 'bg-slate-100 text-slate-400 dark:bg-navy-800 dark:text-slate-500' }}"><x-icon name="bell" class="h-4 w-4" /></span>
-                                    <span class="min-w-0 flex-1">
+                                    <span class="min-w-0 flex-1 text-start">
                                         @php($bellText = \App\Support\BellText::for($n, $me))
-                                        <span class="block truncate text-sm font-bold text-slate-900 dark:text-white">{{ $bellText['title'] }}</span>
-                                        <span class="block text-xs text-slate-500 dark:text-slate-400">{{ \Illuminate\Support\Str::limit($bellText['body'], 70) }}</span>
-                                        <span class="mt-0.5 block text-[11px] text-slate-400 dark:text-slate-500">{{ $n->created_at->locale('ar')->diffForHumans() }}</span>
+                                        <?php                                            // نفصل اسم الدكتور والتاريخ/الوقت والكود في سطور مستقلة بدل باراجراف واحد
+                                            $parts = preg_split('/\s+يوم\s+/u', trim($bellText['body']), 2);
+                                            $who = $parts[0] ?? '';
+                                            $rest = $parts[1] ?? '';
+                                            $code = '';
+                                            if ($rest !== '' && preg_match('/^(.*?)\s*\((كود[^)]*)\)\s*$/u', $rest, $m)) {
+                                                $rest = trim($m[1]);
+                                                $code = $m[2];
+                                            }
+                                        ?>
+                                        <span class="block break-words text-[13px] font-bold leading-5 text-slate-900 dark:text-white">{{ $bellText['title'] }}</span>
+                                        @if ($who !== '')
+                                            <span class="mt-0.5 block break-words text-[11px] font-bold text-slate-600 dark:text-slate-300">{{ $who }}</span>
+                                        @endif
+                                        @if ($rest !== '')
+                                            <span class="block break-words text-[11px] text-slate-500 dark:text-slate-400">يوم {{ $rest }}</span>
+                                        @endif
+                                        <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-400 dark:text-slate-500">
+                                            @if ($code !== '')
+                                                <span class="rounded bg-slate-100 px-1.5 py-0.5 font-mono font-bold text-slate-500 dark:bg-white/5 dark:text-slate-400">{{ $code }}</span>
+                                            @endif
+                                            <span>{{ $n->created_at->locale('ar')->diffForHumans() }}</span>
+                                        </span>
                                     </span>
                                     @if ($n->unread())<span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand-500" aria-label="جديد"></span>@endif
                                 </a>
                             @empty
                                 <div class="px-3 py-8 text-center text-sm text-slate-400">مفيش إشعارات لسه</div>
                             @endforelse
+                        </div>
+                        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-white to-transparent dark:from-[#0f1b33]"></div>
                         </div>
                         <a href="{{ route('admin.notifications.index') }}" class="block border-t border-slate-100 px-3 py-2.5 text-center text-sm font-bold text-brand-700 hover:bg-slate-50 dark:border-navy-800 dark:text-brand-300 dark:hover:bg-navy-800/60">عرض كل الإشعارات</a>
                     </div>

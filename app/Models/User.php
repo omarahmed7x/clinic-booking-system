@@ -83,6 +83,12 @@ class User extends Authenticatable
         return $this->role === self::DOCTOR;
     }
 
+    /** السكرتير/الاستقبال */
+    public function isSecretary(): bool
+    {
+        return $this->role === self::SECRETARY;
+    }
+
     public function hasTwoFactor(): bool
     {
         return $this->two_factor_confirmed_at !== null && filled($this->two_factor_secret);

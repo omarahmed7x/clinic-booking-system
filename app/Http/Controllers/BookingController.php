@@ -43,7 +43,7 @@ class BookingController extends Controller
         return view('booking', [
             'user' => Auth::guard('web')->user(),
             'doctors' => Doctor::with('account:id,avatar_path')->where('is_active', true)->where('accepting_bookings', true)->ordered()->get(),
-            'specialties' => Specialty::activeCached(),
+            'specialties' => Specialty::activeList(),
             'services' => Service::where('is_active', true)->get(),
             'selectedDoctor' => $request->integer('doctor'),
             'selectedService' => $request->integer('service'),

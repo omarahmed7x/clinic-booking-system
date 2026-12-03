@@ -68,7 +68,7 @@
     <button class="btn btn-primary btn-sm">بحث</button>
     <a href="{{ route('admin.dashboard', ['all' => 1]) }}" class="btn btn-secondary btn-sm" title="كل الحجوزات حتى القديمة">الكل</a>
     @if (request()->hasAny(['q', 'doctor', 'status', 'date', 'all']))
-        <a href="{{ route('admin.dashboard') }}" class="bk-clear" title="مسح الفلاتر"><x-icon name="x" class="h-4 w-4" /></a>
+        <a href="{{ route('admin.dashboard') }}" class="bk-clear" title="مسح الفلاتر"><x-icon name="reset" class="h-3.5 w-3.5" /> مسح الفلاتر</a>
     @endif
 </form>
 @endunless

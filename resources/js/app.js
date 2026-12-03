@@ -181,7 +181,11 @@ document.addEventListener('click', (e) => {
         });
         document.addEventListener('click', (e) => { const path = e.composedPath ? e.composedPath() : []; if (!path.includes(wrap) && !wrap.contains(e.target)) close(); });
         build();
+        // إعادة بناء القائمة بعد أي تغيير في الأوبشنز (مثل فلترة الدكاترة بالتخصص)
+        wrap._rebuild = build;
     };
+    // يعيد بناء كل القوائم المخصصة بعد تغيير الأوبشنز
+    window.__rebuildSelects = () => document.querySelectorAll('.sel').forEach((w) => { if (w._rebuild) w._rebuild(); });
     const run = () => document.querySelectorAll('select').forEach(enhance);
     run();
     // قوائم بتتبني بعد كده (مودالات/فورمات) — راقب الإضافات
@@ -1324,36 +1328,56 @@ document.addEventListener('change', (e) => {
     run();
 })();
 
-// ---------- فلترة الأطباء بالتخصص (حجز الموقع) ----------
+// ---------- فلترة الأطباء بالتخصص (الموقع + الاستقبال) ----------
 document.addEventListener('change', (e) => {
     const sel = e.target.closest && e.target.closest('[data-doctor-filter]');
     if (!sel) return;
-    const want = sel.value;
-    // (أ) قائمة دكتور في select (الاستقبال): إخفاء الأوبشنز
+    const want = String(sel.value || '');
+    const same = (v) => !want || String(v || '') === want;
+
+    // (أ) قائمة دكتور في select (الاستقبال): نفلتر الأوبشنز ثم نعيد بناء القائمة المخصصة
     const target = sel.dataset.target ? document.querySelector(sel.dataset.target) : null;
     if (target) {
         Array.from(target.options).forEach((opt) => {
             if (!opt.value) return;
-            const match = !want || opt.dataset.specialtyId === want;
+            const match = same(opt.dataset.specialtyId);
             opt.hidden = !match;
             opt.disabled = !match;
-            if (!match && opt.selected) target.value = '';
         });
+        const cur = target.options[target.selectedIndex];
+        if (cur && cur.disabled) {
+            target.value = '';
+            target.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        if (window.__rebuildSelects) window.__rebuildSelects();
         return;
     }
+
+    // (ب) كروت الدكاترة (الموقع)
     const grid = document.querySelector('#doctorGrid');
     if (!grid) return;
     let visible = 0;
     grid.querySelectorAll('.doctor-card').forEach((card) => {
-        const match = !want || card.dataset.specialtyId === want;
+        const match = same(card.dataset.specialtyId);
         card.hidden = !match;
+        card.classList.toggle('hidden', !match);
         if (!match) {
             const r = card.querySelector('input[name=doctor_id]');
-            if (r && r.checked) r.checked = false;
+            if (r && r.checked) {
+                r.checked = false;
+                r.dispatchEvent(new Event('change', { bubbles: true }));
+            }
         } else { visible++; }
     });
     const empty = document.querySelector('[data-doctor-empty]');
     if (empty) empty.hidden = visible !== 0;
+});
+
+// لو الصفحة رجعت بتخصص محدد (بعد خطأ في الفاليديشن) نطبق الفلتر أول ما الصفحة تحمل
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-doctor-filter]').forEach((sel) => {
+        if (sel.value) sel.dispatchEvent(new Event('change', { bubbles: true }));
+    });
 });
 
 // ---------- حارس تحميل — لو الصفحة ما خلصتش خلال 12 ثانية، تظهر رسالة واضحة بدل تعليق ----------

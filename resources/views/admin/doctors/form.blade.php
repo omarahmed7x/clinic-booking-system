@@ -13,7 +13,7 @@
         <div><label class="label" for="f-specialty-id">التخصص</label>
             <select id="f-specialty-id" name="specialty_id" class="input" required>
                 <option value="">اختار التخصص</option>
-                @foreach (\App\Models\Specialty::activeCached() as $sp)<option value="{{ $sp->id }}" @selected(old('specialty_id', $doctor->specialty_id) == $sp->id)>{{ $sp->name }}</option>@endforeach
+                @foreach (\App\Models\Specialty::activeList() as $sp)<option value="{{ $sp->id }}" @selected(old('specialty_id', $doctor->specialty_id) == $sp->id)>{{ $sp->name }}</option>@endforeach
             </select>@error('specialty_id')<p class="err">{{ $message }}</p>@enderror</div>
         <div class="sm:col-span-2"><label class="label" for="f-bio">نبذة</label><textarea id="f-bio" name="bio" rows="3" class="input">{{ old('bio', $doctor->bio) }}</textarea></div>
         <div><label class="label" for="f-fee">سعر الكشف ({{ \App\Models\Setting::get('currency', 'جنيه') }})</label><input type="number" min="0" id="f-fee" name="fee" class="input" value="{{ old('fee', $doctor->fee ?? 0) }}" required></div>

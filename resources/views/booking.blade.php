@@ -307,17 +307,6 @@
     updateSteps();
     refreshDays(); loadSlots(true); // لو الصفحة رجعت بأخطاء، نرجّع الاختيارات
 
-    // فلتر التخصص: يخبي ويظهر كروت الدكاترة
-    const chips = document.querySelectorAll('.spec-chip');
-    chips.forEach(c => c.addEventListener('click', () => {
-        chips.forEach(x => {
-            x.className = 'spec-chip rounded-full bg-white px-4 py-1.5 text-xs font-bold text-slate-600 ring-1 ring-slate-200 transition hover:ring-brand-300';
-        });
-        c.className = 'spec-chip rounded-full bg-brand-600 px-4 py-1.5 text-xs font-bold text-white ring-2 ring-brand-600';
-        const spec = c.dataset.spec;
-        document.querySelectorAll('.doctor-card').forEach(card => {
-            card.classList.toggle('hidden', spec !== '' && card.dataset.specialty !== spec);
-        });
-    }));
+    // فلتر التخصص بقى في app.js (data-doctor-filter) عشان يشتغل في الموقع والاستقبال بنفس الكود
 </script>
 @endsection
