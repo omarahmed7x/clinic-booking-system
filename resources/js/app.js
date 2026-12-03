@@ -325,8 +325,7 @@ document.addEventListener('click', (e) => {
         };
 
         // ---- منتقي الوقت ----
-        // منتقي الوقت الجديد (v30): شبكة ساعات + شبكات دقايق ظاهرة مع بعض —
-        // تختار الساعة وتختار الدقيقة على طول من غير ما تدوس تاني، والدقيقة بتقفل المنتقي.
+        // منتقي وقت صغير وحديث (v31): ساعة ← دقيقة ← «تم»، وص/م تحت.
         const drawTime = () => {
             const cur = (inp.value || '09:00').slice(0, 5).split(':').map(Number);
             let h = Number.isFinite(cur[0]) ? cur[0] : 9;
@@ -334,40 +333,34 @@ document.addEventListener('click', (e) => {
             const render = () => {
                 const hours = FMT24 ? Array.from({ length: 24 }, (_, i) => i) : [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
                 const mins = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
-                const hLabel = (i) => (FMT24 ? pad(i) : (i % 12 === 0 ? 12 : i % 12));
-                let html = '<div class="tp-head"><span class="tp-title">' + (FMT24 ? pad(h) + ':' + pad(m) : label12(h, m)) + '</span>'
-                    + '<span class="tp-hint">اختار الساعة وبعدها الدقيقة</span></div>';
-                html += '<div class="tp-group"><span class="tp-label">الساعة</span><div class="tp-grid tp-hours">';
-                const hd = h % 12 === 0 ? 12 : h % 12; // ساعة العرض في نظام 12
+                const hd = h % 12 === 0 ? 12 : h % 12;
+                let html = '<div class="tp-head"><span class="tp-title">' + (FMT24 ? pad(h) + ':' + pad(m) : label12(h, m)) + '</span></div>';
+                html += '<div class="tp-grid tp-hours">';
                 hours.forEach((val) => {
-                    // في نظام 12: الرقم بيمثّل نفس نصف اليوم الحالي (ص/م بيتغير بزر لوحده)
                     const real = FMT24 ? val : (val === 12 ? 0 : val) + (h >= 12 ? 12 : 0);
                     const on = FMT24 ? val === h : val === hd;
-                    html += '<button type="button" class="tp-chip' + (on ? ' is-on' : '') + '" data-h="' + real + '">' + hLabel(val) + '</button>';
+                    html += '<button type="button" class="tp-chip' + (on ? ' is-on' : '') + '" data-h="' + real + '">' + (FMT24 ? pad(val) : val) + '</button>';
                 });
-                html += '</div></div><div class="tp-group"><span class="tp-label">الدقيقة</span><div class="tp-grid tp-mins">';
+                html += '</div><div class="tp-sep"></div><div class="tp-grid tp-mins">';
                 mins.forEach((val) => {
                     html += '<button type="button" class="tp-chip' + (val === m ? ' is-on' : '') + '" data-min="' + val + '">' + pad(val) + '</button>';
                 });
-                html += '</div></div><div class="tp-foot"><button type="button" class="tp-ampm" data-ampm>' + (h >= 12 ? 'م' : 'ص') + '</button>'
+                html += '</div><div class="tp-foot"><button type="button" class="tp-ampm" data-ampm>' + (h >= 12 ? 'م' : 'ص') + '</button>'
                     + '<button type="button" class="tp-done" data-ok>تم</button></div>';
                 p.innerHTML = html;
 
-                // تغيير الساعة: يفضل المنتقي مفتوح عشان تختار الدقيقة على طول
+                // اختيار الساعة: يفضل مفتوح عشان تختار الدقيقة بعده
                 p.querySelectorAll('[data-h]').forEach((b) => b.addEventListener('click', () => {
                     h = Number(b.dataset.h);
-                    setVal(pad(h) + ':' + pad(m));
                     render();
                 }));
-                // اختيار الدقيقة: بيثبت القيمة ويقفل على طول
                 p.querySelectorAll('[data-min]').forEach((b) => b.addEventListener('click', () => {
                     m = Number(b.dataset.min);
-                    setVal(pad(h) + ':' + pad(m));
-                    close();
-                    btn.focus();
+                    render();
                 }));
                 const ampm = p.querySelector('[data-ampm]');
-                if (ampm) ampm.addEventListener('click', () => { h = (h + 12) % 24; setVal(pad(h) + ':' + pad(m)); render(); });
+                if (ampm) ampm.addEventListener('click', () => { h = (h + 12) % 24; render(); });
+                // «تم» هو اللي بيثبت القيمة ويقفل
                 p.querySelector('[data-ok]').addEventListener('click', () => { setVal(pad(h) + ':' + pad(m)); close(); btn.focus(); });
             };
             render();
@@ -377,7 +370,7 @@ document.addEventListener('click', (e) => {
         const place = () => {
             const pad = 8;
             const r = btn.getBoundingClientRect();
-            const w = Math.min(328, window.innerWidth - 2 * pad);
+            const w = Math.min(kind === 'time' ? 244 : 328, window.innerWidth - 2 * pad);
             p.style.width = w + 'px';
             p.style.visibility = 'hidden';
             p.hidden = false;

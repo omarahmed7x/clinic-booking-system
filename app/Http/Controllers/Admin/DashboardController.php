@@ -66,6 +66,10 @@ class DashboardController extends Controller
             'days' => $days,
             'top_doctors' => $user->isDoctor() ? collect() : Doctor::withCount(['appointments as c' => fn ($q) => $q->whereNotIn('status', Appointment::FREES_SLOT)])->orderByDesc('c')->limit(5)->get(['id', 'name', 'color']),
             'doctors_count' => Doctor::where('is_active', true)->count(),
+            // أقرب حجز جاي (لشريط «النهاردة»)
+            'next' => $base()->whereDate('date', '>=', $today->toDateString())
+                ->whereIn('status', [Appointment::PENDING, Appointment::CONFIRMED])
+                ->orderBy('date')->orderBy('start_time')->first(),
         ];
     }
 

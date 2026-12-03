@@ -4,129 +4,184 @@
 @section('content')
 @php
     $isDoc = auth('staff')->user()->isDoctor();
-    // الدكتور بيشوف الحالات المؤكدة وبعدها بس (مفيش انتظار/إلغاء/رفض)
     $statusLabels = $isDoc ? collect(\App\Models\Appointment::STATUS_LABELS)->only(\App\Models\Appointment::DOCTOR_VISIBLE)->all() : \App\Models\Appointment::STATUS_LABELS;
     $byStatus = $stats['by_status'];
     $totalAll = max(1, array_sum(array_map(fn ($k) => (int) ($byStatus[$k] ?? 0), array_keys($statusLabels))));
 
-    // كروت المؤشرات: الرقم + سطر توضيحي + نسبة من الإجمالي + شريط
-    $cards = [
-        ['حجوزات النهاردة', (int) $stats['today'], 'calendar-check', 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300', 'bg-brand-500',
-            'النهاردة في الجدول', (int) round(min(100, $stats['today'] / max(1, $stats['month_total']) * 100))],
-        ['قيد الانتظار', (int) $stats['pending'], 'clock', 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300', 'bg-amber-500',
-            'مستنية تأكيد العيادة', (int) round(min(100, $stats['pending'] / $totalAll * 100))],
-        ['مؤكدة (جاية)', (int) $stats['confirmed'], 'check-circle', 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300', 'bg-emerald-500',
-            'مؤكدة ولسه جاية', (int) round(min(100, $stats['confirmed'] / $totalAll * 100))],
-        ['ملغية', (int) $stats['cancelled'], 'x-circle', 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300', 'bg-rose-500',
-            'ملغية + مرفوضة', (int) round(min(100, $stats['cancelled'] / $totalAll * 100))],
+    // الأرقام الأساسية في شريط واحد (مش 4 كروت منفصلة)
+    $strip = [
+        ['حجوزات النهاردة', (int) $stats['today'], 'text-brand-700 dark:text-brand-300'],
+        ['قيد الانتظار', (int) $stats['pending'], 'text-amber-600 dark:text-amber-400'],
+        ['مؤكدة جاية', (int) $stats['confirmed'], 'text-emerald-600 dark:text-emerald-400'],
+        ['ملغية', (int) $stats['cancelled'], 'text-rose-600 dark:text-rose-400'],
     ];
     if ($isDoc) {
-        $cards = [$cards[0], $cards[2]];
+        $strip = [$strip[0], $strip[2]];
     }
 
-    // صفوف توزيع الحالات (نسبة + عدد) — العرض بيتحسب هنا ويتكتب في <style nonce> (ممنوع style مضمّن)
+    // الحالات مرتّبة بالعدد (أشرطة أفقية) — مش ليستة شيبات
     $statusRows = [];
     foreach ($statusLabels as $k => $label) {
-        $c = (int) ($byStatus[$k] ?? 0);
-        $statusRows[$k] = ['label' => $label, 'count' => $c, 'pct' => (int) round($c / $totalAll * 100)];
+        $statusRows[$k] = ['label' => $label, 'count' => (int) ($byStatus[$k] ?? 0)];
     }
+    uasort($statusRows, fn ($a, $b) => $b['count'] <=> $a['count']);
+
+    $weekMax = max(1, (int) $stats['days']->max('count'));
     $topMax = max(1, (int) ($stats['top_doctors']->max('c') ?? 1));
+    $next = $stats['next'] ?? null;
 
     $dynCss = '';
-    foreach ($cards as $i => $c) {
-        $dynCss .= '.kpi-fill-'.$i.'{width:'.max(2, (int) $c[6]).'%}';
-    }
     foreach ($statusRows as $k => $r) {
-        $dynCss .= '.seg-'.$k.'{width:'.($r['count'] ? max(1, $r['pct']) : 0).'%}';
+        $dynCss .= '.st-fill-'.$k.'{width:'.($r['count'] ? max(3, (int) round($r['count'] / $totalAll * 100)) : 0).'%}';
+    }
+    foreach ($stats['days'] as $i => $d) {
+        $dynCss .= '.wk-fill-'.$i.'{width:'.($d['count'] ? max(6, (int) round($d['count'] / $weekMax * 100)) : 2).'%}';
     }
     foreach ($stats['top_doctors'] as $i => $td) {
-        $dynCss .= '.td-fill-'.$i.'{width:'.max(3, (int) round(($td->c / $topMax) * 100)).'%}';
+        $dynCss .= '.lb-fill-'.$i.'{width:'.max(4, (int) round(($td->c / $topMax) * 100)).'%}';
     }
 @endphp
 <style nonce="{{ request()->attributes->get('csp_nonce') }}">{!! $dynCss !!}</style>
 
-{{-- ===== مؤشرات سريعة ===== --}}
-<div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-    @foreach ($cards as $i => [$label, $num, $ic, $tint, $bar, $hint, $share])
-        <div class="kpi-card">
-            <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                    <p class="kpi-label">{{ $label }}</p>
-                    <p class="kpi-num">{{ $num }}</p>
-                </div>
-                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl {{ $tint }}"><x-icon :name="$ic" class="h-5 w-5" /></span>
-            </div>
-            <div class="mt-3 flex items-center justify-between gap-2">
-                <span class="kpi-hint truncate">{{ $hint }}</span>
-                <span class="kpi-share">{{ $share }}%</span>
-            </div>
-            <div class="kpi-track"><span class="kpi-fill-{{ $i }} block h-full rounded-full {{ $bar }}"></span></div>
-        </div>
-    @endforeach
-</div>
-
-<div class="mt-5 grid gap-4 lg:grid-cols-3">
-    {{-- الرسم البياني --}}
-    <div class="card lg:col-span-2">
-        <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+{{-- ===== 1) شريط «النهاردة»: كارت واحد فيه الأرقام + أقرب حجز + إجراءات ===== --}}
+<div class="grid gap-4 lg:grid-cols-3">
+    <div class="card lg:col-span-2 !p-0">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-navy-700/60">
             <div>
-                <h2 class="panel-title">الحجوزات في الـ 7 أيام الجاية</h2>
-                <p class="panel-sub mt-1">حجوزات الشهر ده: <b class="text-slate-700 dark:text-slate-200">{{ $stats['month_total'] }}</b> · النهاردة: <b class="text-slate-700 dark:text-slate-200">{{ $stats['today'] }}</b></p>
+                <p class="text-[11px] font-extrabold tracking-wide text-slate-400">{{ $isDoc ? 'يومك' : 'النهاردة' }} · {{ now()->locale('ar')->isoFormat('dddd D MMMM') }}</p>
+                <h2 class="mt-1 text-lg font-black text-slate-900 dark:text-white">{{ $isDoc ? 'حالاتك المؤكدة' : 'ملخّص العيادة' }}</h2>
             </div>
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-[11px] font-black text-brand-700 ring-1 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/30">
-                <span class="h-1.5 w-1.5 rounded-full bg-cyan-500"></span> النهاردة
-            </span>
+            <div class="flex flex-wrap items-center gap-2">
+                @unless ($isDoc)
+                    <a href="{{ route('admin.dashboard', ['status' => 'pending']) }}" class="btn btn-secondary btn-sm"><x-icon name="clock" class="h-4 w-4" /> راجع الانتظار ({{ (int) $stats['pending'] }})</a>
+                    <a href="{{ route('admin.bookings.create') }}" class="btn btn-primary btn-sm"><x-icon name="plus" class="h-4 w-4" /> حجز جديد</a>
+                @endunless
+            </div>
         </div>
-        @include('partials.bar-chart', ['days' => $stats['days']])
+        <div class="grid grid-cols-2 divide-slate-100 sm:grid-cols-4 sm:divide-x sm:divide-x-reverse dark:divide-navy-700/60">
+            @foreach ($strip as [$label, $num, $tone])
+                <div class="px-5 py-5 text-center sm:text-start">
+                    <div class="text-3xl font-black leading-none tabular-nums {{ $tone }}">{{ $num }}</div>
+                    <div class="mt-1.5 text-[11px] font-bold text-slate-400">{{ $label }}</div>
+                </div>
+            @endforeach
+        </div>
     </div>
 
-    {{-- توزيع الحالات + الأكثر حجزًا --}}
-    <div class="flex flex-col gap-4">
-        <div class="card">
-            <div class="mb-4 flex items-center justify-between">
-                <h2 class="panel-title">توزيع الحالات</h2>
-                <span class="panel-sub">إجمالي {{ array_sum(array_map(fn ($r) => $r['count'], $statusRows)) }}</span>
-            </div>
-            <div class="seg-track">
-                @foreach ($statusRows as $k => $r)
-                    @continue(! $r['count'])
-                    <span class="seg-{{ $k }} dot-{{ $k }} h-full" title="{{ $r['label'] }}: {{ $r['count'] }}"></span>
-                @endforeach
-            </div>
-            <ul class="mt-4 space-y-2.5">
-                @foreach ($statusRows as $k => $r)
-                    <li class="flex items-center gap-2 text-sm">
-                        <span class="dot-{{ $k }} h-2 w-2 shrink-0 rounded-full"></span>
-                        <span class="min-w-0 flex-1 truncate font-semibold text-slate-600 dark:text-slate-300">{{ $r['label'] }}</span>
-                        <span class="tabular-nums font-black text-slate-900 dark:text-white">{{ $r['count'] }}</span>
-                        <span class="w-9 text-end text-[11px] font-bold tabular-nums text-slate-400">{{ $r['pct'] }}%</span>
-                    </li>
-                @endforeach
-            </ul>
+    {{-- أقرب حجز --}}
+    <div class="card !p-0">
+        <div class="border-b border-slate-100 px-5 py-4 dark:border-navy-700/60">
+            <p class="text-[11px] font-extrabold tracking-wide text-slate-400">أقرب حجز</p>
         </div>
-
-        @unless ($isDoc)
-        <div class="card flex-1">
-            <h2 class="panel-title mb-4">الأكثر حجزًا</h2>
-            <ol class="space-y-3">
-                @forelse ($stats['top_doctors'] as $i => $td)
-                    <li class="flex items-center gap-2.5">
-                        <span class="rank-badge">{{ $i + 1 }}</span>
-                        <span class="dcol-{{ $td->id }} grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-black text-white">{{ mb_substr(trim(preg_replace('/^(د\.?|دكتور|دكتورة)\s*/u', '', $td->name)), 0, 1) }}</span>
-                        <div class="min-w-0 flex-1">
-                            <div class="line-clamp-2 text-[13px] font-bold leading-5 text-slate-800 dark:text-slate-100">{{ $td->name }}</div>
-                            <div class="mini-track"><span class="td-fill-{{ $i }} block h-full rounded-full bg-brand-500"></span></div>
+        @if ($next)
+            <div class="px-5 py-4">
+                <div class="flex items-center gap-3">
+                    <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+                        <span class="text-[13px] font-black leading-none">{{ \App\Support\TimeFmt::display($next->start_time) }}</span>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="break-words text-sm font-extrabold text-slate-900 dark:text-white">{{ $next->patient_name }}</div>
+                        <div class="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                            <span class="dcol-{{ $next->doctor->id }} h-1.5 w-1.5 rounded-full"></span>
+                            <span class="break-words">{{ $next->doctor->name }}</span>
                         </div>
-                        <span class="tabular-nums text-sm font-black text-slate-900 dark:text-white">{{ $td->c }}</span>
-                    </li>
-                @empty
-                    <li class="text-sm font-semibold text-slate-400">مفيش حجوزات لسه.</li>
-                @endforelse
-            </ol>
-        </div>
-        @endunless
+                    </div>
+                </div>
+                <div class="mt-3 flex items-center justify-between gap-2">
+                    @include('partials.status-badge', ['status' => $next->status, 'label' => $next->status_label])
+                    <a href="{{ route('admin.appointments.show', $next) }}" class="text-[11px] font-black text-brand-700 hover:underline dark:text-brand-300">التفاصيل ←</a>
+                </div>
+            </div>
+        @else
+            <p class="px-5 py-8 text-center text-sm font-semibold text-slate-400">مفيش حجوزات جاية.</p>
+        @endif
     </div>
 </div>
+
+{{-- ===== 2) أسبوعك (ليستة أيام) + الحالات (أشرطة مرتّبة) ===== --}}
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <div class="card">
+        <div class="mb-4 flex items-center justify-between">
+            <h2 class="panel-title">أسبوعك</h2>
+            <span class="panel-sub">الشهر: {{ (int) $stats['month_total'] }}</span>
+        </div>
+        <ul class="space-y-2.5">
+            @foreach ($stats['days'] as $i => $d)
+                <li class="flex items-center gap-3">
+                    <span class="w-20 shrink-0 text-[11px] font-extrabold text-slate-500 dark:text-slate-400">{{ $d['day'] }}</span>
+                    <span class="w-10 shrink-0 text-[11px] font-bold tabular-nums text-slate-400" dir="ltr">{{ $d['date'] }}</span>
+                    <span class="mini-track flex-1"><span class="wk-fill-{{ $i }} block h-full rounded-full bg-brand-500"></span></span>
+                    <span class="w-6 text-end text-[13px] font-black tabular-nums text-slate-900 dark:text-white">{{ $d['count'] }}</span>
+                </li>
+            @endforeach
+        </ul>
+    </div>
+
+    <div class="card">
+        <div class="mb-4 flex items-center justify-between">
+            <h2 class="panel-title">الحالات</h2>
+            <span class="panel-sub">إجمالي {{ array_sum(array_column($statusRows, 'count')) }}</span>
+        </div>
+        <ul class="space-y-3">
+            @foreach ($statusRows as $k => $r)
+                <li>
+                    <div class="flex items-center justify-between gap-2 text-[12px]">
+                        <span class="flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-300">
+                            <span class="dot-{{ $k }} h-2 w-2 rounded-full"></span>{{ $r['label'] }}
+                        </span>
+                        <span class="tabular-nums font-black text-slate-900 dark:text-white">{{ $r['count'] }}
+                            <span class="text-[10px] font-bold text-slate-400">{{ (int) round($r['count'] / $totalAll * 100) }}%</span>
+                        </span>
+                    </div>
+                    <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-navy-800">
+                        <span class="st-fill-{{ $k }} dot-{{ $k }} block h-full rounded-full"></span>
+                    </div>
+                </li>
+            @endforeach
+        </ul>
+    </div>
+</div>
+
+{{-- ===== 3) الأكثر حجزًا: جدول ترتيب ===== --}}
+@unless ($isDoc)
+<div class="card mt-4">
+    <div class="mb-3 flex items-center justify-between">
+        <h2 class="panel-title">الأكثر حجزًا</h2>
+        @if (auth('staff')->user()->isAdminLevel())
+            <a href="{{ route('admin.doctors.index') }}" class="text-[11px] font-black text-brand-700 hover:underline dark:text-brand-300">كل الأطباء ←</a>
+        @endif
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="text-[11px] font-bold text-slate-400">
+                    <th class="w-8 pb-2 text-start">#</th>
+                    <th class="pb-2 text-start">الدكتور</th>
+                    <th class="w-1/2 pb-2 text-start">الحصة</th>
+                    <th class="w-14 pb-2 text-end">حجوزات</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-navy-700/60">
+                @forelse ($stats['top_doctors'] as $i => $td)
+                    <tr>
+                        <td class="py-2.5 text-[11px] font-black text-slate-400">{{ $i + 1 }}</td>
+                        <td class="py-2.5">
+                            <span class="flex items-center gap-2">
+                                <span class="dcol-{{ $td->id }} grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-black text-white">{{ mb_substr(trim(preg_replace('/^(د\.?|دكتور|دكتورة)\s*/u', '', $td->name)), 0, 1) }}</span>
+                                <span class="break-words font-bold leading-5 text-slate-800 dark:text-slate-100">{{ $td->name }}</span>
+                            </span>
+                        </td>
+                        <td class="py-2.5 pe-3"><span class="mini-track block"><span class="lb-fill-{{ $i }} block h-full rounded-full bg-brand-500"></span></span></td>
+                        <td class="py-2.5 text-end text-[13px] font-black tabular-nums text-slate-900 dark:text-white">{{ $td->c }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="4" class="py-6 text-center text-sm font-semibold text-slate-400">مفيش حجوزات لسه.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+@endunless
 
 @if ($isDoc)
 {{-- الدكتور: من غير بحث أو فلاتر أو تصدير. قايمة حالاته المؤكدة بس: النهاردة والجاية، أو السجل --}}
