@@ -851,3 +851,16 @@ html.dark .border-slate-100, html.dark .border-slate-200, html.dark .border-slat
 html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
 html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: rgb(255 255 255 / .1) !important; }
 html.dark .ring-slate-100, html.dark .ring-slate-200 { --tw-ring-color: rgb(255 255 255 / .1) !important; }
+
+/* v39: سلّم الطبقات في الموقع كله
+   المحتوى < الهيدر اللاصق (60) < القوايم المنسدلة/الپوپ-أوفر (500) < المودال (70) — التوست (90) فوق الكل */
+.sel-list.is-portal { z-index: 500; }
+/* الشريط اللاصق لازم يكون معتم تمامًا عشان الصفوف متبانش من وراه */
+.bk-toolbar { background: #fff; }
+html.dark .bk-toolbar { background: var(--color-navy-900); }
+/* أي عنصر بيعمل scroll-to لازم يسيب مساحة للهيدر والشريط اللاصق */
+html { scroll-padding-top: 7.5rem; }
+.bk-day, .bk-row, [data-cal-day] { scroll-margin-top: 7.5rem; }
+/* v39: رأس اليوم في الحجوزات لاصق بخلفية معتمة — الصفوف بتعدي تحته من غير ما تبان من وراه */
+.bk-day-head { position: sticky; top: 7.6rem; z-index: 10; background: #fafcff; }
+html.dark .bk-day-head { background: #0d1729; }

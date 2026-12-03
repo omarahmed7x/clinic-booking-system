@@ -147,8 +147,25 @@ document.addEventListener('click', (e) => {
             if (items[idx]) { items[idx].classList.add('is-active'); items[idx].scrollIntoView({ block: 'nearest' }); }
             return items[idx];
         };
-        const open = () => { list.hidden = false; btn.setAttribute('aria-expanded', 'true'); wrap.classList.add('is-open'); const on = list.querySelector('.is-on'); (on || list.firstElementChild)?.scrollIntoView({ block: 'nearest' }); };
-        const close = () => { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); wrap.classList.remove('is-open'); };
+        // v39: القايمة بتتنقل لـbody وقت الفتح (portal) عشان متتحبسش جوه أي sticky أو stacking context
+        const portal = () => {
+            const r = btn.getBoundingClientRect();
+            const rtl = getComputedStyle(document.documentElement).direction === 'rtl';
+            document.body.appendChild(list);
+            list.classList.add('is-portal');
+            list.style.position = 'fixed';
+            list.style.top = Math.round(r.bottom + 6) + 'px';
+            if (rtl) { list.style.right = Math.round(window.innerWidth - r.right) + 'px'; list.style.left = 'auto'; }
+            else { list.style.left = Math.round(r.left) + 'px'; list.style.right = 'auto'; }
+            list.style.minWidth = Math.round(r.width) + 'px';
+        };
+        const unportal = () => {
+            list.classList.remove('is-portal');
+            list.removeAttribute('style');
+            if (list.parentNode !== wrap) wrap.appendChild(list);
+        };
+        const open = () => { portal(); list.hidden = false; btn.setAttribute('aria-expanded', 'true'); wrap.classList.add('is-open'); const on = list.querySelector('.is-on'); (on || list.firstElementChild)?.scrollIntoView({ block: 'nearest' }); };
+        const close = () => { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); wrap.classList.remove('is-open'); unportal(); };
         const pick = (i) => {
             const opt = sel.options[i];
             if (!opt || opt.disabled) return;
@@ -179,7 +196,8 @@ document.addEventListener('click', (e) => {
             else if (e.key === 'Enter') { e.preventDefault(); const a = list.querySelector('.is-active'); if (a) pick(Number(a.dataset.i)); }
             else if (e.key === 'Escape') { close(); btn.focus(); }
         });
-        document.addEventListener('click', (e) => { const path = e.composedPath ? e.composedPath() : []; if (!path.includes(wrap) && !wrap.contains(e.target)) close(); });
+        document.addEventListener('click', (e) => { const path = e.composedPath ? e.composedPath() : []; if (!path.includes(wrap) && !wrap.contains(e.target) && !path.includes(list)) close(); });
+        window.addEventListener('scroll', () => { if (!list.hidden) close(); }, { passive: true });
         build();
         // إعادة بناء القائمة بعد أي تغيير في الأوبشنز (مثل فلترة الدكاترة بالتخصص)
         wrap._rebuild = build;
