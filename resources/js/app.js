@@ -517,11 +517,13 @@ document.addEventListener('keydown', (e) => {
 // ---------- قفل سكرول الصفحة أثناء أي مودال + سكرول واحد جوّه المودال + العنوان ثابت ----------
 (function () {
     const root = document.documentElement;
-    let was = false;
+    // v34: المودال اللي فاتح دلوقتي (مش مجرد boolean). لو نفس المودال لسه فاتح،
+    // ممنوع نصفر السكرول — ده كان بيخلي صفحة تعديل الدكتور «تطلع لفوق» لما تضغط يوم (عمر 3:41 م)
+    let wasEl = null;
     const sync = () => {
         const open = document.querySelector('.modal-backdrop:not(.hidden)');
-        if (!!open === was) return;
-        was = !!open;
+        if (open === wasEl) return;
+        wasEl = open;
         if (open) {
             // تعويض عرض الـ scrollbar عشان الصفحة ما تقفزش
             root.style.setProperty('--sbw', (window.innerWidth - root.clientWidth) + 'px');
@@ -557,7 +559,7 @@ document.addEventListener('keydown', (e) => {
             root.style.removeProperty('--sbw');
         }
     };
-    new MutationObserver(sync).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(sync).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
     sync();
 })();
 
