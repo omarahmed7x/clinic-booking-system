@@ -51,6 +51,22 @@ npm ci && npm run build                  # لو هتعدّل الواجهة
 php artisan serve
 ```
 
+### تجربة سريعة على جهازك (بدون MySQL)
+
+`.env.example` معمول للسيرفر (`APP_ENV=production` + MySQL)، فلو هتجرّب محليًا غيّر 3 أسطر في `.env` قبل أي أمر:
+
+```bash
+composer install
+cp .env.example .env
+# في .env:  APP_ENV=local  ·  APP_DEBUG=true  ·  DB_CONNECTION=sqlite  (وامسح باقي أسطر DB_)
+touch database/database.sqlite
+php artisan key:generate
+php artisan migrate --seed --force        # بيانات تجريبية (في production السيدر مرفوض إلا بـ--force)
+php artisan serve
+```
+
+كلمة السر التجريبية `password123` **بس** لما `DEMO_MODE=true` أو في الاختبارات؛ غير كده السيدر بيولّد كلمة سر عشوائية ويطبعها مرة واحدة في الكونسول.
+
 **Docker (ديمو محلي):** `docker compose up --build` ثم `http://localhost:8080`.
 البيانات التجريبية بتتحط **بس** لو `DEMO_MODE=true`. على سيرفر حقيقي: خلي `DEMO_MODE=false` وأنشئ المالك بأمر `clinic:owner` — والسيدر نفسه بيولّد كلمة سر عشوائية لو اشتغل خارج الديمو.
 
@@ -67,6 +83,7 @@ npm run build
 
 | المفتاح | يعني إيه |
 |---|---|
+| `QUEUE_CONNECTION` | الافتراضي `sync` — مفيش worker مطلوب. لو غيّرته لـ`database` لازم تشغّل `php artisan queue:work` دايمًا، وإلا إشعارات تليجرام والإيميلات هتتراكم في جدول `jobs` ومش هتتبعت. |
 | `MAIL_MAILER` | لو `log` مفيش إيميل بيتبعت (تأكيدات/روشتة/استعادة كلمة سر). المالك بيشوف بانر أحمر لحد ما يتظبط SMTP. |
 | `DEMO_MODE` | بيانات تجريبية + بانر ديمو. ممنوع على سيرفر حقيقي. |
 | `booking_ip_daily_cap` (إعداد داخلي) | سقف حجوزات الزوار لكل IP في اليوم — افتراضي 6. |
