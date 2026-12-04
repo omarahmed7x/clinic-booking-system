@@ -864,3 +864,9 @@ html { scroll-padding-top: 7.5rem; }
 /* v39: رأس اليوم في الحجوزات لاصق بخلفية معتمة — الصفوف بتعدي تحته من غير ما تبان من وراه */
 .bk-day-head { position: sticky; top: 7.6rem; z-index: 10; background: #fafcff; }
 html.dark .bk-day-head { background: #0d1729; }
+
+/* v40: السهم في كل قايمة منسدلة — مسافة واحدة من الحرف، حجم ولون واحد، ومش بيتزحزح مع نص طويل أو فوكس */
+.sel-btn { padding-inline-end: .8rem !important; }
+.sel-btn:focus, .sel-btn:focus-visible { padding-inline-end: .8rem !important; }
+.sel-caret { width: 1rem !important; height: 1rem !important; flex: 0 0 1rem !important; margin-inline-start: .55rem !important; margin-inline-end: 0 !important; opacity: .55; }
+.sel.is-open .sel-caret { opacity: .8; }
