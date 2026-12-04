@@ -97,7 +97,7 @@
                 <span class="bk-day-title">
                     @if ($isTodayGroup($rows))<span class="bk-day-today">النهاردة</span> · @endif{{ $dayLabel }}
                 </span>
-                <span class="bk-day-count">{{ $rows->count() }} {{ $rows->count() === 1 ? 'حجز' : 'حجوزات' }}</span>
+                <span class="bk-day-count">{{ \App\Support\ArabicPlural::bookings($rows->count()) }}</span>
             </header>
             <ul class="bk-rows">
                 @foreach ($rows as $a)
@@ -120,10 +120,8 @@
                         </div>
                         <div class="bk-doc">
                             @unless ($isDoc)
-                                <span class="bk-doc-line">
-                                    <span class="dcol-{{ $a->doctor->id }} bk-doc-dot"></span>
-                                    <span class="bk-doc-name">{{ $a->doctor->name }}</span>
-                                </span>
+                                <span class="dcol-{{ $a->doctor->id }} bk-doc-dot"></span>
+                                <span class="bk-doc-name">{{ $a->doctor->name }}</span>
                                 <span class="bk-service">{{ $a->service?->name ?? 'كشف عادي' }}</span>
                             @endunless
                         </div>

@@ -738,7 +738,7 @@ html.dark .bk-day-head { background: #0d1729; border-color: #1e293b; }
 html.dark .bk-day-title { color: #cbd5e1; }
 .bk-day-count { font-size: .68rem; font-weight: 700; color: #94a3b8; }
 .bk-rows { display: grid; }
-.bk-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1.05fr) minmax(11rem, .85fr) auto auto; align-items: center; gap: .75rem; padding: .6rem .9rem; border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: background .12s; }
+.bk-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1.15fr) minmax(0, .95fr) 7rem 17.5rem; align-items: center; gap: .75rem; padding: .6rem .9rem; border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: background .12s; }
 .bk-row:last-child { border-bottom: 0; }
 .bk-row:hover { background: #f8fbff; }
 html.dark .bk-row { border-color: #16213a; }
@@ -755,14 +755,14 @@ html.dark .bk-name { color: #f1f5f9; }
 .bk-phone:hover { color: var(--color-brand-700); text-decoration: underline; }
 .bk-dot-sep { color: #cbd5e1; }
 .bk-code { font-family: ui-monospace, monospace; font-size: .64rem; color: #b0bac9; }
-.bk-doc { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; min-width: 0; font-size: .75rem; }
-.bk-doc-line { display: inline-flex; align-items: center; gap: .35rem; min-width: 0; max-width: 100%; }
-.bk-doc-dot { width: .45rem; height: .45rem; border-radius: 999px; flex: none; }
-.bk-doc-name { font-weight: 700; color: #475569; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* عمود الطبيب: نقطة اللون في عمود ثابت، والاسم ونوع الكشف بيبدأوا من نفس الحد (يمين في RTL) */
+.bk-doc { display: grid; grid-template-columns: .85rem minmax(0, 1fr); align-items: center; row-gap: .12rem; min-width: 0; font-size: .75rem; }
+.bk-doc-dot { grid-column: 1; grid-row: 1; justify-self: start; width: .45rem; height: .45rem; border-radius: 999px; flex: none; }
+.bk-doc-name { grid-column: 2; grid-row: 1; line-height: 1.4; font-weight: 700; color: #475569; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.dark .bk-doc-name { color: #cbd5e1; }
-.bk-service { font-size: .66rem; font-weight: 700; color: #a7b1c2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding-inline-start: .8rem; }
-.bk-status { justify-self: end; }
-.bk-actions { justify-self: end; }
+.bk-service { grid-column: 2; grid-row: 2; line-height: 1.35; font-size: .66rem; font-weight: 700; color: #a7b1c2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk-status { justify-self: end; white-space: nowrap; }
+.bk-actions { justify-self: end; display: flex; align-items: center; justify-content: flex-end; gap: .35rem; flex-wrap: nowrap; }
 .bk-empty { display: grid; place-items: center; gap: .5rem; padding: 3rem 1rem; border: 1px dashed #dbe3ee; border-radius: .9rem; color: #94a3b8; font-size: .82rem; font-weight: 700; }
 @media (max-width: 860px) {
     .bk-row { grid-template-columns: 3.4rem minmax(0, 1fr); row-gap: .45rem; padding: .7rem .8rem; }
@@ -789,7 +789,7 @@ html.dark .bk-upnext-name { color: #e2e8f0; }
 .rg-tabs { flex-wrap: wrap; }
 .rg-count { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 .3rem; border-radius: 999px; background: #eef2f7; color: #475569; font-size: .66rem; font-weight: 900; }
 .bk-tab.is-on .rg-count { background: rgb(255 255 255 / .22); color: #fff; }
-.rg-row { display: grid; grid-template-columns: 5.5rem minmax(0, 1.1fr) minmax(10rem, .9fr) auto auto; align-items: center; gap: .75rem; padding: .6rem .9rem; border-bottom: 1px solid #f1f5f9; }
+.rg-row { display: grid; grid-template-columns: 5.5rem minmax(0, 1.15fr) minmax(0, .95fr) 6.5rem 9rem; align-items: center; gap: .75rem; padding: .6rem .9rem; border-bottom: 1px solid #f1f5f9; }
 .rg-row:last-child { border-bottom: 0; }
 html.dark .rg-row { border-color: #16213a; }
 .rg-when { display: flex; flex-direction: column; }

@@ -107,10 +107,8 @@
                             </span>
                         </div>
                         <div class="bk-doc">
-                            <span class="bk-doc-line">
-                                <span class="dcol-{{ $a->doctor_id }} bk-doc-dot"></span>
-                                <span class="bk-doc-name">{{ $a->doctor->name ?? '—' }}</span>
-                            </span>
+                            <span class="dcol-{{ $a->doctor_id }} bk-doc-dot"></span>
+                            <span class="bk-doc-name">{{ $a->doctor->name ?? '—' }}</span>
                             <span class="bk-service">{{ $a->service?->name ?? 'كشف عادي' }}</span>
                         </div>
                         <span class="badge {{ $tab === 'deleted' ? $statusStyles['deleted'] : ($statusStyles[$a->status] ?? '') }}">

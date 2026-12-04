@@ -46,7 +46,7 @@
         @endif
         <rect x="{{ $x }}" y="{{ $y }}" width="{{ $bw }}" height="{{ $h }}" rx="9"
               fill="url(#{{ $isToday ? 'barGradToday' : 'barGrad' }})" opacity="{{ $count ? '1' : '0.22' }}">
-            <title>{{ $d['label'] }} — {{ $count }} {{ $count === 1 ? 'حجز' : 'حجوزات' }}</title>
+            <title>{{ $d['label'] }} — {{ \App\Support\ArabicPlural::bookings($count) }}</title>
         </rect>
         <text x="{{ $x + $bw / 2 }}" y="{{ $y - 8 }}" text-anchor="middle" class="chart-value">{{ $count }}</text>
         <text x="{{ $x + $bw / 2 }}" y="{{ $H - 20 }}" text-anchor="middle" class="chart-label {{ $isToday ? 'chart-label-today' : '' }}"><tspan x="{{ $x + $bw / 2 }}">{{ $d['day'] }}</tspan><tspan x="{{ $x + $bw / 2 }}" dy="12" class="chart-label-date">{{ $d['date'] }}</tspan></text>
