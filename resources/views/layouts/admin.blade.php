@@ -45,11 +45,6 @@
             <a href="{{ route('admin.calendar') }}" class="side-link {{ request()->routeIs('admin.calendar') ? 'side-link-active' : '' }}">
                 <x-icon name="calendar-days" class="h-5 w-5" /> التقويم
             </a>
-            @unless ($me->isDoctor())
-            <a href="{{ route('admin.bookings.create') }}" class="side-link {{ request()->routeIs('admin.bookings.*') ? 'side-link-active' : '' }}">
-                <x-icon name="plus" class="h-5 w-5" /> حجز جديد
-            </a>
-            @endunless
             @if ($me->isAdminLevel())
             <div class="px-3 pb-1 pt-3 text-[10px] font-black uppercase tracking-wider text-slate-400">الأطباء والخدمات</div>
                 <a href="{{ route('admin.doctors.index') }}" class="side-link {{ request()->routeIs('admin.doctors.*') ? 'side-link-active' : '' }}">

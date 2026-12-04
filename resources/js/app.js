@@ -1418,3 +1418,64 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.readyState === 'complete') return;
     setTimeout(warn, 12000);
 })();
+
+// ---------- v42: متحكم واحد لكل القوايم والپوپ-أوفر في الموقع ----------
+// قايمة واحدة مفتوحة بس، بتقفل بالضغط بره أو Esc أو السكرول، وبتتقلب لفوق لو قربت من آخر الصفحة،
+// والفوكس بيرجع للزرار اللي فتحها.
+(function () {
+    const cardMenus = () => Array.from(document.querySelectorAll('details.card-menu'));
+    const headerPanels = () => Array.from(document.querySelectorAll('[data-menu-toggle]')).map((b) => ({
+        btn: b, panel: document.getElementById(b.getAttribute('aria-controls') || ''),
+    })).filter((x) => x.panel);
+
+    const closeHeaders = (exceptBtn) => headerPanels().forEach(({ btn, panel }) => {
+        if (btn === exceptBtn) return;
+        if (!panel.classList.contains('hidden')) {
+            panel.classList.add('hidden');
+            btn.setAttribute('aria-expanded', 'false');
+        }
+    });
+
+    let lastTrigger = null;
+    const closeCards = (except) => cardMenus().forEach((d) => {
+        if (d !== except && d.open) { d.open = false; }
+    });
+
+    const place = (d) => {
+        const panel = d.querySelector('.menu-panel');
+        if (!panel) return;
+        panel.classList.remove('up');
+        const r = panel.getBoundingClientRect();
+        if (r.bottom > window.innerHeight - 12) panel.classList.add('up');
+    };
+
+    document.addEventListener('toggle', (e) => {
+        const d = e.target && e.target.closest && e.target.closest('details.card-menu');
+        if (!d || !d.open) return;
+        closeCards(d);
+        closeHeaders(null);
+        lastTrigger = d.querySelector('summary');
+        place(d);
+    }, true);
+
+    document.addEventListener('click', (e) => {
+        const inCard = e.target.closest && e.target.closest('details.card-menu');
+        const inHeader = e.target.closest && e.target.closest('[data-menu-toggle]');
+        if (!inCard) {
+            const open = cardMenus().filter((d) => d.open);
+            closeCards(null);
+            if (open.length && lastTrigger) lastTrigger.focus();
+        }
+        if (!inHeader && !(e.target.closest && e.target.closest('.menu-panel'))) closeHeaders(null);
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const open = cardMenus().filter((d) => d.open);
+        closeCards(null);
+        closeHeaders(null);
+        if (open.length && lastTrigger) lastTrigger.focus();
+    });
+
+    window.addEventListener('scroll', () => closeCards(null), { passive: true });
+})();
