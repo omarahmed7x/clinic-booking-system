@@ -349,7 +349,7 @@ html:not(.dark) .badge.text-rose-600, html:not(.dark) .badge.text-rose-700 { col
 
 /* طباعة جدول اليوم: من غير الشريط الجانبي والأزرار */
 @media print {
-    .admin-body aside, .admin-body header, #toasts, .print\:hidden { display: none !important; }
+    .admin-body aside, .app-header, #toasts, .print\:hidden { display: none !important; }
     .admin-body main { padding: 0 !important; }
     .card { box-shadow: none !important; border: 1px solid #cbd5e1; break-inside: avoid; }
     body { background: #fff !important; }
@@ -362,7 +362,9 @@ footer#contact { content-visibility: auto; contain-intrinsic-size: auto 420px; }
 /* الهيدر ثابت والـ scroll الأفقي للجداول ما يكسرش الصفحة */
 html { scroll-padding-top: 5rem; }
 body { overflow-x: clip; }
-.admin-body header { position: sticky; top: 0; z-index: 30; }
+/* v44: الهيدر العلوي بس هو اللاصق — قبل كده كان أي <header> جوه .admin-body بياخد top:0 z:30،
+   وكان ده بيخلي رأس اليوم في الحجوزات يطير فوق الهيدر والشريط (ده سبب «حاجات بتطلع فوق حاجات»). */
+.app-header { position: sticky; top: 0; z-index: 60; }
 .table-base thead th { position: sticky; top: 0; z-index: 1; }
 .overflow-x-auto { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 /* ألوان الحالات موحّدة: نص أغمق على الفاتح، فاتح على الداكن */
@@ -738,7 +740,9 @@ html.dark .bk-day-head { background: #0d1729; border-color: #1e293b; }
 html.dark .bk-day-title { color: #cbd5e1; }
 .bk-day-count { font-size: .68rem; font-weight: 700; color: #94a3b8; }
 .bk-rows { display: grid; }
-.bk-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1.15fr) minmax(0, .95fr) 7rem 17.5rem; align-items: center; gap: .75rem; padding: .6rem .9rem; border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: background .12s; }
+.bk-row { display: grid; grid-template-columns: 3.75rem minmax(6.5rem, 1.2fr) minmax(5.5rem, 1fr) 6.5rem 15rem; align-items: center; gap: .6rem; padding: .6rem .9rem; border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: background .12s; }
+/* v44: أي خلية تقدر تقلّص نفسها — مفيش محتوى يتزق برّه الصف */
+.bk-row > * { min-width: 0; }
 .bk-row:last-child { border-bottom: 0; }
 .bk-row:hover { background: #f8fbff; }
 html.dark .bk-row { border-color: #16213a; }
@@ -761,12 +765,24 @@ html.dark .bk-name { color: #f1f5f9; }
 .bk-doc-name { grid-column: 2; grid-row: 1; line-height: 1.4; font-weight: 700; color: #475569; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.dark .bk-doc-name { color: #cbd5e1; }
 .bk-service { grid-column: 2; grid-row: 2; line-height: 1.35; font-size: .66rem; font-weight: 700; color: #a7b1c2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bk-status { justify-self: end; white-space: nowrap; }
-.bk-actions { justify-self: end; display: flex; align-items: center; justify-content: flex-end; gap: .35rem; flex-wrap: nowrap; }
+.bk-status { justify-self: stretch; white-space: nowrap; min-width: 0; }
+.bk-actions { justify-self: stretch; display: flex; align-items: center; justify-content: flex-end; gap: .3rem; flex-wrap: wrap; min-width: 0; max-width: 100%; }
 .bk-empty { display: grid; place-items: center; gap: .5rem; padding: 3rem 1rem; border: 1px dashed #dbe3ee; border-radius: .9rem; color: #94a3b8; font-size: .82rem; font-weight: 700; }
+/* v44: الصف بيتحوّل لسطرين لما الكارت نفسه يبقى ضيّق — عشان مفيش خانة تختفي في أي عرض أو زووم */
+.bk-list { container-type: inline-size; container-name: bklist; }
+@container bklist (max-width: 42rem) {
+    .bk-row { grid-template-columns: 3.75rem minmax(0, 1fr); row-gap: .35rem; padding: .65rem .8rem; }
+    .bk-time { grid-column: 1; grid-row: 1; }
+    .bk-who { grid-column: 2; grid-row: 1; }
+    .bk-doc { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; }
+    .bk-status { grid-column: 1; grid-row: 3; justify-self: start; }
+    .bk-actions { grid-column: 2; grid-row: 3; justify-self: end; }
+    .rg-row { grid-template-columns: 3.75rem minmax(0, 1fr); row-gap: .4rem; }
+    .rg-row .bk-doc, .rg-row .badge, .rg-row form { grid-column: 2; justify-self: start; }
+    .bk-day-head { position: static; }
+}
 @media (max-width: 860px) {
-    .bk-row { grid-template-columns: 3.4rem minmax(0, 1fr); row-gap: .45rem; padding: .7rem .8rem; }
-    .bk-doc, .bk-status, .bk-actions { grid-column: 2; justify-self: start; }
+    /* الصف بيلف عن طريق @container فوق (حسب عرض الكارت) — مش حسب عرض الشاشة */
     .bk-toolbar { position: static; }
     .bk-meta-item { flex: 1 1 45%; }
 }
@@ -789,7 +805,8 @@ html.dark .bk-upnext-name { color: #e2e8f0; }
 .rg-tabs { flex-wrap: wrap; }
 .rg-count { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 .3rem; border-radius: 999px; background: #eef2f7; color: #475569; font-size: .66rem; font-weight: 900; }
 .bk-tab.is-on .rg-count { background: rgb(255 255 255 / .22); color: #fff; }
-.rg-row { display: grid; grid-template-columns: 5.5rem minmax(0, 1.15fr) minmax(0, .95fr) 6.5rem 9rem; align-items: center; gap: .75rem; padding: .6rem .9rem; border-bottom: 1px solid #f1f5f9; }
+.rg-row { display: grid; grid-template-columns: 5rem minmax(6rem, 1.15fr) minmax(5rem, .95fr) 6.5rem 8rem; align-items: center; gap: .6rem; padding: .6rem .9rem; border-bottom: 1px solid #f1f5f9; }
+.rg-row > * { min-width: 0; }
 .rg-row:last-child { border-bottom: 0; }
 html.dark .rg-row { border-color: #16213a; }
 .rg-when { display: flex; flex-direction: column; }
@@ -858,11 +875,22 @@ html.dark .ring-slate-100, html.dark .ring-slate-200 { --tw-ring-color: rgb(255 
 /* الشريط اللاصق لازم يكون معتم تمامًا عشان الصفوف متبانش من وراه */
 .bk-toolbar { background: #fff; }
 html.dark .bk-toolbar { background: var(--color-navy-900); }
+/* ===== v44: سلّم الطبقات في صفحة الحجوزات — طبقة لاصقة واحدة بس في اتجاه السكرول =====
+   1  محتوى الصفحة والصفوف            → z 0
+   2  رأس اليوم (bk-day-head)          → sticky تحت الشريط بالظبط (top = ارتفاع الهيدر + ارتفاع الشريط المقاس)، z 20
+   3  شريط الفلاتر (bk-toolbar)        → sticky top: 4rem, z 35، خلفية معتمة 100%
+   4  الهيدر (admin header)           → sticky top: 0, z 60، خلفية معتمة 100%
+   5  القايمة الجانبية / الـoverlay     → z 50 / 40 (موبايل بس)
+   6  القوايم المنسدلة والـpopovers     → z 400/500
+   7  المودال 70 · التوست 90
+   مفيش عنصر تاني في الصفحة بـ position: sticky أو fixed غير المذكورين فوق. */
+:root { --bk-toolbar-h: 3.5rem; --bk-sticky-top: calc(4rem + var(--bk-toolbar-h)); }
 /* أي عنصر بيعمل scroll-to لازم يسيب مساحة للهيدر والشريط اللاصق */
-html { scroll-padding-top: 7.5rem; }
-.bk-day, .bk-row, [data-cal-day] { scroll-margin-top: 7.5rem; }
-/* v39: رأس اليوم في الحجوزات لاصق بخلفية معتمة — الصفوف بتعدي تحته من غير ما تبان من وراه */
-.bk-day-head { position: sticky; top: 7.6rem; z-index: 10; background: #fafcff; }
+html { scroll-padding-top: calc(var(--bk-sticky-top) + .75rem); }
+.bk-day, .bk-row, [data-cal-day] { scroll-margin-top: calc(var(--bk-sticky-top) + .75rem); }
+.bk-toolbar { z-index: 35; backdrop-filter: none; background: #fff; }
+html.dark .bk-toolbar { background: var(--color-navy-900); }
+.bk-day-head { position: sticky; top: var(--bk-sticky-top); z-index: 20; background: #fafcff; }
 html.dark .bk-day-head { background: #0d1729; }
 
 /* v40: السهم في كل قايمة منسدلة — مسافة واحدة من الحرف، حجم ولون واحد، ومش بيتزحزح مع نص طويل أو فوكس */

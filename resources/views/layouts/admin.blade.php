@@ -110,7 +110,7 @@
 
     {{-- المحتوى --}}
     <div class="flex min-w-0 flex-1 flex-col">
-        <header class="sticky top-0 z-[60] flex h-16 items-center gap-3 border-b border-slate-200/80 bg-white/95 px-4 sm:px-6">
+        <header class="app-header flex h-16 items-center gap-3 border-b border-slate-200/80 bg-white px-4 sm:px-6 dark:bg-navy-900">
             <button id="sidebarToggle" class="icon-btn lg:hidden" aria-label="القايمة"><x-icon name="menu" class="h-6 w-6" /></button>
             <h1 class="text-lg font-black text-slate-900 dark:text-white">@yield('title', 'لوحة التحكم')</h1>
             {{-- البحث العام اتشال من الترويسة (كل صفحة عندها بحثها وفلاترها) — المجموعة دايمًا على الشمال --}}
