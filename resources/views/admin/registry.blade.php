@@ -48,7 +48,7 @@
     <input type="date" name="to" value="{{ request('to') }}" class="bk-select" aria-label="إلى تاريخ">
     <button class="btn btn-primary btn-sm">بحث</button>
     @if (filled(request('q')) || filled(request('doctor')) || filled(request('from')) || filled(request('to')))
-        <a href="{{ route('admin.registry', ['tab' => $tab]) }}" class="bk-clear" title="مسح الفلاتر"><x-icon name="reset" class="h-3.5 w-3.5" /> مسح الفلاتر</a>
+        <a href="{{ route('admin.registry', ['tab' => $tab]) }}" class="bk-clear" title="إظهار كل السجلات"><x-icon name="reset" class="h-3.5 w-3.5" /> إظهار الكل</a>
     @endif
 </form>
 @else
