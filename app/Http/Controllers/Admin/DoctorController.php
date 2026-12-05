@@ -102,7 +102,7 @@ class DoctorController extends Controller
 
     public function update(Request $request, Doctor $doctor)
     {
-        $data = $this->validated($request);
+        $data = $this->validated($request, $doctor);
         $this->guardSlotOverlap($doctor, (int) $data['slot_minutes']);
 
         DB::transaction(function () use ($doctor, $data, $request) {
@@ -180,14 +180,14 @@ class DoctorController extends Controller
         }
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, ?Doctor $doctor = null): array
     {
         $data = $request->validate([
             'name' => 'required|string|max:100',
             'specialty_id' => 'required|exists:specialties,id',
             'max_per_day' => 'nullable|integer|min:1|max:200',
             'bio' => 'nullable|string|max:1000',
-            'fee' => 'required|integer|min:0',
+            'fee' => 'required|integer|min:1',
             'slot_minutes' => 'required|integer|min:10|max:120',
             'color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'sort_order' => 'nullable|integer|min:0|max:9999',
@@ -202,7 +202,17 @@ class DoctorController extends Controller
         }
         $data['specialty'] = Specialty::findOrFail($data['specialty_id'])->name; // نسخة نصية للعرض
         $data['is_active'] = $request->boolean('is_active');
-        $data['is_featured'] = $request->boolean('is_featured');
+        // v45: الموقع بيسمح بـ6 دكاترة بس — بنرفض السابع من السيرفر مش من الواجهة بس
+        $wantsFeatured = $request->boolean('is_featured');
+        if ($wantsFeatured && ! $doctor?->is_featured) {
+            $featured = Doctor::where('is_featured', true)->where('is_active', true)->count();
+            if ($featured >= Doctor::SITE_LIMIT) {
+                throw ValidationException::withMessages([
+                    'is_featured' => 'الموقع بيسمح بـ'.Doctor::SITE_LIMIT.' دكاترة بس. اقفل «يظهر في الموقع» لدكتور تاني الأول.',
+                ]);
+            }
+        }
+        $data['is_featured'] = $wantsFeatured;
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
 
         return $data;

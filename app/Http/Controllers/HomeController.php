@@ -11,7 +11,8 @@ class HomeController extends Controller
     {
         return view('home', [
             // الرئيسية بتعرض الأطباء "المميزين" بس، مرتبين حسب ترتيب الإدارة
-            'doctors' => Doctor::with('account:id,avatar_path')->where('is_active', true)->where('is_featured', true)->ordered()->get(),
+            // v45: الموقع بيعرض 6 دكاترة كحد أقصى (السقف مفروض في الكويري نفسه مش في الواجهة بس)
+            'doctors' => Doctor::with('account:id,avatar_path')->where('is_active', true)->where('is_featured', true)->ordered()->limit(Doctor::SITE_LIMIT)->get(),
             'services' => Service::where('is_active', true)->get(),
             'totalDoctors' => Doctor::where('is_active', true)->count(),
         ]);

@@ -34,7 +34,7 @@
     <div class="bg-amber-400 px-3 py-1.5 text-center text-xs font-bold text-amber-950" data-demo-bar>{{ __('نسخة تجريبية: كل البيانات وهمية وبتتصفّر كل يوم. دخول الإدارة: owner / secretary / doctor وكلمة السر password123') }}</div>
 @endif
 
-    <header class="sticky top-0 z-40 border-b border-slate-200/70 bg-white/95">
+    <header class="border-b border-slate-200/70 bg-white/95">
         <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
             <a href="{{ route('home') }}" class="flex items-center gap-2.5">
                 @if ($logoUrl = \App\Models\Setting::logoUrl())
@@ -53,8 +53,7 @@
             <nav class="hidden items-center gap-1 text-sm font-bold text-slate-600 lg:flex">
                 <a href="{{ route('home') }}" class="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-brand-700">{{ __('الرئيسية') }}</a>
                 <a href="{{ route('home') }}#services" class="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-brand-700">{{ __('خدماتنا') }}</a>
-                <a href="{{ route('home') }}#doctors" class="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-brand-700">{{ __('أطباؤنا') }}</a>
-                <a href="{{ route('doctors.all') }}" class="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-brand-700">{{ __('كل الأطباء') }}</a>
+                <a href="{{ route('doctors.all') }}" class="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-brand-700">{{ __('أطباؤنا') }}</a>
                 <a href="{{ route('booking.track') }}" class="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-brand-700">{{ __('تتبع حجزك') }}</a>
 @if (\App\Support\Prescriptions::canRead())                <a href="{{ route('booking.track.meds') }}" class="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-brand-700">{{ __('تتبع علاجك') }}</a>@endif
                 <a href="{{ route('home') }}#contact" class="rounded-lg px-3 py-2 transition hover:bg-slate-100 hover:text-brand-700">{{ __('تواصل معنا') }}</a>
@@ -93,7 +92,7 @@
             <div class="flex flex-col gap-1 text-sm font-bold text-slate-700">
                 <a href="{{ route('home') }}" class="rounded-lg px-3 py-2.5 hover:bg-slate-100">{{ __('الرئيسية') }}</a>
                 <a href="{{ route('home') }}#services" class="rounded-lg px-3 py-2.5 hover:bg-slate-100">{{ __('خدماتنا') }}</a>
-                <a href="{{ route('home') }}#doctors" class="rounded-lg px-3 py-2.5 hover:bg-slate-100">{{ __('أطباؤنا') }}</a>
+                <a href="{{ route('doctors.all') }}" class="rounded-lg px-3 py-2.5 hover:bg-slate-100">{{ __('أطباؤنا') }}</a>
                 <a href="{{ route('booking.track') }}" class="rounded-lg px-3 py-2.5 hover:bg-slate-100">{{ __('تتبع حجزك') }}</a>
 @if (\App\Support\Prescriptions::canRead())                <a href="{{ route('booking.track.meds') }}" class="rounded-lg px-3 py-2.5 hover:bg-slate-100">{{ __('تتبع علاجك') }}</a>@endif
                 <a href="{{ route('home') }}#contact" class="rounded-lg px-3 py-2.5 hover:bg-slate-100">{{ __('تواصل معنا') }}</a>
@@ -142,7 +141,7 @@
                 <ul class="space-y-2.5 text-sm">
                     <li><a class="transition hover:text-white" href="{{ route('booking.create') }}">{{ __('احجز ميعادك') }}</a></li>
                     <li><a class="transition hover:text-white" href="{{ route('home') }}#services">{{ __('خدماتنا') }}</a></li>
-                    <li><a class="transition hover:text-white" href="{{ route('home') }}#doctors">{{ __('أطباؤنا') }}</a></li>
+                    <li><a class="transition hover:text-white" href="{{ route('doctors.all') }}">{{ __('أطباؤنا') }}</a></li>
                     <li><a class="transition hover:text-white" href="{{ route('register') }}">{{ __('إنشاء حساب') }}</a></li>
                     @if (\App\Support\Prescriptions::canRead())<li><a class="transition hover:text-white" href="{{ route('booking.track.meds') }}">{{ __('تتبع علاجك') }}</a></li>@endif
                     <li><a class="transition hover:text-white" href="{{ route('privacy') }}">{{ __('سياسة الخصوصية') }}</a></li>
@@ -156,6 +155,7 @@
         </div>
         <div class="border-t border-white/10 py-5 text-center text-xs text-slate-500">
             {{ config('clinic.name') }} © {{ date('Y') }} — جميع الحقوق محفوظة
+            <span class="build-stamp">{{ config('clinic.build') }}</span>
         </div>
     </footer>
 

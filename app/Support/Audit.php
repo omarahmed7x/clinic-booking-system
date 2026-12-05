@@ -30,6 +30,12 @@ class Audit
         }
     }
 
+    /** التسمية العربية لأي إجراء — مفيش مفتاح بنقط بيتعرض للمستخدم */
+    public static function label(string $action): string
+    {
+        return static::labels()[$action] ?? 'حدث إداري';
+    }
+
     public static function labels(): array
     {
         return [
@@ -55,6 +61,7 @@ class Audit
             'service.updated' => 'تعديل خدمة',
             'service.deleted' => 'حذف خدمة',
             'appointment.arrived' => 'وصول مريض',
+            'appointment.pending' => 'إرجاع حجز لقيد الانتظار',
             'appointment.confirmed' => 'تأكيد حجز',
             'appointment.rejected' => 'رفض حجز',
             'appointment.cancelled' => 'إلغاء حجز',
@@ -69,6 +76,8 @@ class Audit
             'specialty.updated' => 'تعديل تخصص',
             'specialty.deleted' => 'حذف تخصص',
             'schedule.changed' => 'تعديل جدول دكتور',
+            'schedule.lock' => 'قفل/فتح جدول دكتور',
+            'doctor.toggle_bookings' => 'تغيير استقبال حجوزات دكتور',
             'settings.updated' => 'تعديل إعدادات',
             'payment.recorded' => 'تسجيل دفع',
             'staff.avatar' => 'تغيير صورة شخصية',

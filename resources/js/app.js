@@ -1480,14 +1480,23 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('scroll', () => closeCards(null), { passive: true });
 })();
 
-// v44: ارتفاع شريط فلاتر الحجوزات بيتغيّر (بيلف على سطرين في الشاشات الضيقة)،
-// فبنقيسه ونحطه في متغيّر CSS عشان أي scroll-to يقف تحت الشريط بالظبط.
+// v45: ارتفاع شريط فلاتر الحجوزات بيتغيّر (بيلف على سطرين في الشاشات الضيقة)،
+// فبنقيسه بعد تحميل الخطوط وبعد أي resize، وبنطبع الأرقام في الكونسول عشان أي حد يتأكد بنفسه.
 (function toolbarHeight() {
     const bar = document.querySelector('.bk-toolbar');
     if (!bar) return;
-    const apply = () => document.documentElement.style.setProperty('--bk-toolbar-h', Math.round(bar.getBoundingClientRect().height) + 'px');
-    apply();
-    window.addEventListener('resize', apply);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(apply);
-    if (window.ResizeObserver) new ResizeObserver(apply).observe(bar);
+    let last = null;
+    const apply = (why) => {
+        const h = Math.round(bar.getBoundingClientRect().height);
+        document.documentElement.style.setProperty('--bk-toolbar-h', h + 'px');
+        if (h !== last) {
+            last = h;
+            console.info('[clinic] toolbar height = ' + h + 'px (' + why + ') · viewport ' + window.innerWidth + 'px');
+        }
+    };
+    apply('initial');
+    window.addEventListener('resize', () => apply('resize'), { passive: true });
+    window.addEventListener('orientationchange', () => apply('orientation'), { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => apply('fonts.ready'));
+    if (window.ResizeObserver) new ResizeObserver(() => apply('resize-observer')).observe(bar);
 })();

@@ -19,7 +19,7 @@
     };
     $calUrl = fn (array $over = []) => route('admin.calendar', array_filter(array_merge(
         ['view' => $view, 'date' => $anchor->toDateString(), 'doctor' => request('doctor')], $over)));
-    $weekDays = [Carbon\Carbon::SATURDAY => 'السبت', Carbon\Carbon::SUNDAY => 'الأحد', Carbon\Carbon::MONDAY => 'الإثنين', Carbon\Carbon::TUESDAY => 'الثلاثاء', Carbon\Carbon::WEDNESDAY => 'الأربعاء', Carbon\Carbon::THURSDAY => 'الخميس', Carbon\Carbon::FRIDAY => 'الجمعة'];
+    $weekDays = [Carbon\Carbon::SATURDAY => 'السبت', Carbon\Carbon::SUNDAY => 'الأحد', Carbon\Carbon::MONDAY => 'الاثنين', Carbon\Carbon::TUESDAY => 'الثلاثاء', Carbon\Carbon::WEDNESDAY => 'الأربعاء', Carbon\Carbon::THURSDAY => 'الخميس', Carbon\Carbon::FRIDAY => 'الجمعة'];
     $chip = function ($a) use ($chipStyle) {
         $dim = in_array($a->status, ['cancelled', 'rejected'], true) ? ' opacity-60' : '';
         $me = auth('staff')->user();

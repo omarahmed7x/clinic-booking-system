@@ -96,7 +96,7 @@
             @error('hours')<p class="err">{{ $message }}</p>@enderror
             <p class="text-xs text-slate-400">كل يوم ليه سويتش: شغال أو مقفول. لو شغال لازم من وقت لوقت، والنهاية بعد البداية. زرار «طبّق على الأيام التانية» بينسخ مواعيد اليوم ده لكل الأيام.</p>
             @error('hours.*.start_time')<p class="err">الوقت لازم يكون بصيغة صحيحة.</p>@enderror
-            <div class="z-10 mt-3 flex flex-wrap items-center justify-between gap-2 sm:sticky sm:bottom-2 rounded-xl bg-white/95 p-2 ring-1 ring-slate-200 backdrop-blur dark:bg-navy-900/95 dark:ring-navy-700">
+            <div class="z-10 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/95 p-2 ring-1 ring-slate-200 dark:bg-navy-900/95 dark:ring-navy-700">
                 <span class="px-1 text-[11px] font-bold text-slate-500">التغييرات مش بتتحفظ غير لما تدوس حفظ.</span>
                 <button class="btn btn-primary w-full sm:w-auto"><x-icon name="check" class="h-4 w-4" /> حفظ ساعات العمل</button>
             </div>

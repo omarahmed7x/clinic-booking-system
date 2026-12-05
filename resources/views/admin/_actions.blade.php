@@ -61,7 +61,7 @@
         @php
             [$pAct, $pTitle, $pLabel, $pIcon] = $primary[0] === 'm-confirm-'.$a->id
                 ? ['confirm', 'تأكيد الحجز', 'تأكيد', 'check']
-                : ['complete', 'تسجيل إنه تم الكشف', 'تم الكشف', 'clipboard-check'];
+                : ['complete', 'تسجيل إنه تم الكشف', 'تسجيل كشف', 'clipboard-check'];
         @endphp
         @if ($pAct === 'complete' && $me->isDoctor() && now()->lt($a->completableAt()))
             {{-- الدكتور: «تم الكشف» مقفول لحد 10 دقايق بعد ميعاد الكشف (السيرفر بيرفض كمان) --}}
@@ -69,7 +69,7 @@
                 <x-icon name="clock" class="h-4 w-4" /> تم الكشف · من {{ $a->completableAt()->format('H:i') }}
             </button>
         @else
-            <button type="button" class="btn btn-primary btn-sm" {!! $act($pAct, '', $pTitle, $pLabel, 'primary') !!}>
+            <button type="button" class="row-act" {!! $act($pAct, '', $pTitle, $pLabel, 'primary') !!}>
                 <x-icon name="{{ $pIcon }}" class="h-4 w-4" /> {{ $pLabel }}
             </button>
         @endif
@@ -87,14 +87,14 @@
             <button class="btn btn-secondary btn-sm" data-close-case><x-icon name="check-circle" class="h-4 w-4" /> إغلاق الحالة</button>
         </form>
     @endif
-    @if ($contactable)
-        {{-- تواصل: أيقونتين بس (واتساب برسالة جاهزة + اتصال) بدل قائمة منسدلة --}}
+    @if ($contactable && $inPage)
+        {{-- في صفحة التفاصيل بس: أيقونتين تواصل سريع --}}
         <a href="{{ \App\Support\WhatsApp::chatUrl($a) }}" target="_blank" rel="noopener noreferrer" class="icon-btn !h-9 !w-9 text-emerald-600" data-tip="واتساب: رسالة جاهزة" aria-label="واتساب برسالة جاهزة"><x-icon name="whatsapp" class="h-5 w-5" /></a>
         <a href="{{ \App\Support\WhatsApp::telUrl($a->patient_phone) }}" class="icon-btn !h-9 !w-9 text-brand-600" data-tip="{{ $a->patient_phone }}" data-tip-show title="{{ $a->patient_phone }}" aria-label="اتصال بالمريض: {{ $a->patient_phone }}"><x-icon name="phone" class="h-5 w-5" /></a>
     @endif
     <div class="relative" data-menu>
-        <button type="button" class="btn btn-secondary btn-sm" aria-haspopup="menu" aria-expanded="false" data-menu-toggle>
-            <x-icon name="dots" class="h-4 w-4" /> المزيد
+        <button type="button" class="row-menu-btn" aria-haspopup="menu" aria-expanded="false" data-menu-toggle aria-label="المزيد" data-tip="المزيد">
+            <x-icon name="dots" class="h-4 w-4" />
         </button>
         <div class="menu-panel hidden" role="menu">
             @unless ($inPage)
@@ -105,6 +105,10 @@
             @endif
             @if ($rxDesk)
                 <a role="menuitem" class="menu-item" href="{{ route('admin.appointments.rx-desk', $a) }}"><x-icon name="pill" class="h-4 w-4" /> الروشتة (استلام){!! $rxPending ? '<span class="ms-auto rounded-full bg-amber-100 px-2 text-[10px] font-black text-amber-800">طلب مفتوح</span>' : '' !!}</a>
+            @endif
+            @if ($contactable)
+                <a role="menuitem" class="menu-item" href="{{ \App\Support\WhatsApp::chatUrl($a) }}" target="_blank" rel="noopener noreferrer"><x-icon name="whatsapp" class="h-4 w-4" /> واتساب برسالة جاهزة</a>
+                <a role="menuitem" class="menu-item" href="{{ \App\Support\WhatsApp::telUrl($a->patient_phone) }}"><x-icon name="phone" class="h-4 w-4" /> اتصال بالمريض</a>
             @endif
             @if ($upcoming)
                 <button type="button" role="menuitem" class="menu-item" data-panel data-panel-url="{{ route('admin.appointments.panel', [$a, 'reschedule']) }}"><x-icon name="calendar" class="h-4 w-4" /> تغيير الميعاد</button>

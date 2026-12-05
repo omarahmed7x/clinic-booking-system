@@ -16,6 +16,9 @@ class Doctor extends Model
         return str_starts_with($name, 'د.') ? $name : 'د. '.$name;
     }
 
+    /** أقصى عدد دكاترة بيظهروا في الصفحة الرئيسية للموقع */
+    public const SITE_LIMIT = 6;
+
     protected $fillable = ['name', 'specialty', 'bio', 'user_id', 'fee', 'slot_minutes', 'color', 'is_active', 'accepting_bookings', 'specialty_id', 'max_per_day', 'is_featured', 'sort_order', 'can_prescribe', 'schedule_locked', 'clinic_percent'];
 
     protected $casts = ['is_active' => 'boolean', 'is_featured' => 'boolean', 'can_prescribe' => 'boolean', 'schedule_locked' => 'boolean', 'clinic_percent' => 'integer', 'sort_order' => 'integer'];
@@ -79,7 +82,9 @@ class Doctor extends Model
     {
         $name = trim(preg_replace('/^(د\.?|دكتور|دكتورة)\s*/u', '', $this->name));
 
-        return mb_substr($name, 0, 1);
+        $initial = mb_substr($name, 0, 1);
+
+        return $initial !== '' ? $initial : 'د';
     }
 
     protected function casts(): array

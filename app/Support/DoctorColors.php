@@ -15,9 +15,17 @@ class DoctorColors
     public static function css(): string
     {
         return Cache::remember('doctor-colors-css', 600, function () {
+            // كل دكتور لازم ياخد لون: لو مفيش لون محفوظ أو اللون مش hex، بناخد لون من الباليت
             $rules = Doctor::query()->get(['id', 'color'])
-                ->filter(fn ($d) => preg_match('/^#[0-9a-fA-F]{6}$/', (string) $d->color) === 1)
-                ->map(fn ($d) => '.dcol-'.$d->id.'{background:'.$d->color.'}')
+                ->map(function ($d) {
+                    $color = (string) $d->color;
+                    if (preg_match('/^#[0-9a-fA-F]{6}$/', $color) !== 1) {
+                        $palette = ['#0e7490', '#7c3aed', '#0f766e', '#b91c1c', '#1d4ed8', '#a21caf', '#c2410c', '#047857'];
+                        $color = $palette[$d->id % count($palette)];
+                    }
+
+                    return '.dcol-'.$d->id.'{background:'.$color.'}';
+                })
                 ->implode('');
 
             return $rules;

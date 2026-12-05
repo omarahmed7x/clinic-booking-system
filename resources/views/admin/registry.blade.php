@@ -73,7 +73,7 @@
                 @forelse ($logs as $log)
                     <li class="rg-act">
                         <span class="rg-act-time">{{ \Illuminate\Support\Carbon::parse($log->created_at)->locale('ar')->isoFormat('D MMM · h:mm a') }}</span>
-                        <span class="rg-act-label">{{ $labels[$log->action] ?? $log->action }}</span>
+                        <span class="rg-act-label">{{ \App\Support\Audit::label($log->action) }}</span>
                         <span class="rg-act-actor">{{ $log->actor_label ?: 'النظام' }}</span>
                         <span class="rg-act-subject">{{ $log->subject_type ? $log->subject_type.' #'.$log->subject_id : '' }}</span>
                     </li>

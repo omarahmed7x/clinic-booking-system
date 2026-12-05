@@ -22,7 +22,7 @@
     @endguest
 
     {{-- شريط التقدّم: بيتلوّن حسب اللي اختاره المريض (aria-live للقارئ) --}}
-    <ol class="sticky top-16 z-20 mt-6 grid grid-cols-4 gap-1 rounded-2xl bg-white/95 p-2 text-center text-[11px] font-bold text-slate-400 shadow-sm ring-1 ring-slate-200 sm:text-xs" id="bookingSteps" aria-label="{{ __('خطوات الحجز') }}">
+    <ol class="mt-6 grid grid-cols-4 gap-1 rounded-2xl bg-white/95 p-2 text-center text-[11px] font-bold text-slate-400 shadow-sm ring-1 ring-slate-200 sm:text-xs" id="bookingSteps" aria-label="{{ __('خطوات الحجز') }}">
         @foreach (['الدكتور', 'اليوم', 'الوقت', 'بياناتك'] as $i => $s)
             <li data-step="{{ $i }}" class="rounded-xl px-1 py-1.5 transition"><span class="step-n me-1 inline-grid h-5 w-5 place-items-center rounded-full bg-slate-100 text-[10px]">{{ $i + 1 }}</span>{{ $s }}</li>
         @endforeach
@@ -74,7 +74,7 @@
 
             <div class="grid gap-3 sm:grid-cols-2" id="doctorGrid">
                 @foreach ($doctors as $doctor)
-                    <label class="doctor-card cursor-pointer" data-specialty="{{ $doctor->specialty }}" data-specialty-id="{{ $doctor->specialty_id }}">
+                    <label class="doctor-card cursor-pointer" @if ($loop->index >= 6) data-extra @endif data-specialty="{{ $doctor->specialty }}" data-specialty-id="{{ $doctor->specialty_id }}">
                         <input type="radio" name="doctor_id" value="{{ $doctor->id }}" data-fee="{{ (int) $doctor->fee }}" data-doctor-radio class="peer peer-toggle"
                             @checked(old('doctor_id', $selectedDoctor) == $doctor->id)>
                         <div class="flex items-center gap-3 rounded-2xl border-2 border-slate-200 p-3.5 transition peer-checked:border-brand-600 peer-checked:bg-brand-50/60 peer-checked:shadow-md peer-checked:shadow-brand-600/10 hover:border-brand-300">
@@ -91,6 +91,9 @@
                     </label>
                 @endforeach
             </div>
+            @if ($doctors->count() > 6)
+                <p class="mt-4 text-center text-slate-500">{{ __('أكيد في دكاترة تانيين تقدر تشوفهم وانت بتحجز') }}</p>
+            @endif
             <p class="mt-3 hidden rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30" data-doctor-empty hidden>{{ __('مفيش دكاترة متاحين في التخصص ده دلوقتي — جرّب تخصص تاني.') }}</p>
             @error('doctor_id') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ __('اختار دكتور') }}</p> @enderror
         </div>

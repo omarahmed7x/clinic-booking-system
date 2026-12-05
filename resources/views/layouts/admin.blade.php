@@ -96,6 +96,7 @@
                 <div class="min-w-0 flex-1 leading-tight">
                     <div class="truncate text-sm font-extrabold text-slate-900 dark:text-white">{{ $me->name }}</div>
                     <div class="text-[11px] font-semibold text-slate-400">{{ $me->role_label }}</div>
+                    <div class="build-stamp">{{ config('clinic.build') }}</div>
                 </div>
                 <form method="POST" action="{{ route('admin.logout') }}">
                     @csrf

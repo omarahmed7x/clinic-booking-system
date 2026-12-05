@@ -49,13 +49,15 @@
 </div>
 @endunless
 
-{{-- ===== أدوات التصفية: شريط واحد ملزوق ===== --}}
+{{-- ===== أدوات التصفية: البحث بس هو اللي بيلزق، الباقي بيتحرك مع الصفحة ===== --}}
 @unless ($isDoc)
-<form method="GET" class="bk-toolbar" data-filter-form>
+<div class="bk-search-row">
     <div class="bk-search">
         <span class="bk-search-icon"><x-icon name="search" class="h-4 w-4" /></span>
-        <input name="q" id="dashSearch" value="{{ request('q') }}" placeholder="بحث: اسم / موبايل / كود" class="bk-search-input" data-live-search>
+        <input name="q" id="dashSearch" form="dashFilters" value="{{ request('q') }}" placeholder="بحث: اسم / موبايل / كود" class="bk-search-input" data-live-search>
     </div>
+</div>
+<form method="GET" id="dashFilters" class="bk-toolbar" data-filter-form>
     <select name="doctor" aria-label="الدكتور" class="bk-select">
         <option value="">كل الأطباء</option>
         @foreach ($doctors as $d)<option value="{{ $d->id }}" @selected(request('doctor') == $d->id)>{{ $d->displayName() }}</option>@endforeach

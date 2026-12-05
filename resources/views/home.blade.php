@@ -182,7 +182,11 @@
                         <p class="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:ring-amber-900">{{ $why ?? __('مفيش مواعيد متاحة حاليًا') }}</p>
                     @endif
                     <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
-                        <span class="text-sm font-extrabold text-slate-700">{{ $doctor->fee }} {{ __('جنيه') }} <span class="text-xs font-semibold text-slate-400">{{ __('/ كشف') }}</span></span>
+                        @if ((int) $doctor->fee > 0)
+                            <span class="text-sm font-extrabold text-slate-700">{{ $doctor->fee }} {{ __('جنيه') }} <span class="text-xs font-semibold text-slate-400">{{ __('/ كشف') }}</span></span>
+                        @else
+                            <span class="text-sm font-extrabold text-slate-500">{{ __('الكشف') }} <span class="text-xs font-semibold text-slate-400">{{ __('— السعر عند الحجز') }}</span></span>
+                        @endif
                         @unless ($paused)
                             @if ($next)
                                 <a href="{{ route('booking.create', ['doctor' => $doctor->id]) }}" class="btn btn-primary btn-sm">{{ __('احجز معاه') }}</a>
@@ -194,11 +198,8 @@
                 </div>
             @endforeach
         </div>
-        @if ($totalDoctors > $doctors->count())
-            <div class="mt-8 text-center">
-                <a href="{{ route('doctors.all') }}" class="btn btn-secondary"><x-icon name="users" class="h-4.5 w-4.5" /> شوف كل الأطباء ({{ $totalDoctors }})</a>
-            </div>
-        @endif
+        {{-- v45: جملة نصية رمادية هادية — نفس ستايل سطر «اختار الدكتور المناسب…» بالظبط، من غير أي زرار --}}
+        <p class="mt-7 text-center text-slate-500">{{ __('أكيد في دكاترة تانيين تقدر تشوفهم وانت بتحجز') }}</p>
     </div>
 </section>
 

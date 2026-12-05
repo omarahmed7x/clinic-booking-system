@@ -364,8 +364,8 @@ html { scroll-padding-top: 5rem; }
 body { overflow-x: clip; }
 /* v44: الهيدر العلوي بس هو اللاصق — قبل كده كان أي <header> جوه .admin-body بياخد top:0 z:30،
    وكان ده بيخلي رأس اليوم في الحجوزات يطير فوق الهيدر والشريط (ده سبب «حاجات بتطلع فوق حاجات»). */
-.app-header { position: sticky; top: 0; z-index: 60; }
-.table-base thead th { position: sticky; top: 0; z-index: 1; }
+.app-header { position: static; }
+.table-base thead th { position: static; }
 .overflow-x-auto { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 /* ألوان الحالات موحّدة: نص أغمق على الفاتح، فاتح على الداكن */
 .badge { white-space: nowrap; line-height: 1.1; }
@@ -708,7 +708,7 @@ html.dark .bk-next-time { color: var(--color-brand-300); }
 html.dark .bk-next-name { color: #e2e8f0; }
 .bk-next-doc { display: inline-flex; align-items: center; gap: .3rem; flex: none; font-size: .7rem; font-weight: 700; color: #64748b; white-space: nowrap; }
 
-.bk-toolbar { position: sticky; top: 4rem; z-index: 20; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-top: .75rem; padding: .5rem; border: 1px solid #e8edf4; border-radius: .85rem; background: rgb(255 255 255 / .96); backdrop-filter: blur(6px); }
+.bk-toolbar { position: static; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-top: .5rem; padding: .5rem; border: 1px solid #e8edf4; border-radius: .85rem; background: #fff; }
 html.dark .bk-toolbar { background: rgb(11 20 36 / .96); border-color: #1e293b; }
 .bk-search { position: relative; flex: 1 1 14rem; min-width: 10rem; }
 .bk-search-icon { position: absolute; inset-inline-start: .55rem; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none; }
@@ -740,7 +740,7 @@ html.dark .bk-day-head { background: #0d1729; border-color: #1e293b; }
 html.dark .bk-day-title { color: #cbd5e1; }
 .bk-day-count { font-size: .68rem; font-weight: 700; color: #94a3b8; }
 .bk-rows { display: grid; }
-.bk-row { display: grid; grid-template-columns: 3.75rem minmax(6.5rem, 1.2fr) minmax(5.5rem, 1fr) 6.5rem 15rem; align-items: center; gap: .6rem; padding: .6rem .9rem; border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: background .12s; }
+.bk-row { display: grid; grid-template-columns: 3.75rem minmax(6.5rem, 1.3fr) minmax(5.5rem, 1.1fr) 7rem 7.5rem; align-items: center; gap: .6rem; padding: .6rem .9rem; border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: background .12s; }
 /* v44: أي خلية تقدر تقلّص نفسها — مفيش محتوى يتزق برّه الصف */
 .bk-row > * { min-width: 0; }
 .bk-row:last-child { border-bottom: 0; }
@@ -766,6 +766,20 @@ html.dark .bk-name { color: #f1f5f9; }
 html.dark .bk-doc-name { color: #cbd5e1; }
 .bk-service { grid-column: 2; grid-row: 2; line-height: 1.35; font-size: .66rem; font-weight: 700; color: #a7b1c2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bk-status { justify-self: stretch; white-space: nowrap; min-width: 0; }
+/* v45: الحالة شكل واحد لكل الصفوف — pill باهتة بنقطة وكلمة، بعرض ثابت */
+.bk-status .badge { width: 100%; justify-content: center; }
+/* v45: فاصل واضح بين عمود الحالة وعمود الإجراءات — شكلين مختلفين مش ممكن يتلخبطوا */
+.bk-actions { border-inline-start: 1px solid #eef2f7; padding-inline-start: .7rem; }
+html.dark .bk-actions { border-color: #1e293b; }
+/* إجراء واحد هادي + قايمة — مش بلوكات ممتلئة */
+.row-actions { display: flex; align-items: center; justify-content: flex-end; gap: .25rem; flex-wrap: nowrap; }
+.row-act { display: inline-flex; align-items: center; gap: .3rem; height: 1.9rem; padding: 0 .55rem; border: 0; border-radius: .55rem; background: transparent; font-size: .74rem; font-weight: 800; color: var(--color-brand-700); white-space: nowrap; }
+.row-act:hover { background: var(--color-brand-50); }
+html.dark .row-act { color: var(--color-brand-300); }
+html.dark .row-act:hover { background: rgb(37 88 235 / .12); }
+.row-menu-btn { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 0; border-radius: .55rem; background: transparent; color: #94a3b8; }
+.row-menu-btn:hover { background: #f1f5f9; color: #475569; }
+html.dark .row-menu-btn:hover { background: rgb(255 255 255 / .06); color: #e2e8f0; }
 .bk-actions { justify-self: stretch; display: flex; align-items: center; justify-content: flex-end; gap: .3rem; flex-wrap: wrap; min-width: 0; max-width: 100%; }
 .bk-empty { display: grid; place-items: center; gap: .5rem; padding: 3rem 1rem; border: 1px dashed #dbe3ee; border-radius: .9rem; color: #94a3b8; font-size: .82rem; font-weight: 700; }
 /* v44: الصف بيتحوّل لسطرين لما الكارت نفسه يبقى ضيّق — عشان مفيش خانة تختفي في أي عرض أو زووم */
@@ -877,7 +891,7 @@ html.dark .ring-slate-100, html.dark .ring-slate-200 { --tw-ring-color: rgb(255 
 html.dark .bk-toolbar { background: var(--color-navy-900); }
 /* ===== v44: سلّم الطبقات في صفحة الحجوزات — طبقة لاصقة واحدة بس في اتجاه السكرول =====
    1  محتوى الصفحة والصفوف            → z 0
-   2  رأس اليوم (bk-day-head)          → sticky تحت الشريط بالظبط (top = ارتفاع الهيدر + ارتفاع الشريط المقاس)، z 20
+   2  رأس اليوم (bk-day-head)          → مش لاصق: بيمشي مع صفوفه، فمفيش صف بيتقص تحته أبدًا
    3  شريط الفلاتر (bk-toolbar)        → sticky top: 4rem, z 35، خلفية معتمة 100%
    4  الهيدر (admin header)           → sticky top: 0, z 60، خلفية معتمة 100%
    5  القايمة الجانبية / الـoverlay     → z 50 / 40 (موبايل بس)
@@ -890,7 +904,7 @@ html { scroll-padding-top: calc(var(--bk-sticky-top) + .75rem); }
 .bk-day, .bk-row, [data-cal-day] { scroll-margin-top: calc(var(--bk-sticky-top) + .75rem); }
 .bk-toolbar { z-index: 35; backdrop-filter: none; background: #fff; }
 html.dark .bk-toolbar { background: var(--color-navy-900); }
-.bk-day-head { position: sticky; top: var(--bk-sticky-top); z-index: 20; background: #fafcff; }
+.bk-day-head { position: static; background: #fafcff; }
 html.dark .bk-day-head { background: #0d1729; }
 
 /* v40: السهم في كل قايمة منسدلة — مسافة واحدة من الحرف، حجم ولون واحد، ومش بيتزحزح مع نص طويل أو فوكس */
@@ -898,3 +912,41 @@ html.dark .bk-day-head { background: #0d1729; }
 .sel-btn:focus, .sel-btn:focus-visible { padding-inline-end: .8rem !important; }
 .sel-caret { width: 1rem !important; height: 1rem !important; flex: 0 0 1rem !important; margin-inline-start: .55rem !important; margin-inline-end: 0 !important; opacity: .55; }
 .sel.is-open .sel-caret { opacity: .8; }
+
+/* ===== v45: السهم على كل <select> — مرسوم بالـCSS مش معتمد على الجافاسكريبت =====
+   لو الجافاسكريبت اتأخر أو وقع لأي سبب، الحقل لسه بيبان فيه سهم في نفس المكان. */
+select:not(.sel-native) {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%2364748b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: left .85rem center !important;
+    background-size: 1rem 1rem !important;
+    padding-inline-end: 2.5rem;
+}
+html.dark select:not(.sel-native) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%23cbd5e1' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+}
+/* v45: سهم الكومبوننت — لون أغمق، مسافة واضحة من الحرف، وثابت في الفاتح والغامق */
+.sel-caret {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%2364748b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: 1rem 1rem !important;
+    opacity: 1 !important;
+    margin-inline-start: .6rem !important;
+}
+html.dark .sel-caret {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%23cbd5e1' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+}
+
+/* بصمة النسخة */
+.build-stamp { margin-top: .15rem; font-size: .62rem; font-weight: 700; letter-spacing: .01em; color: #94a3b8; opacity: .9; }
+html.dark .build-stamp { color: #64748b; }
+
+/* v45: أول 6 دكاترة بس في الموقع وخطوة الحجز — وزرار هادي بيكشف الباقي */
+.doctor-card[data-extra]:not(.is-shown) { display: none !important; }
+
+/* البحث هو الشيء الوحيد اللي بيلزق وقت السكرول */
+.bk-search-row { position: sticky; top: 0; z-index: 30; margin-top: .75rem; padding: .4rem 0; background: var(--page, #f6f8fb); }
+.bk-search-row .bk-search { margin: 0; }
