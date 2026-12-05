@@ -740,7 +740,7 @@ html.dark .bk-day-head { background: #0d1729; border-color: #1e293b; }
 html.dark .bk-day-title { color: #cbd5e1; }
 .bk-day-count { font-size: .68rem; font-weight: 700; color: #94a3b8; }
 .bk-rows { display: grid; }
-.bk-row { display: grid; grid-template-columns: 3.75rem minmax(6.5rem, 1.3fr) minmax(5.5rem, 1.1fr) 7rem 7.5rem; align-items: center; gap: .6rem; padding: .6rem .9rem; border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: background .12s; }
+.bk-row { display: grid; grid-template-columns: 3.75rem minmax(6.5rem, 1.3fr) minmax(5.5rem, 1.1fr) 6.75rem 11rem; align-items: center; gap: .75rem; padding: .6rem .9rem; border-bottom: 1px solid #f1f5f9; cursor: pointer; transition: background .12s; }
 /* v44: أي خلية تقدر تقلّص نفسها — مفيش محتوى يتزق برّه الصف */
 .bk-row > * { min-width: 0; }
 .bk-row:last-child { border-bottom: 0; }
@@ -950,3 +950,11 @@ html.dark .build-stamp { color: #64748b; }
 /* البحث هو الشيء الوحيد اللي بيلزق وقت السكرول */
 .bk-search-row { position: sticky; top: 0; z-index: 30; margin-top: .75rem; padding: .4rem 0; background: var(--page, #f6f8fb); }
 .bk-search-row .bk-search { margin: 0; }
+
+/* v46: الحالة + الأكشن + «...» عنقود واحد متراص: الأكشن جنب البيل، والـ«...» دايمًا في الآخر في عمود ثابت */
+.bk-actions { display: block; padding-inline-start: .75rem; }
+.bk-row .row-actions { display: grid; grid-template-columns: minmax(0, 1fr) 1.9rem; align-items: center; justify-content: stretch; gap: .15rem; width: 100%; }
+.bk-row .row-actions > * { min-width: 0; }
+.bk-row .row-actions > :first-child { grid-column: 1; justify-self: start; }
+.bk-row .row-actions > :last-child { grid-column: 2; justify-self: end; }
+.bk-row .row-act { max-width: 100%; }
