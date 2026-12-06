@@ -18,15 +18,6 @@ class HomeController extends Controller
         ]);
     }
 
-    /** كل الأطباء الظاهرين (حتى اللي مش مميزين في الرئيسية) */
-    public function doctors()
-    {
-        return view('doctors', [
-            'doctors' => Doctor::with(['account:id,avatar_path', 'specialtyModel:id,name'])
-                ->where('is_active', true)->ordered()->get()->groupBy(fn ($d) => $d->specialtyModel->name ?? $d->specialty),
-        ]);
-    }
-
     /** صفحة عامة لكل دكتور (نبذة + تخصص + أقرب ميعاد). الدكتور غير النشط = 404 */
     public function doctor(Doctor $doctor)
     {
@@ -39,7 +30,7 @@ class HomeController extends Controller
     /** خريطة الموقع: الصفحات العامة + صفحات الأطباء النشطين بس */
     public function sitemap()
     {
-        $urls = [route('home'), route('doctors.all'), route('booking.create'), route('privacy')];
+        $urls = [route('home'), route('booking.create'), route('privacy')];
         foreach (Doctor::where('is_active', true)->get(['id']) as $d) {
             $urls[] = route('doctors.show', $d->id);
         }

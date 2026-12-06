@@ -34,7 +34,6 @@ Route::post('/book/otp/resend', [BookingController::class, 'otpResend'])->middle
 Route::get('/book/thanks/{code}', [BookingController::class, 'thanks'])->middleware('signed')->name('booking.thanks');
 
 // كل الأطباء (حتى المخفيين من الرئيسية)
-Route::get('/doctors', [HomeController::class, 'doctors'])->name('doctors.all');
 Route::get('/doctors/{doctor}', [HomeController::class, 'doctor'])->whereNumber('doctor')->name('doctors.show');
 Route::get('/robots.txt', function () {
     $body = "User-agent: *\nDisallow: /admin\nDisallow: /track\nDisallow: /account\nDisallow: /book/thanks\nDisallow: /media/\n\nSitemap: ".url('/sitemap.xml')."\n";

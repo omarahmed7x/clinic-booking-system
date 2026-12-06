@@ -27,46 +27,36 @@
     </div>
 </div>
 
-{{-- شريط الفلاتر: بيطبّق لوحده على طول --}}
-<form method="GET" action="{{ route('admin.reports.index') }}" class="card mb-4 !p-3" data-auto-filter>
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <div class="min-w-0">
-            <label class="label" for="f-month">الشهر</label>
-            <input type="month" id="f-month" name="month" class="input" value="{{ $month }}" data-auto>
-        </div>
-        <div class="min-w-0">
-            <label class="label" for="f-doctor">الدكتور</label>
-            <select id="f-doctor" name="doctor" class="input" data-auto>
-                <option value="">كل الأطباء</option>
-                @foreach ($doctors as $d)<option value="{{ $d->id }}" @selected($doctorId === $d->id)>{{ $d->displayName() }}</option>@endforeach
-            </select>
-        </div>
-        <div class="min-w-0">
-            <label class="label" for="f-specialty">التخصص</label>
-            <select id="f-specialty" name="specialty" class="input" data-auto>
-                <option value="">كل التخصصات</option>
-                @foreach ($specialties as $s)<option value="{{ $s->id }}" @selected($specialtyId === $s->id)>{{ $s->name }}</option>@endforeach
-            </select>
-        </div>
-        <div class="min-w-0 sm:col-span-2 lg:col-span-2">
-            <label class="label">مدى مخصص <span class="font-normal text-slate-400">(اختياري)</span></label>
-            <div class="flex flex-wrap items-center gap-1.5">
-                <input type="date" name="from" class="input min-w-0 flex-1 !px-2" value="{{ request('from') }}" data-auto aria-label="من يوم">
-                <input type="date" name="to" class="input min-w-0 flex-1 !px-2" value="{{ request('to') }}" data-auto aria-label="لحد يوم">
-            </div>
-        </div>
-    </div>
-    <div class="mt-3 flex flex-wrap items-center gap-2">
-        <span class="text-xs font-bold text-slate-400">سريع:</span>
-        <a href="{{ route('admin.reports.index', array_filter(['doctor' => $doctorId ?: null, 'specialty' => $specialtyId ?: null])) }}" class="pill-tab {{ ! request('from') && $month === today()->format('Y-m') ? 'is-active' : '' }}">الشهر الحالي</a>
-        <a href="{{ route('admin.reports.index', array_filter(['month' => today()->subMonthNoOverflow()->format('Y-m'), 'doctor' => $doctorId ?: null, 'specialty' => $specialtyId ?: null])) }}" class="pill-tab">الشهر اللي فات</a>
-        <a href="{{ route('admin.reports.index', array_filter(['from' => today()->subDays(89)->toDateString(), 'to' => today()->toDateString(), 'doctor' => $doctorId ?: null, 'specialty' => $specialtyId ?: null])) }}" class="pill-tab">آخر 90 يوم</a>
-        @if ($doctorId || $specialtyId || request('from'))
-            <a href="{{ route('admin.reports.index') }}" class="text-xs font-bold text-rose-600 hover:underline">مسح الفلاتر</a>
-        @endif
-        <noscript><button class="btn btn-primary btn-sm">عرض</button></noscript>
-    </div>
+{{-- v50: شريط الفلاتر بقى لاصق تحت الهيدر، واتضغط لسطر واحد (الشهر + الدكتور + التخصص + المدى) --}}
+<div class="sticky-tools mb-3">
+<form method="GET" action="{{ route('admin.reports.index') }}" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto" data-auto-filter>
+    <input type="month" name="month" class="input !h-9 !w-auto min-w-[7rem] !py-0" value="{{ $month }}" data-auto aria-label="الشهر" title="الشهر">
+    <select name="doctor" class="input !h-9 !w-auto min-w-[6.5rem] !py-0" data-auto aria-label="الدكتور" title="الدكتور">
+        <option value="">كل الأطباء</option>
+        @foreach ($doctors as $d)<option value="{{ $d->id }}" @selected($doctorId === $d->id)>{{ $d->displayName() }}</option>@endforeach
+    </select>
+    <select name="specialty" class="input !h-9 !w-auto min-w-[6.5rem] !py-0" data-auto aria-label="التخصص" title="التخصص">
+        <option value="">كل التخصصات</option>
+        @foreach ($specialties as $s)<option value="{{ $s->id }}" @selected($specialtyId === $s->id)>{{ $s->name }}</option>@endforeach
+    </select>
+    <span class="shrink-0 text-[11px] font-bold text-slate-400">من</span>
+    <input type="date" name="from" class="input !h-9 !w-auto min-w-[7rem] !py-0" value="{{ request('from') }}" data-auto aria-label="من يوم">
+    <span class="shrink-0 text-[11px] font-bold text-slate-400">إلى</span>
+    <input type="date" name="to" class="input !h-9 !w-auto min-w-[7rem] !py-0" value="{{ request('to') }}" data-auto aria-label="لحد يوم">
+    <noscript><button class="btn btn-primary btn-sm">عرض</button></noscript>
 </form>
+</div>
+
+{{-- الاختصارات السريعة تحت الشريط اللاصق: مش جزء منه عشان يفضل سطر واحد --}}
+<div class="mb-4 flex flex-wrap items-center gap-2">
+    <span class="text-xs font-bold text-slate-400">سريع:</span>
+    <a href="{{ route('admin.reports.index', array_filter(['doctor' => $doctorId ?: null, 'specialty' => $specialtyId ?: null])) }}" class="pill-tab {{ ! request('from') && $month === today()->format('Y-m') ? 'is-active' : '' }}">الشهر الحالي</a>
+    <a href="{{ route('admin.reports.index', array_filter(['month' => today()->subMonthNoOverflow()->format('Y-m'), 'doctor' => $doctorId ?: null, 'specialty' => $specialtyId ?: null])) }}" class="pill-tab">الشهر اللي فات</a>
+    <a href="{{ route('admin.reports.index', array_filter(['from' => today()->subDays(89)->toDateString(), 'to' => today()->toDateString(), 'doctor' => $doctorId ?: null, 'specialty' => $specialtyId ?: null])) }}" class="pill-tab">آخر 90 يوم</a>
+    @if ($doctorId || $specialtyId || request('from'))
+        <a href="{{ route('admin.reports.index') }}" class="text-xs font-bold text-rose-600 hover:underline">مسح الفلاتر</a>
+    @endif
+</div>
 
 @if ($showMoney)
 <div class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

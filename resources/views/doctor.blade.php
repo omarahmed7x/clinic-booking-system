@@ -16,7 +16,6 @@
 @section('content')
 @php($next = app(\App\Services\SlotService::class)->nextAvailable($doctor))
 <div class="mx-auto max-w-3xl px-4 py-12 sm:py-16">
-    <a href="{{ route('doctors.all') }}" class="text-sm font-bold text-brand-700">{{ __('&larr; كل الأطباء') }}</a>
     <div class="card mt-4">
         <div class="flex items-center gap-4">
             @if ($doctor->photo_url)

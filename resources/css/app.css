@@ -243,7 +243,7 @@ html.dark .to-cyan-50 { --tw-gradient-to: rgb(21 94 117 / .18) var(--tw-gradient
 .modal-card { max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; }
 .modal-body { max-height: 62vh; overflow-y: auto; padding-inline-end: .25rem; }
 [data-menu] { position: relative; }
-.menu-panel { position: absolute; inset-inline-end: 0; top: calc(100% + .35rem); z-index: 40; min-width: 12.5rem; padding: .35rem; border-radius: 1rem; background: #fff; box-shadow: 0 12px 32px -8px rgb(15 23 42 / .25); border: 1px solid rgb(226 232 240); }
+.menu-panel { position: absolute; inset-inline-end: 0; top: calc(100% + .35rem); z-index: 65; min-width: 12.5rem; padding: .35rem; border-radius: 1rem; background: #fff; box-shadow: 0 12px 32px -8px rgb(15 23 42 / .25); border: 1px solid rgb(226 232 240); }
 .menu-panel.hidden { display: none; }
 .menu-panel.up { top: auto; bottom: calc(100% + .35rem); }
 /* تلميحات: hover + focus + تاتش (رقم المريض على أيقونة الاتصال مثلًا) */
@@ -364,7 +364,9 @@ html { scroll-padding-top: 5rem; }
 body { overflow-x: clip; }
 /* v44: الهيدر العلوي بس هو اللاصق — قبل كده كان أي <header> جوه .admin-body بياخد top:0 z:30،
    وكان ده بيخلي رأس اليوم في الحجوزات يطير فوق الهيدر والشريط (ده سبب «حاجات بتطلع فوق حاجات»). */
-.app-header { position: static; }
+/* v50: هيدر الإدارة لاصق فوق في كل الصفحات (كان static)، والبحث والفلاتر بيلزقوا تحته بالظبط */
+:root { --app-header-h: 4rem; }
+.app-header { position: sticky; top: 0; z-index: 60; }
 .table-base thead th { position: static; }
 .overflow-x-auto { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 /* ألوان الحالات موحّدة: نص أغمق على الفاتح، فاتح على الداكن */
@@ -714,7 +716,8 @@ html.dark .bk-toolbar { background: rgb(11 20 36 / .96); border-color: #1e293b; 
 .bk-search-icon { position: absolute; inset-inline-start: .55rem; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none; }
 .bk-search-input { width: 100%; height: 2.25rem; padding-inline: 2rem .75rem; border-radius: .6rem; border: 1px solid #e2e8f0; background: #f8fafc; font-size: .8rem; font-weight: 600; color: #0f172a; outline: none; }
 .bk-search-input:focus { background: #fff; border-color: var(--color-brand-400); box-shadow: 0 0 0 3px rgb(37 88 235 / .1); }
-html.dark .bk-search-input { background: #0f1a2e; border-color: #24304a; color: #e2e8f0; }
+html.dark .bk-search-input { background: #111d33; border-color: rgb(255 255 255 / .08); color: #e2e8f0; }
+html.dark .bk-search-input:focus { background: #16233c; border-color: var(--color-brand-500); box-shadow: 0 0 0 3px rgb(37 88 235 / .18); }
 .bk-select { height: 2.25rem; padding-inline: .6rem; border-radius: .6rem; border: 1px solid #e2e8f0; background: #fff; font-size: .78rem; font-weight: 700; color: #334155; }
 html.dark .bk-select { background: #0f1a2e; border-color: #24304a; color: #e2e8f0; }
 /* «مسح الفلاتر» زر هادي ثانوي — أيقونة صغيرة + كلمة، مش بلوك أحمر */
@@ -898,9 +901,9 @@ html.dark .bk-toolbar { background: var(--color-navy-900); }
    6  القوايم المنسدلة والـpopovers     → z 400/500
    7  المودال 70 · التوست 90
    مفيش عنصر تاني في الصفحة بـ position: sticky أو fixed غير المذكورين فوق. */
-:root { --bk-toolbar-h: 3.5rem; --bk-sticky-top: calc(4rem + var(--bk-toolbar-h)); }
+:root { --bk-toolbar-h: 3.5rem; --bk-bar-h: 7.125rem; --bk-sticky-top: calc(var(--app-header-h) + var(--bk-bar-h)); }
 /* أي عنصر بيعمل scroll-to لازم يسيب مساحة للهيدر والشريط اللاصق */
-html { scroll-padding-top: calc(var(--bk-sticky-top) + .75rem); }
+html:has(body.admin-body) { scroll-padding-top: calc(var(--bk-sticky-top) + .75rem); }
 .bk-day, .bk-row, [data-cal-day] { scroll-margin-top: calc(var(--bk-sticky-top) + .75rem); }
 .bk-toolbar { z-index: 35; backdrop-filter: none; background: #fff; }
 html.dark .bk-toolbar { background: var(--color-navy-900); }
@@ -956,15 +959,19 @@ html.dark .build-stamp { color: #64748b; }
 /* ===== v47 =====
    1) شريط البحث + شريط الفلاتر كلهم لاصقين مع بعض (طلب المالك: يبحث وهو بينزل).
       مفيش أي عنصر تاني في الصفحة بـ position: sticky. */
-.bk-sticky-bar { position: sticky; top: 0; z-index: 35; margin-top: .75rem; padding: .35rem 0 .3rem; background: var(--page, #f6f8fb); }
-html.dark .bk-sticky-bar { background: var(--color-navy-950); }
-.bk-sticky-bar .bk-search-row { position: static; margin: 0; padding: 0; background: transparent; }
-.bk-sticky-bar .bk-toolbar { margin-top: .4rem; }
+/* v50: سطح واحد متناسق للبحث والفلاتر — كارت واحد بحد واحد وزاوية واحدة، مفيش حدود جوه بعض */
+.bk-sticky-bar { position: sticky; top: calc(var(--app-header-h) + .35rem); z-index: 35; margin-top: .75rem; padding: .5rem .55rem .55rem; border: 1px solid #e8edf4; border-radius: .9rem; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42 / .04); }
+html.dark .bk-sticky-bar { background: #0b1424; border-color: #1e293b; box-shadow: none; }
+.bk-sticky-bar .bk-search-row { position: static; margin: 0; padding: 0 0 .5rem; background: transparent; border-bottom: 1px solid #f1f5f9; }
+html.dark .bk-sticky-bar .bk-search-row { border-bottom-color: rgb(255 255 255 / .06); }
+.bk-sticky-bar .bk-toolbar { margin-top: .5rem; padding: 0; border: 0; border-radius: 0; background: transparent; }
+html.dark .bk-sticky-bar .bk-toolbar { border: 0; background: transparent; }
 @media (max-width: 767px) {
     /* على الموبايل البحث بس هو اللي بيلزق — شريط الفلاتر بيلف سطرين وبياكل الشاشة */
-    .bk-sticky-bar { position: static; padding: 0; background: transparent; }
-    .bk-sticky-bar .bk-search-row { position: sticky; top: 0; z-index: 35; padding: .4rem 0; background: var(--page, #f6f8fb); }
+    .bk-sticky-bar { position: static; padding: 0; border: 0; background: transparent; box-shadow: none; }
+    .bk-sticky-bar .bk-search-row { position: sticky; top: var(--app-header-h); z-index: 35; padding: .4rem 0; background: var(--page, #f6f8fb); border-bottom: 0; }
     html.dark .bk-sticky-bar .bk-search-row { background: var(--color-navy-950); }
+    .bk-sticky-bar .bk-toolbar { margin-top: .5rem; }
 }
 
 /* 2) صف الحجز: شبكة أعمدة حقيقية على سطر واحد — الميعاد تحت الميعاد، الاسم تحت الاسم،
@@ -997,7 +1004,11 @@ html:has(body.public-page) { scroll-behavior: smooth; }
 html.dark .site-header { background: var(--color-navy-900); }
 
 /* 6) أي صفحة فيها بحث وفلاتر: الشريط بيلزق فوق وانت بتنزل (السجل، الموظفون، وأي صفحة جديدة) */
-.sticky-tools { position: sticky; top: 0; z-index: 35; padding-block: .35rem; background: var(--page, #f6f8fb); }
+.sticky-tools { position: sticky; top: var(--app-header-h); z-index: 35; padding-block: .5rem; background: var(--page, #f6f8fb); }
+/* v50: الفلاتر اللي جوه شريط لاصق بتاخد عرضها من الحقل نفسه، مش 11rem الثابتة بتاعة القوايم */
+.sticky-tools .sel, .sticky-tools .dp { min-width: 0; }
+.sticky-tools .sel-btn, .sticky-tools .dp-btn { min-width: 0; }
+
 html.dark .sticky-tools { background: var(--color-navy-950); }
 
 /* 7) سجل النشاط: جدول أعمدة حقيقي — رأس فوق الأعمدة، وكل عمود تحت اللي فوقه بالظبط */

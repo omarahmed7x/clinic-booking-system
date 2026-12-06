@@ -37,7 +37,7 @@ class BookingController extends Controller
     {
         // دكتور مش متاح للحجز (موقوف مؤقتًا أو مش نشط): مفيش صفحة حجز ليه خالص
         if ($request->filled('doctor') && ! Doctor::where('is_active', true)->where('accepting_bookings', true)->whereKey($request->integer('doctor'))->exists()) {
-            return redirect()->route('doctors.all')->with('info', 'الحجز مع الدكتور ده متوقف مؤقتًا. اختار دكتور تاني أو كلّم العيادة.');
+            return redirect()->route('booking.create')->with('info', 'الحجز مع الدكتور ده متوقف مؤقتًا. اختار دكتور تاني أو كلّم العيادة.');
         }
 
         return view('booking', [

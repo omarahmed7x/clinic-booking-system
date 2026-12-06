@@ -24,7 +24,7 @@
         <div class="flex flex-col justify-end gap-2">
             <label class="flex items-center gap-2 font-semibold"><input type="checkbox" name="is_active" value="1" class="h-5 w-5 accent-brand-600" @checked(old('is_active', $doctor->is_active))> ظاهر في الموقع</label>
             <label class="flex items-center gap-2 font-semibold"><input type="checkbox" name="is_featured" value="1" class="h-5 w-5 accent-brand-600" @checked(old('is_featured', $doctor->is_featured ?? true))> يظهر في الموقع (٦ دكاترة كحد أقصى)</label>
-            <p class="text-xs text-slate-400">غير المميز مش بيظهر في الرئيسية، لكنه موجود في صفحة "كل الأطباء" والحجز.</p>
+            <p class="text-xs text-slate-400">غير المميز مش بيظهر في الرئيسية، لكنه موجود في صفحة الحجز.</p>
         </div>
     </div>
 

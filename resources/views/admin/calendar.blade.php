@@ -54,7 +54,8 @@
     </div>
 </div>
 
-<div class="mt-4 flex flex-wrap items-center gap-2">
+<div class="sticky-tools mt-4">
+<div class="flex flex-wrap items-center gap-2">
     <a href="{{ $calUrl(['date' => $prevDate]) }}" class="btn btn-secondary !px-3" data-cal-prev title="السابق"><x-icon name="chevron-left" class="h-4 w-4" /></a>
     <a href="{{ $calUrl(['date' => today()->toDateString()]) }}" class="btn btn-secondary">النهارده</a>
     <a href="{{ $calUrl(['date' => $nextDate]) }}" class="btn btn-secondary !px-3" data-cal-next title="التالي"><x-icon name="chevron-left" class="h-4 w-4 rotate-180" /></a>
@@ -69,6 +70,7 @@
             <button class="btn btn-primary">عرض</button>
         </form>
     @endif
+</div>
 </div>
 
 @if ($view === 'day')

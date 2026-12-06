@@ -16,7 +16,7 @@
     </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body data-time-format="{{ \App\Support\TimeFmt::is24() ? '24' : '12' }}" data-session-minutes="{{ config('session.lifetime') }}" class="admin-body overflow-x-hidden bg-slate-100">
+<body data-time-format="{{ \App\Support\TimeFmt::is24() ? '24' : '12' }}" data-session-minutes="{{ config('session.lifetime') }}" class="admin-body bg-slate-100">
 @if (config('clinic.demo'))
     <div class="bg-amber-400 px-3 py-1.5 text-center text-xs font-bold text-amber-950" data-demo-bar>نسخة تجريبية: كل البيانات وهمية وبتتصفّر كل يوم. دخول الإدارة: owner / secretary / doctor وكلمة السر password123</div>
 @endif

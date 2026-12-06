@@ -1261,25 +1261,6 @@ function initReception() { document.querySelectorAll('form[data-recep]').forEach
 document.addEventListener('clinic:content-swapped', initReception);
 document.addEventListener('DOMContentLoaded', initReception);
 
-// ---------- بحث الأطباء (صفحة /doctors) ----------
-document.addEventListener('input', (e) => {
-    const inp = e.target.closest && e.target.closest('[data-doctor-search]');
-    if (!inp) return;
-    const q = inp.value.trim().toLowerCase();
-    let shown = 0;
-    document.querySelectorAll('[data-doctor-card]').forEach((c) => {
-        const hit = !q || c.dataset.q.toLowerCase().includes(q);
-        c.classList.toggle('hidden', !hit);
-        if (hit) shown++;
-    });
-    document.querySelectorAll('[data-doctor-group]').forEach((g) => {
-        const any = [...g.querySelectorAll('[data-doctor-card]')].some((c) => !c.classList.contains('hidden'));
-        g.classList.toggle('hidden', !any);
-        g.previousElementSibling?.classList.toggle('hidden', !any);
-    });
-    document.querySelector('[data-doctor-empty]')?.classList.toggle('hidden', shown > 0);
-});
-
 // ---------- PWA: service worker للملفات العامة الثابتة بس (انظر public/sw.js) ----------
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
@@ -1290,7 +1271,7 @@ document.addEventListener('click', (e) => { if (e.target.closest('[data-print]')
 
 // ---------- prefetch خفيف للصفحات العامة عند hover/touch (قايمة سماح، من غير أي رابط فيه جلسة أو بيانات) ----------
 (function () {
-    const OK = /^\/(doctors(\/\d+)?|book|privacy)?$/;
+    const OK = /^\/(book|privacy)?$|^\/doctors\/\d+$/;
     const done = new Set();
     const go = (e) => {
         const a = e.target.closest && e.target.closest('a[href]');
