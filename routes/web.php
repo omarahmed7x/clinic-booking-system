@@ -113,6 +113,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('appointments/{appointment}/rx-desk', [Admin\PrescriptionDeskController::class, 'show'])->middleware(['prescriptions:read', 'throttle:60,1,t141'])->name('appointments.rx-desk');
         Route::post('appointments/{appointment}/rx-desk/deliver', [Admin\PrescriptionDeskController::class, 'deliver'])->middleware(['prescriptions:read', 'throttle:20,1,t142'])->name('appointments.rx-desk.deliver');
         Route::post('appointments/{appointment}/rx-desk/request', [Admin\PrescriptionDeskController::class, 'requestRx'])->middleware(['prescriptions:write', 'throttle:10,1,t143'])->name('appointments.rx-desk.request');
+        // v49: الروشتة بنفس شكل صفحة المريض — الحكم جوه الكنترولر (مالك/دكتور/استقبال بإعداد)
+        Route::get('appointments/{appointment}/rx-view', [Admin\PrescriptionViewController::class, 'show'])->middleware(['prescriptions:read', 'throttle:60,1,t156'])->name('appointments.rx-view');
         Route::post('rx-requests/{rxRequest}/cancel', [Admin\PrescriptionDeskController::class, 'cancelRequest'])->middleware('throttle:20,1,t144')->name('rx-requests.cancel');
         Route::get('appointments/{appointment}/prescription', [Admin\PrescriptionController::class, 'edit'])->middleware('prescriptions:read')->name('appointments.prescription');
         Route::post('appointments/{appointment}/prescription', [Admin\PrescriptionController::class, 'store'])->middleware(['prescriptions:write', 'throttle:20,1,t129'])->name('appointments.prescription.store');

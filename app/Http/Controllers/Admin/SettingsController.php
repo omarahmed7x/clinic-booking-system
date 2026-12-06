@@ -29,6 +29,7 @@ class SettingsController extends Controller
             'clinic_address' => 'nullable|string|max:200',
             'clinic_hours_text' => 'nullable|string|max:120',
             'owner_can_view_prescriptions' => 'nullable|boolean',
+            'receptionist_can_view_prescriptions' => 'nullable|boolean',
             'cancel_hours_before' => 'required|integer|min:0|max:240',
             'reschedule_hours_before' => 'required|integer|min:0|max:240',
             'currency' => 'required|string|max:12',
@@ -65,11 +66,11 @@ class SettingsController extends Controller
         $this->saveRetention($request);
 
         // إعدادات الإجازات للمالك فقط (المدير مايقدرش يعدّلها حتى بطلب مباشر)
-        $ownerOnly = ['vacation_max_days', 'vacation_monthly_cap', 'vacation_overlap_scope', 'vacation_self_enabled', 'schedule_lock_all', 'clinic_share_percent', 'doctors_edit_hours', 'vacation_self_enabled', 'time_format'];
+        $ownerOnly = ['vacation_max_days', 'vacation_monthly_cap', 'vacation_overlap_scope', 'vacation_self_enabled', 'schedule_lock_all', 'clinic_share_percent', 'doctors_edit_hours', 'vacation_self_enabled', 'time_format', 'receptionist_can_view_prescriptions'];
         if (! $request->user()->isOwner()) {
             $d = array_diff_key($d, array_flip($ownerOnly));
         }
-        foreach (['owner_can_view_prescriptions', 'booking_otp_enabled', 'backup_include_uploads', 'vacation_self_enabled', 'schedule_lock_all', 'doctors_edit_hours'] as $flag) {
+        foreach (['owner_can_view_prescriptions', 'receptionist_can_view_prescriptions', 'booking_otp_enabled', 'backup_include_uploads', 'vacation_self_enabled', 'schedule_lock_all', 'doctors_edit_hours'] as $flag) {
             if (in_array($flag, $ownerOnly, true) && ! $request->user()->isOwner()) {
                 continue;
             }

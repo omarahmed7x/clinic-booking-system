@@ -5,8 +5,10 @@
     $upcoming = in_array($a->status, ['pending', 'confirmed'], true) && $a->isUpcoming();
 
     // زرار روشتة واضح في القائمة — للدكتور صاحب الحجز (مؤكد/تم الكشف) وللمالك عرض-فقط بالإعداد
-    $rxAllowed = \App\Support\Prescriptions::canRead() && (($me->isDoctor() && $a->doctor->user_id === $me->id && $a->status === 'completed')
-        || ($isOwner && \App\Models\Setting::get('owner_can_view_prescriptions', '0') === '1'));
+    // v49: «الروشتة» بتفتح نفس اللي المريض بيشوفه في «تتبع علاجك» — وبتظهر بعد «تم الكشف» بس.
+    // المالك دايمًا، الدكتور على حجزه هو، والاستقبال لو المالك فعّل الخيار (والسيرفر بيرفض لو مقفول).
+    $rxAllowed = $a->status === 'completed' && \App\Support\Prescriptions::canSeeContent($me)
+        && (! $me->isDoctor() || $a->doctor->user_id === $me->id);
 
     // Rx-2: الاستقبال بيشوف حالة الروشتة بس (مفيش محتوى) + إرسال تعليمات الاستلام / طلب من الدكتور
     $rxDesk = \App\Support\Prescriptions::canRead() && ! $me->isDoctor() && in_array($a->status, ['confirmed', 'completed'], true);
@@ -104,14 +106,10 @@
                 <button type="button" role="menuitem" class="menu-item" data-panel data-panel-url="{{ route('admin.appointments.panel', [$a, 'details']) }}"><x-icon name="eye" class="h-4 w-4" /> كل التفاصيل</button>
             @endunless
             @if ($rxAllowed)
-                <a role="menuitem" class="menu-item" href="{{ route('admin.appointments.prescription', $a) }}"><x-icon name="pill" class="h-4 w-4" /> الروشتة</a>
-            @endif
-            @if ($rxDesk)
-                <a role="menuitem" class="menu-item" href="{{ route('admin.appointments.rx-desk', $a) }}"><x-icon name="pill" class="h-4 w-4" /> الروشتة (استلام){!! $rxPending ? '<span class="ms-auto rounded-full bg-amber-100 px-2 text-[10px] font-black text-amber-800">طلب مفتوح</span>' : '' !!}</a>
-            @endif
-            @if ($contactable)
-                <a role="menuitem" class="menu-item" href="{{ \App\Support\WhatsApp::chatUrl($a) }}" target="_blank" rel="noopener noreferrer"><x-icon name="whatsapp" class="h-4 w-4" /> واتساب برسالة جاهزة</a>
-                <a role="menuitem" class="menu-item" href="{{ \App\Support\WhatsApp::telUrl($a->patient_phone) }}"><x-icon name="phone" class="h-4 w-4" /> اتصال بالمريض</a>
+                <a role="menuitem" class="menu-item" href="{{ route('admin.appointments.rx-view', $a) }}"><x-icon name="pill" class="h-4 w-4" /> الروشتة</a>
+            @elseif ($rxDesk)
+                {{-- الاستقبال من غير تصريح المحتوى: مكتب الروشتات (حالة الروشتة + تعليمات الاستلام) — من غير محتوى --}}
+                <a role="menuitem" class="menu-item" href="{{ route('admin.appointments.rx-desk', $a) }}"><x-icon name="pill" class="h-4 w-4" /> مكتب الروشتات{!! $rxPending ? '<span class="ms-auto rounded-full bg-amber-100 px-2 text-[10px] font-black text-amber-800">طلب مفتوح</span>' : '' !!}</a>
             @endif
             @if ($upcoming)
                 <button type="button" role="menuitem" class="menu-item" data-panel data-panel-url="{{ route('admin.appointments.panel', [$a, 'reschedule']) }}"><x-icon name="calendar" class="h-4 w-4" /> تغيير الميعاد</button>

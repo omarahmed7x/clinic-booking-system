@@ -164,6 +164,12 @@
             <span class="text-sm font-bold">صاحب العيادة يقدر يشوف محتوى الروشتات (عرض فقط)</span>
         </label>
         <p class="mt-1.5 text-xs text-slate-500">الافتراضي مقفول: الروشتة بيانات صحية حساسة، ميكتبها ويشوفها الدكتور المعالج بس (والمريض نفسه).</p>
+        <label class="mt-4 flex cursor-pointer items-center gap-3 border-t border-slate-100 pt-4 dark:border-navy-700">
+            <input type="checkbox" name="receptionist_can_view_prescriptions" value="1" class="peer peer-toggle" @checked($s('receptionist_can_view_prescriptions', '0') === '1')>
+            <span class="switch-track"></span>
+            <span class="text-sm font-bold">الاستقبال يقدر يشوف الروشتة</span>
+        </label>
+        <p class="mt-1.5 text-xs text-slate-500">الافتراضي مقفول. لو اتفعّل، الاستقبال بيفتح الروشتة من «... المزيد» ← «الروشتة» بنفس الشكل اللي المريض بيشوفه. صاحب العيادة بيشوفها دايمًا مهما كان الاختيار ده.</p>
     </div>
     @endif
 

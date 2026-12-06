@@ -60,6 +60,23 @@ class Prescriptions
         return in_array(self::mode(), [self::ON, self::FROZEN], true);
     }
 
+    /**
+     * v49: مين يشوف محتوى الروشتة جوه الإدارة.
+     * المالك دايمًا (حقه)، الدكتور على حجزه هو (القيد على مستوى الحجز في الكنترولر)،
+     * والاستقبال/الإدارة بس لو المالك فعّل receptionist_can_view_prescriptions (الافتراضي مقفول).
+     */
+    public static function canSeeContent(?User $user = null): bool
+    {
+        if (! self::canRead() || ! $user) {
+            return false;
+        }
+        if ($user->isOwner() || $user->isDoctor()) {
+            return true;
+        }
+
+        return Setting::get('receptionist_can_view_prescriptions', '0') === '1';
+    }
+
     /** إرسال تعليمات الاستلام (م2). */
     public static function canDeliver(?User $user = null): bool
     {
