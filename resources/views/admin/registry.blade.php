@@ -34,6 +34,7 @@
 </div>
 
 @if ($tab !== 'activity')
+<div class="sticky-tools">
 <form method="GET" class="bk-toolbar">
     <input type="hidden" name="tab" value="{{ $tab }}">
     <div class="bk-search">
@@ -52,6 +53,7 @@
     @endif
 </form>
 @else
+<div class="sticky-tools">
 <form method="GET" class="bk-toolbar">
     <input type="hidden" name="tab" value="activity">
     <div class="bk-search">
@@ -60,6 +62,7 @@
     </div>
     <button class="btn btn-primary btn-sm">بحث</button>
 </form>
+</div>
 @endif
 
 @if ($tab === 'activity')
@@ -70,6 +73,13 @@
                 <span class="bk-day-count">{{ $counts['activity'] }} إجمالي</span>
             </header>
             <ul class="bk-rows">
+                {{-- v47: رأس أعمدة ثابت فوق السجل — الوقت / الإجراء / الموظف / التفاصيل --}}
+                <li class="rg-act rg-act-head">
+                    <span>الوقت</span>
+                    <span>الإجراء</span>
+                    <span>الموظف</span>
+                    <span>التفاصيل</span>
+                </li>
                 @forelse ($logs as $log)
                     <li class="rg-act">
                         <span class="rg-act-time">{{ \Illuminate\Support\Carbon::parse($log->created_at)->locale('ar')->isoFormat('D MMM · h:mm a') }}</span>

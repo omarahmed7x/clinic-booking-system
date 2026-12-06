@@ -958,3 +958,72 @@ html.dark .build-stamp { color: #64748b; }
 .bk-row .row-actions > :first-child { grid-column: 1; justify-self: start; }
 .bk-row .row-actions > :last-child { grid-column: 2; justify-self: end; }
 .bk-row .row-act { max-width: 100%; }
+
+/* ===== v47 =====
+   1) شريط البحث + شريط الفلاتر كلهم لاصقين مع بعض (طلب المالك: يبحث وهو بينزل).
+      مفيش أي عنصر تاني في الصفحة بـ position: sticky. */
+.bk-sticky-bar { position: sticky; top: 0; z-index: 35; margin-top: .75rem; padding: .35rem 0 .3rem; background: var(--page, #f6f8fb); }
+html.dark .bk-sticky-bar { background: var(--color-navy-950); }
+.bk-sticky-bar .bk-search-row { position: static; margin: 0; padding: 0; background: transparent; }
+.bk-sticky-bar .bk-toolbar { margin-top: .4rem; }
+@media (max-width: 767px) {
+    /* على الموبايل البحث بس هو اللي بيلزق — شريط الفلاتر بيلف سطرين وبياكل الشاشة */
+    .bk-sticky-bar { position: static; padding: 0; background: transparent; }
+    .bk-sticky-bar .bk-search-row { position: sticky; top: 0; z-index: 35; padding: .4rem 0; background: var(--page, #f6f8fb); }
+    html.dark .bk-sticky-bar .bk-search-row { background: var(--color-navy-950); }
+}
+
+/* 2) صف الحجز: شبكة أعمدة حقيقية على سطر واحد — الميعاد تحت الميعاد، الاسم تحت الاسم،
+      الدكتور تحت الدكتور، والحالة تحت الحالة، والأكشن والأيقونات و«المزيد» في الآخر. */
+.bk-name, .bk-time-val, .bk-time-dur, .bk-doc-name, .bk-service { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk-sub2 { min-width: 0; overflow: hidden; white-space: nowrap; }
+.bk-phone, .bk-code, .bk-dot-sep { flex: none; white-space: nowrap; }
+.bk-status { width: 6.5rem; }
+.bk-status .badge { width: 100%; height: 1.6rem; padding-inline: .4rem; }
+.bk-actions { border-inline-start: 0; padding-inline-start: 0; }
+@container bklist (min-width: 42.01rem) {
+    .bk-row { grid-template-columns: 4rem minmax(0, 1.15fr) minmax(0, 1fr) 6.5rem 17rem; gap: .6rem; padding-block: .5rem; }
+    .bk-row .icon-btn { width: 1.9rem !important; height: 1.9rem !important; }
+    .bk-row .row-actions { display: flex; align-items: center; justify-content: flex-start; gap: .3rem; flex-wrap: nowrap; width: 100%; }
+    .bk-row .row-actions > * { flex: none; }
+    /* «المزيد» مثبّت في آخر الصف (يسار في RTL) — نفس مكانه في كل صف */
+    .bk-row .row-actions > :last-child { margin-inline-start: auto; }
+    .bk-row .row-act { max-width: 8.5rem; }
+    .bk-row .row-menu-btn { display: inline-flex; align-items: center; justify-content: center; gap: .25rem; width: auto; padding: 0 .5rem; border: 1px solid #e8edf4; background: #fff; color: #64748b; font-size: .72rem; font-weight: 800; }
+    html.dark .bk-row .row-menu-btn { border-color: #24304a; background: transparent; color: #cbd5e1; }
+}
+@container bklist (max-width: 48rem) {
+    .bk-row .row-menu-txt { display: none; }
+    .bk-row .row-menu-btn { width: 1.9rem; padding: 0; }
+}
+
+/* 3) الصفحة العامة: روابط الأقسام بتنزل بنعومة («أطباؤنا» → قسم الأطباء) */
+html:has(body.public-page) { scroll-behavior: smooth; }
+
+/* 5) الموقع العام: الهيدر ثابت فوق وانت بتنزل — أي تاب أو «احجز ميعادك» في متناولك
+      (في لوحة الإدارة الحاجة الوحيدة اللاصقة هي البحث وشريط الفلاتر) */
+.site-header { position: sticky; top: 0; z-index: 60; background: #fff; }
+html.dark .site-header { background: var(--color-navy-900); }
+
+/* 6) أي صفحة فيها بحث وفلاتر: الشريط بيلزق فوق وانت بتنزل (السجل، الموظفون، وأي صفحة جديدة) */
+.sticky-tools { position: sticky; top: 0; z-index: 35; padding-block: .35rem; background: var(--page, #f6f8fb); }
+html.dark .sticky-tools { background: var(--color-navy-950); }
+
+/* 7) سجل النشاط: جدول أعمدة حقيقي — رأس فوق الأعمدة، وكل عمود تحت اللي فوقه بالظبط */
+.rg-act, .rg-act-head { grid-template-columns: 6.5rem minmax(0, 1.15fr) minmax(0, .95fr) minmax(0, 1.2fr); }
+.rg-act-time, .rg-act-label, .rg-act-actor, .rg-act-subject { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rg-act-subject { justify-self: stretch; text-align: start; }
+.rg-act-head { padding-block: .4rem; background: #fafcff; border-bottom: 1px solid #eef2f7; font-size: .66rem; font-weight: 900; color: #94a3b8; }
+.rg-act-head > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.dark .rg-act-head { background: #0d1729; border-color: #1e293b; color: #64748b; }
+@media (max-width: 860px) {
+    /* على الموبايل: الوقت والإجراء والموظف — التفاصيل بتتشال عشان مفيش تراكب */
+    .rg-act, .rg-act-head { grid-template-columns: 4.5rem minmax(0, 1fr) minmax(0, .8fr); }
+    .rg-act-subject, .rg-act-head > :nth-child(4) { display: none; }
+}
+
+/* 8) الـ<select> الأصلي مش بيتفتح أبدًا — القايمة المخصصة بس هي اللي تفتح.
+      لو الجافاسكريبت لسه ما اشتغلش (أول تحميل)، الضغط مش هيفتح قايمة المتصفح القديمة. */
+select:not([multiple]) { pointer-events: none; }
+.sel { cursor: pointer; }
+.sel-btn { cursor: pointer; }

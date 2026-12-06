@@ -49,8 +49,9 @@
 </div>
 @endunless
 
-{{-- ===== أدوات التصفية: البحث بس هو اللي بيلزق، الباقي بيتحرك مع الصفحة ===== --}}
+{{-- ===== v47: أدوات التصفية — البحث وشريط الفلاتر كلهم لاصقين مع بعض، والباقي بيتحرك مع الصفحة ===== --}}
 @unless ($isDoc)
+<div class="bk-sticky-bar">
 <div class="bk-search-row">
     <div class="bk-search">
         <span class="bk-search-icon"><x-icon name="search" class="h-4 w-4" /></span>
@@ -70,6 +71,7 @@
     <button class="btn btn-primary btn-sm">بحث</button>
     <a href="{{ route('admin.dashboard', ['all' => 1]) }}" class="btn btn-secondary btn-sm" title="كل الحجوزات حتى القديمة">الكل</a>
 </form>
+</div>
 @endunless
 
 @if ($next)

@@ -87,14 +87,14 @@
             <button class="btn btn-secondary btn-sm" data-close-case><x-icon name="check-circle" class="h-4 w-4" /> إغلاق الحالة</button>
         </form>
     @endif
-    @if ($contactable && $inPage)
-        {{-- في صفحة التفاصيل بس: أيقونتين تواصل سريع --}}
-        <a href="{{ \App\Support\WhatsApp::chatUrl($a) }}" target="_blank" rel="noopener noreferrer" class="icon-btn !h-9 !w-9 text-emerald-600" data-tip="واتساب: رسالة جاهزة" aria-label="واتساب برسالة جاهزة"><x-icon name="whatsapp" class="h-5 w-5" /></a>
+    @if ($contactable)
+        {{-- v47: أيقونتي الاتصال والواتساب ظاهرين دايمًا في الصف (مش مستخبيين جوه «المزيد») — والدكتور مالوش تواصل مع المريض خالص --}}
         <a href="{{ \App\Support\WhatsApp::telUrl($a->patient_phone) }}" class="icon-btn !h-9 !w-9 text-brand-600" data-tip="{{ $a->patient_phone }}" data-tip-show title="{{ $a->patient_phone }}" aria-label="اتصال بالمريض: {{ $a->patient_phone }}"><x-icon name="phone" class="h-5 w-5" /></a>
+        <a href="{{ \App\Support\WhatsApp::chatUrl($a) }}" target="_blank" rel="noopener noreferrer" class="icon-btn !h-9 !w-9 text-emerald-600" data-tip="واتساب: رسالة جاهزة" aria-label="واتساب برسالة جاهزة"><x-icon name="whatsapp" class="h-5 w-5" /></a>
     @endif
     <div class="relative" data-menu>
         <button type="button" class="row-menu-btn" aria-haspopup="menu" aria-expanded="false" data-menu-toggle aria-label="المزيد" data-tip="المزيد">
-            <x-icon name="dots" class="h-4 w-4" />
+            <x-icon name="dots" class="h-4 w-4" /><span class="row-menu-txt">المزيد</span>
         </button>
         <div class="menu-panel hidden" role="menu">
             @unless ($inPage)

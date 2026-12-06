@@ -2,7 +2,7 @@
 @section('title', 'الموظفون')
 
 @section('content')
-<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+<div class="sticky-tools mb-5 flex flex-wrap items-center justify-between gap-3">
     <form method="GET" class="relative w-full sm:w-72">
         <span class="pointer-events-none absolute inset-y-0 start-0 grid w-10 place-items-center text-slate-400"><x-icon name="search" class="h-5 w-5" /></span>
         <input name="q" value="{{ request('q') }}" placeholder="بحث بالاسم أو اسم المستخدم" class="input ps-10">
