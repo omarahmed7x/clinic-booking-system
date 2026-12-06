@@ -365,7 +365,8 @@ body { overflow-x: clip; }
 /* v44: الهيدر العلوي بس هو اللاصق — قبل كده كان أي <header> جوه .admin-body بياخد top:0 z:30،
    وكان ده بيخلي رأس اليوم في الحجوزات يطير فوق الهيدر والشريط (ده سبب «حاجات بتطلع فوق حاجات»). */
 /* v50: هيدر الإدارة لاصق فوق في كل الصفحات (كان static)، والبحث والفلاتر بيلزقوا تحته بالظبط */
-:root { --app-header-h: 4rem; }
+:root { --app-header-h: 4rem; --tools-bg: #f1f5f9; --bar-bg: #fff; --bar-border: #e2e8f0; --bar-divider: #eef2f7; --bar-shadow: 0 2px 6px -2px rgb(15 23 42 / .12); }
+html.dark { --tools-bg: rgb(20 35 74); --bar-bg: #0b1424; --bar-border: #2a3a5c; --bar-divider: rgb(255 255 255 / .08); --bar-shadow: 0 2px 6px -2px rgb(0 0 0 / .45); }
 .app-header { position: sticky; top: 0; z-index: 60; }
 .table-base thead th { position: static; }
 .overflow-x-auto { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
@@ -960,17 +961,13 @@ html.dark .build-stamp { color: #64748b; }
    1) شريط البحث + شريط الفلاتر كلهم لاصقين مع بعض (طلب المالك: يبحث وهو بينزل).
       مفيش أي عنصر تاني في الصفحة بـ position: sticky. */
 /* v50: سطح واحد متناسق للبحث والفلاتر — كارت واحد بحد واحد وزاوية واحدة، مفيش حدود جوه بعض */
-.bk-sticky-bar { position: sticky; top: calc(var(--app-header-h) + .35rem); z-index: 35; margin-top: .75rem; padding: .5rem .55rem .55rem; border: 1px solid #e8edf4; border-radius: .9rem; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42 / .04); }
-html.dark .bk-sticky-bar { background: #0b1424; border-color: #1e293b; box-shadow: none; }
-.bk-sticky-bar .bk-search-row { position: static; margin: 0; padding: 0 0 .5rem; background: transparent; border-bottom: 1px solid #f1f5f9; }
-html.dark .bk-sticky-bar .bk-search-row { border-bottom-color: rgb(255 255 255 / .06); }
+.bk-sticky-bar { position: sticky; top: var(--app-header-h); z-index: 35; margin-top: .75rem; padding: .5rem .55rem .55rem; border: 1px solid var(--bar-border); border-radius: .9rem; background: var(--bar-bg); box-shadow: 0 -.5rem 0 0 var(--tools-bg), var(--bar-shadow); }
+.bk-sticky-bar .bk-search-row { position: static; margin: 0; padding: 0 0 .5rem; background: transparent; border-bottom: 1px solid var(--bar-divider); }
 .bk-sticky-bar .bk-toolbar { margin-top: .5rem; padding: 0; border: 0; border-radius: 0; background: transparent; }
-html.dark .bk-sticky-bar .bk-toolbar { border: 0; background: transparent; }
 @media (max-width: 767px) {
     /* على الموبايل البحث بس هو اللي بيلزق — شريط الفلاتر بيلف سطرين وبياكل الشاشة */
     .bk-sticky-bar { position: static; padding: 0; border: 0; background: transparent; box-shadow: none; }
-    .bk-sticky-bar .bk-search-row { position: sticky; top: var(--app-header-h); z-index: 35; padding: .4rem 0; background: var(--page, #f6f8fb); border-bottom: 0; }
-    html.dark .bk-sticky-bar .bk-search-row { background: var(--color-navy-950); }
+    .bk-sticky-bar .bk-search-row { position: sticky; top: var(--app-header-h); z-index: 35; padding: .4rem 0; background: var(--tools-bg); border-bottom: 0; }
     .bk-sticky-bar .bk-toolbar { margin-top: .5rem; }
 }
 
@@ -1004,12 +1001,13 @@ html:has(body.public-page) { scroll-behavior: smooth; }
 html.dark .site-header { background: var(--color-navy-900); }
 
 /* 6) أي صفحة فيها بحث وفلاتر: الشريط بيلزق فوق وانت بتنزل (السجل، الموظفون، وأي صفحة جديدة) */
-.sticky-tools { position: sticky; top: var(--app-header-h); z-index: 35; padding-block: .5rem; background: var(--page, #f6f8fb); }
+.sticky-tools { position: sticky; top: var(--app-header-h); z-index: 35; padding-block: .5rem; background: var(--tools-bg); }
+.sticky-tools > .bk-toolbar { margin: 0; padding: .5rem; border: 1px solid var(--bar-border); border-radius: .9rem; background: var(--bar-bg); box-shadow: var(--bar-shadow); }
+html.dark .sticky-tools > .bk-toolbar { background: var(--bar-bg); border-color: var(--bar-border); }
 /* v50: الفلاتر اللي جوه شريط لاصق بتاخد عرضها من الحقل نفسه، مش 11rem الثابتة بتاعة القوايم */
 .sticky-tools .sel, .sticky-tools .dp { min-width: 0; }
 .sticky-tools .sel-btn, .sticky-tools .dp-btn { min-width: 0; }
 
-html.dark .sticky-tools { background: var(--color-navy-950); }
 
 /* 7) سجل النشاط: جدول أعمدة حقيقي — رأس فوق الأعمدة، وكل عمود تحت اللي فوقه بالظبط */
 .rg-act, .rg-act-head { grid-template-columns: 6.5rem minmax(0, 1.15fr) minmax(0, .95fr) minmax(0, 1.2fr); }
