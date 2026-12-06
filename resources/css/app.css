@@ -951,13 +951,7 @@ html.dark .build-stamp { color: #64748b; }
 .bk-search-row { position: sticky; top: 0; z-index: 30; margin-top: .75rem; padding: .4rem 0; background: var(--page, #f6f8fb); }
 .bk-search-row .bk-search { margin: 0; }
 
-/* v46: الحالة + الأكشن + «...» عنقود واحد متراص: الأكشن جنب البيل، والـ«...» دايمًا في الآخر في عمود ثابت */
-.bk-actions { display: block; padding-inline-start: .75rem; }
-.bk-row .row-actions { display: grid; grid-template-columns: minmax(0, 1fr) 1.9rem; align-items: center; justify-content: stretch; gap: .15rem; width: 100%; }
-.bk-row .row-actions > * { min-width: 0; }
-.bk-row .row-actions > :first-child { grid-column: 1; justify-self: start; }
-.bk-row .row-actions > :last-child { grid-column: 2; justify-self: end; }
-.bk-row .row-act { max-width: 100%; }
+/* v46 (اتشال في v48): قواعد عنقود الإجراءات القديمة — مكانها بقى في بلوك v48 في آخر الملف */
 
 /* ===== v47 =====
    1) شريط البحث + شريط الفلاتر كلهم لاصقين مع بعض (طلب المالك: يبحث وهو بينزل).
@@ -984,10 +978,7 @@ html.dark .bk-sticky-bar { background: var(--color-navy-950); }
 @container bklist (min-width: 42.01rem) {
     .bk-row { grid-template-columns: 4rem minmax(0, 1.15fr) minmax(0, 1fr) 6.5rem 17rem; gap: .6rem; padding-block: .5rem; }
     .bk-row .icon-btn { width: 1.9rem !important; height: 1.9rem !important; }
-    .bk-row .row-actions { display: flex; align-items: center; justify-content: flex-start; gap: .3rem; flex-wrap: nowrap; width: 100%; }
-    .bk-row .row-actions > * { flex: none; }
-    /* «المزيد» مثبّت في آخر الصف (يسار في RTL) — نفس مكانه في كل صف */
-    .bk-row .row-actions > :last-child { margin-inline-start: auto; }
+    .bk-row .row-actions > * { min-width: 0; }
     .bk-row .row-act { max-width: 8.5rem; }
     .bk-row .row-menu-btn { display: inline-flex; align-items: center; justify-content: center; gap: .25rem; width: auto; padding: 0 .5rem; border: 1px solid #e8edf4; background: #fff; color: #64748b; font-size: .72rem; font-weight: 800; }
     html.dark .bk-row .row-menu-btn { border-color: #24304a; background: transparent; color: #cbd5e1; }
@@ -1027,3 +1018,17 @@ html.dark .rg-act-head { background: #0d1729; border-color: #1e293b; color: #647
 select:not([multiple]) { pointer-events: none; }
 .sel { cursor: pointer; }
 .sel-btn { cursor: pointer; }
+
+/* ===== v48: عنقود الإجراءات جوه صف الحجز =====
+   المشكلة اللي عمر شافها: خانة الإجراءات كانت flex، فلما نص الزرار يطول (تسجيل كشف) أو يقصر (تأكيد)
+   كان بيزحزح الأيقونتين و«المزيد» معاه. دلوقتي شبكة بأعمدة ثابتة: خانة الأكشن بتاخد الباقي،
+   والاتصال والواتساب و«المزيد» ليهم أعرضة ثابتة ومكانهم محدد، فبيقعوا على نفس الـx في كل صف. */
+.bk-row .row-actions { display: grid; grid-template-columns: minmax(0, 1fr) 1.9rem 1.9rem 4.375rem; align-items: center; gap: .3rem; width: 100%; }
+.bk-row .row-act-slot { grid-column: 1; display: flex; align-items: center; justify-content: flex-start; gap: .3rem; min-width: 0; }
+.bk-row .row-phone { grid-column: 2; justify-self: center; }
+.bk-row .row-wa { grid-column: 3; justify-self: center; }
+.bk-row .row-more { grid-column: 4; justify-self: end; }
+.bk-row .row-act-slot > .row-act { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* نفس العنقود لو ظهر في صف السجل (تاب ملغية/محذوفة) */
+.rg-row > form { justify-self: end; }
+.rg-row > form .btn { white-space: nowrap; }
