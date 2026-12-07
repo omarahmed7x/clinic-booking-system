@@ -1318,7 +1318,10 @@ document.addEventListener('change', (e) => {
         try { own = opt && opt.dataset.docPrices ? JSON.parse(opt.dataset.docPrices) : null; } catch (err) { own = null; }
         const pickedId = (doctorSel && doctorSel.value) || (radio ? radio.value : '');
         const hasOwn = own && pickedId && Object.prototype.hasOwnProperty.call(own, pickedId);
-        const val = isCheckup ? fee : (hasOwn ? Number(own[pickedId]) : Number((opt && opt.dataset.price) || 0));
+        // v59: سعر الربط بيغلب في كل الحالات (زي priceForProvider): كشف جديد = سعر الربط وإلا fee الدكتور،
+        // وأي خدمة تانية = سعر الربط وإلا سعر الخدمة. قبل كده «كشف جديد» كان بياخد fee بس،
+        // فدكتور fee=0 وله سعر ربط كان الكارت يقول 300 والصندوق يقول «—».
+        const val = hasOwn ? Number(own[pickedId]) : (isCheckup ? fee : Number((opt && opt.dataset.price) || 0));
         const next = val > 0 ? money(val) + ' ' + (box.dataset.currency || '') : '—';
         if (out.textContent !== next) out.textContent = next; // ممنوع كتابة نفس القيمة (تفادي لوب التحديث)
     };
