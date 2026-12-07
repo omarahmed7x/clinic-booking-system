@@ -49,7 +49,7 @@
                         @foreach ($services->groupBy(fn ($s) => $s->categoryLabel()) as $group => $items)
                             <optgroup label="{{ $group }}">
                                 @foreach ($items as $s)
-                                    <option value="{{ $s->id }}" data-price="{{ $s->price_set ? (int) $s->price : '' }}" data-doc-prices="{{ $s->providers->mapWithKeys(fn ($pr) => [$pr->id => $pr->pivot->price])->filter(fn ($v) => $v !== null)->toJson() }}" data-checkup="{{ $s->isCheckup() ? '1' : '0' }}" @selected(old('service_id', $selectedService) == $s->id)>{{ $s->name }}{{ $s->isCheckup() ? ' - حسب الدكتور' : ($s->price_set ? ($s->price ? ' - '.$s->price.' جنيه' : ' - مجاني') : '') }}</option>
+                                    <option value="{{ $s->id }}" data-price="{{ $s->price_set ? (int) $s->price : '' }}" data-doc-prices="{{ $s->providers->mapWithKeys(fn ($pr) => [$pr->id => $pr->pivot->price])->filter(fn ($v) => $v !== null)->toJson() }}" data-checkup="{{ $s->isCheckup() ? '1' : '0' }}" data-req-spec="{{ $s->requires_specialty ? '1' : '0' }}" @selected(old('service_id', $selectedService) == $s->id)>{{ $s->name }}{{ $s->isCheckup() ? ' - حسب الدكتور' : ($s->price_set ? ($s->price ? ' - '.$s->price.' جنيه' : ' - مجاني') : '') }}</option>
                                 @endforeach
                             </optgroup>
                         @endforeach
@@ -102,7 +102,7 @@
                 @endforeach
             </div>
             @if ($doctors->count() > 6)
-                <p class="mt-4 text-center text-slate-500">{{ __('أكيد في دكاترة تانيين تقدر تشوفهم وانت بتحجز') }}</p>
+                <p class="mt-4 text-center text-slate-500" data-more-hint>{{ __('أكيد في دكاترة تانيين تقدر تشوفهم وانت بتحجز') }}</p>
             @endif
             <p class="mt-3 hidden rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30" data-doctor-empty hidden>{{ __('مفيش دكاترة متاحين في التخصص ده دلوقتي — جرّب تخصص تاني.') }}</p>
             </div>
@@ -316,8 +316,7 @@
         if (specWrap) specWrap.classList.toggle('hidden', !cfg.spec);
         if (specSel) {
             specSel.required = !!cfg.spec;
-            const all = specSel.querySelector('option[value=""]');
-            if (all) { all.hidden = !!cfg.spec; all.disabled = !!cfg.spec; }
+            // v55: خانة «اختار التخصص» بتفضل ظاهرة ومتاحة دايمًا، وعنوانها بيتغيّر في app.js
             Array.from(specSel.options).forEach(o => {
                 if (!o.value) return;
                 const ok = !cfg.specialties || !cfg.specialties.length || cfg.specialties.map(Number).includes(Number(o.value));

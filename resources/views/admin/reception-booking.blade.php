@@ -28,7 +28,7 @@
                         @foreach ($services->groupBy(fn ($s) => $s->categoryLabel()) as $group => $items)
                             <optgroup label="{{ $group }}">
                                 @foreach ($items as $sv)
-                                    <option value="{{ $sv->id }}" data-price="{{ $sv->price_set ? (int) $sv->price : '' }}" data-doc-prices="{{ $sv->providers->mapWithKeys(fn ($pr) => [$pr->id => $pr->pivot->price])->filter(fn ($v) => $v !== null)->toJson() }}" data-checkup="{{ $sv->isCheckup() ? '1' : '0' }}" @selected(old('service_id') == $sv->id)>{{ $sv->name }}{{ $sv->isCheckup() ? ' — حسب الدكتور' : ($sv->price_set ? ($sv->price ? ' — '.$sv->price.' جنيه' : ' — مجاني') : '') }}</option>
+                                    <option value="{{ $sv->id }}" data-price="{{ $sv->price_set ? (int) $sv->price : '' }}" data-doc-prices="{{ $sv->providers->mapWithKeys(fn ($pr) => [$pr->id => $pr->pivot->price])->filter(fn ($v) => $v !== null)->toJson() }}" data-checkup="{{ $sv->isCheckup() ? '1' : '0' }}" data-req-spec="{{ $sv->requires_specialty ? '1' : '0' }}" @selected(old('service_id') == $sv->id)>{{ $sv->name }}{{ $sv->isCheckup() ? ' — حسب الدكتور' : ($sv->price_set ? ($sv->price ? ' — '.$sv->price.' جنيه' : ' — مجاني') : '') }}</option>
                                 @endforeach
                             </optgroup>
                         @endforeach
@@ -126,8 +126,7 @@
             const c = cfg[sel.value] || { spec: false, doc: true, reexam: false, specialties: [] };
             if (specWrap) specWrap.classList.toggle('hidden', !c.spec);
             if (specSel) {
-                const all = specSel.querySelector('option[value=""]');
-                if (all) { all.hidden = !!c.spec; all.disabled = !!c.spec; }
+                // v55: خانة «اختار التخصص» بتفضل ظاهرة ومتاحة دايمًا، وعنوانها بيتغيّر في app.js
                 Array.from(specSel.options).forEach((o) => {
                     if (!o.value) return;
                     const ok = !c.specialties || !c.specialties.length || c.specialties.map(Number).includes(Number(o.value));

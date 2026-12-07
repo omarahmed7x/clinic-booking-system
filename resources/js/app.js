@@ -1341,7 +1341,24 @@ function clinicFilterDoctors() {
     const serviceEl = document.getElementById('service_id');
     const wantService = serviceEl ? String(serviceEl.value || '') : '';
     const tokens = (v) => String(v || '').split(/\s+/).filter(Boolean);
-    const same = (v) => !want || tokens(v).includes(want);
+
+    // v55: الخدمة اللي بتطلب تخصص مابتوريش أي دكتور غير لما المستخدم يختار تخصص فعلي.
+    // «كل التخصصات» (قيمة فاضية) بتتعامل كـ«لسه ماختارش» مش كاختيار.
+    const svcOpt = serviceEl && serviceEl.selectedIndex >= 0 ? serviceEl.options[serviceEl.selectedIndex] : null;
+    const needsSpec = !!(svcOpt && svcOpt.dataset && svcOpt.dataset.reqSpec === '1');
+    const gated = needsSpec && !want;
+
+    // عنوان خانة التخصص: «اختار التخصص» لما الخدمة بتطلبه، و«كل التخصصات» لما مش بتطلبه
+    if (specEl && specEl.options.length && specEl.options[0] && !specEl.options[0].value) {
+        const label = needsSpec ? 'اختار التخصص' : 'كل التخصصات';
+        if (specEl.options[0].textContent !== label) {
+            specEl.options[0].textContent = label;
+            // الخانة المخصصة (custom select) بتقرا النص من الأوبشن، فلازم نعيد بناءها
+            if (window.__rebuildSelects) window.__rebuildSelects();
+        }
+    }
+
+    const same = (v) => !gated && (!want || tokens(v).includes(want));
     const sameService = (v) => !wantService || tokens(v).includes(wantService);
 
     // (أ) قائمة دكتور في select (الاستقبال): نفلتر الأوبشنز ثم نعيد بناء القائمة المخصصة
@@ -1379,7 +1396,12 @@ function clinicFilterDoctors() {
         } else { visible++; }
     });
     const empty = document.querySelector('[data-doctor-empty]');
-    if (empty) empty.hidden = visible !== 0;
+    if (empty) empty.hidden = gated || visible !== 0;
+    // سطر «في دكاترة تانيين» مالوش معنى والدكاترة مش ظاهرة أصلاً
+    const more = document.querySelector('[data-more-hint]');
+    if (more) more.hidden = gated || visible === 0;
+    // القايمة المخصصة بتعرض نص التخصص المختار، فبنزامنها بعد أي تغيير برمجي كمان
+    if (window.__rebuildSelects) window.__rebuildSelects(); // v55: قافل لحد ما يتختار تخصص = مفيش رسالة خطأ، الدكاترة بس مش ظاهرة
 }
 
 document.addEventListener('change', (e) => {
@@ -1387,6 +1409,14 @@ document.addEventListener('change', (e) => {
     const sel = e.target.closest && e.target.closest('[data-doctor-filter]');
     // تغيير الخدمة كمان بيعيد الفلترة (الخدمة بتحدد الدكاترة اللي بيقدموها)
     if (!sel && e.target.id !== 'service_id') return;
+    // v55: تغيير الخدمة بيرجّع التخصص فاضي، فالدكاترة تختفي لحد ما يتختار تخصص من جديد
+    if (!sel) {
+        const spec = document.querySelector('[data-doctor-filter]');
+        if (spec && spec.value) {
+            spec.value = '';
+            if (window.__rebuildSelects) window.__rebuildSelects();
+        }
+    }
     clinicFilterDoctors();
 });
 
