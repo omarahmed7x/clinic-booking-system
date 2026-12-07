@@ -49,7 +49,7 @@
                         @foreach ($services->groupBy(fn ($s) => $s->categoryLabel()) as $group => $items)
                             <optgroup label="{{ $group }}">
                                 @foreach ($items as $s)
-                                    <option value="{{ $s->id }}" data-price="{{ $s->price_set ? (int) $s->price : '' }}" data-doc-prices="{{ $s->providers->mapWithKeys(fn ($pr) => [$pr->id => $pr->pivot->price])->filter(fn ($v) => $v !== null)->toJson() }}" data-checkup="{{ $s->isCheckup() ? '1' : '0' }}" data-req-spec="{{ $s->requires_specialty ? '1' : '0' }}" @selected(old('service_id', $selectedService) == $s->id)>{{ $s->name }}{{ $s->isCheckup() ? ' - حسب الدكتور' : ($s->price_set ? ($s->price ? ' - '.$s->price.' جنيه' : ' - مجاني') : '') }}</option>
+                                    <option value="{{ $s->id }}" data-price="{{ $s->price_set ? (int) $s->price : '' }}" data-doc-prices="{{ $s->providers->mapWithKeys(fn ($pr) => [$pr->id => $pr->pivot->price])->filter(fn ($v) => $v !== null)->toJson() }}" data-checkup="{{ $s->isCheckup() ? '1' : '0' }}" data-req-spec="{{ $s->requires_specialty ? '1' : '0' }}" data-price-set="{{ $s->price_set ? '1' : '0' }}" @selected(old('service_id', $selectedService) == $s->id)>{{ $s->name }}{{ $s->isCheckup() ? ' - حسب الدكتور' : ($s->price_set ? ($s->price ? ' - '.$s->price.' جنيه' : ' - مجاني') : '') }}</option>
                                 @endforeach
                             </optgroup>
                         @endforeach
@@ -82,6 +82,13 @@
             </div>
 
             <div id="doctorWrap">
+            @php
+                // v57: سعر الكارت = سعر الخدمة المختارة عند المقدم ده (مش fee الدكتور)
+                $initService = $services->firstWhere('id', (int) old('service_id', $selectedService)) ?? $services->first();
+                $docPrices = $doctors->mapWithKeys(fn ($d) => [$d->id => $initService
+                    ? \App\Support\BookingRules::price($initService, $d)
+                    : ['amount' => null, 'state' => 'unset']]);
+            @endphp
             <div class="grid gap-3 sm:grid-cols-2" id="doctorGrid">
                 @foreach ($doctors as $doctor)
                     <label class="doctor-card cursor-pointer" @if ($loop->index >= 6) data-extra @endif data-specialty="{{ $doctor->specialty }}" data-specialty-id="{{ $doctor->specialties->pluck('id')->implode(' ') }}" data-services="{{ $doctor->services->pluck('id')->implode(' ') }}">
@@ -95,7 +102,7 @@
                             @endif
                             <span>
                                 <span class="block font-bold text-slate-900">{{ $doctor->name }}</span>
-                                <span class="mt-0.5 block text-xs font-semibold text-slate-500">{{ $doctor->specialty }} · {{ $doctor->fee }} جنيه</span>
+                                <span class="mt-0.5 block text-xs font-semibold text-slate-500">{{ $doctor->specialty }}<span data-doc-price-wrap @if (($docPrices[$doctor->id]['state'] ?? 'unset') === 'unset') hidden @endif> · <span data-doc-price="{{ $doctor->id }}" data-fee="{{ (int) $doctor->fee }}">@if (($docPrices[$doctor->id]['state'] ?? 'unset') === 'free'){{ __('مجاني') }}@elseif (($docPrices[$doctor->id]['state'] ?? 'unset') === 'paid'){{ (int) $docPrices[$doctor->id]['amount'] }} {{ __('جنيه') }}@endif</span></span></span>
                             </span>
                         </div>
                     </label>

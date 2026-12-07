@@ -1408,6 +1408,60 @@ function clinicFilterDoctors() {
     if (window.__rebuildSelects) window.__rebuildSelects(); // v55: قافل لحد ما يتختار تخصص = مفيش رسالة خطأ، الدكاترة بس مش ظاهرة
 }
 
+// ---------- v57: سعر المقدم المعروض = سعر الخدمة المختارة عنده ----------
+// نفس منطق BookingRules::price في السيرفر: سعر الربط لو موجود، وإلا سعر الخدمة،
+// وكشف جديد = سعر كشف الدكتور. الخدمة المجانية بتظهر «مجاني»، واللي مالوش سعر خالص «—».
+// (قبل كده كان الكارت بيعرض fee الدكتور، فخدمة بـ300 كانت بتظهر 0 جنيه.)
+function clinicProviderPrices() {
+    const serviceEl = document.getElementById('service_id');
+    if (!serviceEl || serviceEl.selectedIndex < 0) return;
+    const opt = serviceEl.options[serviceEl.selectedIndex];
+    if (!opt) return;
+    const box = document.querySelector('[data-price-box]');
+    const currency = (box && box.dataset.currency) || 'جنيه';
+    const money = (n) => new Intl.NumberFormat('en-US').format(n);
+    const isCheckup = opt.dataset.checkup === '1';
+    const priceSet = opt.dataset.priceSet !== '0';
+    const base = opt.dataset.price === '' || opt.dataset.price === undefined ? null : Number(opt.dataset.price);
+    let own = null;
+    try { own = opt.dataset.docPrices ? JSON.parse(opt.dataset.docPrices) : null; } catch (err) { own = null; }
+
+    const stateFor = (id, fee) => {
+        const hasOwn = own && id && Object.prototype.hasOwnProperty.call(own, id);
+        const ownVal = hasOwn ? Number(own[id]) : null;
+        if (isCheckup) {
+            const amount = ownVal !== null ? ownVal : Number(fee || 0);
+            return { amount: amount, state: amount > 0 ? 'paid' : 'free' };
+        }
+        if (ownVal !== null) return { amount: ownVal, state: ownVal > 0 ? 'paid' : 'free' };
+        if (!priceSet) return { amount: null, state: 'unset' };
+        const amount = base === null ? 0 : base;
+        return { amount: amount, state: amount > 0 ? 'paid' : 'free' };
+    };
+    const textFor = (st) => (st.state === 'unset' ? '—' : st.state === 'free' ? 'مجاني' : money(st.amount) + ' ' + currency);
+
+    // (أ) كروت الدكاترة في صفحة الحجز
+    document.querySelectorAll('[data-doc-price]').forEach((el) => {
+        const st = stateFor(el.dataset.docPrice, el.dataset.fee);
+        const txt = textFor(st);
+        if (el.textContent !== txt) el.textContent = txt;
+        const wrap = el.closest('[data-doc-price-wrap]');
+        if (wrap) wrap.hidden = st.state === 'unset';
+    });
+
+    // (ب) قايمة الدكاترة في الاستقبال
+    const docSel = document.getElementById('doctor_id');
+    if (docSel) {
+        let changed = false;
+        Array.from(docSel.options).forEach((o) => {
+            if (!o.value) return;
+            const txt = o.dataset.name + ' — ' + textFor(stateFor(o.value, o.dataset.fee));
+            if (o.textContent !== txt) { o.textContent = txt; changed = true; }
+        });
+        if (changed && window.__rebuildSelects) window.__rebuildSelects();
+    }
+}
+
 document.addEventListener('change', (e) => {
     if (!e.target) return;
     const sel = e.target.closest && e.target.closest('[data-doctor-filter]');
@@ -1422,6 +1476,7 @@ document.addEventListener('change', (e) => {
         }
     }
     clinicFilterDoctors();
+    clinicProviderPrices(); // v57: السعر يتبع الخدمة المختارة بعد كل تغيير
 });
 
 // لو الصفحة رجعت بتخصص محدد (بعد خطأ في الفاليديشن) نطبق الفلتر أول ما الصفحة تحمل
@@ -1430,7 +1485,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sel.value) sel.dispatchEvent(new Event('change', { bubbles: true }));
     });
     clinicFilterDoctors();
+    clinicProviderPrices(); // v57: تسعير الكروت أول ما الصفحة تحمل
 });
+
+document.addEventListener('clinic:content-swapped', clinicProviderPrices); // v57
 
 // ---------- حارس تحميل — لو الصفحة ما خلصتش خلال 12 ثانية، تظهر رسالة واضحة بدل تعليق ----------
 (function () {

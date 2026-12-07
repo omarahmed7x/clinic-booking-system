@@ -12,6 +12,13 @@
         <span class="badge bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-900">تأكيد فوري</span>
     </div>
 
+    @php
+        // v57: سعر المقدم المعروض = سعر الخدمة المختارة عنده (مش fee الدكتور)
+        $initService = $services->firstWhere('id', (int) old('service_id')) ?? $services->first();
+        $docPrices = $doctors->mapWithKeys(fn ($d) => [$d->id => $initService
+            ? \App\Support\BookingRules::price($initService, $d)
+            : ['amount' => null, 'state' => 'unset']]);
+    @endphp
     <form method="POST" action="{{ route('admin.bookings.store') }}" class="space-y-4" data-recep data-slots-url="{{ route('booking.slots') }}">
         @csrf
 
@@ -28,7 +35,7 @@
                         @foreach ($services->groupBy(fn ($s) => $s->categoryLabel()) as $group => $items)
                             <optgroup label="{{ $group }}">
                                 @foreach ($items as $sv)
-                                    <option value="{{ $sv->id }}" data-price="{{ $sv->price_set ? (int) $sv->price : '' }}" data-doc-prices="{{ $sv->providers->mapWithKeys(fn ($pr) => [$pr->id => $pr->pivot->price])->filter(fn ($v) => $v !== null)->toJson() }}" data-checkup="{{ $sv->isCheckup() ? '1' : '0' }}" data-req-spec="{{ $sv->requires_specialty ? '1' : '0' }}" @selected(old('service_id') == $sv->id)>{{ $sv->name }}{{ $sv->isCheckup() ? ' — حسب الدكتور' : ($sv->price_set ? ($sv->price ? ' — '.$sv->price.' جنيه' : ' — مجاني') : '') }}</option>
+                                    <option value="{{ $sv->id }}" data-price="{{ $sv->price_set ? (int) $sv->price : '' }}" data-doc-prices="{{ $sv->providers->mapWithKeys(fn ($pr) => [$pr->id => $pr->pivot->price])->filter(fn ($v) => $v !== null)->toJson() }}" data-checkup="{{ $sv->isCheckup() ? '1' : '0' }}" data-req-spec="{{ $sv->requires_specialty ? '1' : '0' }}" data-price-set="{{ $sv->price_set ? '1' : '0' }}" @selected(old('service_id') == $sv->id)>{{ $sv->name }}{{ $sv->isCheckup() ? ' — حسب الدكتور' : ($sv->price_set ? ($sv->price ? ' — '.$sv->price.' جنيه' : ' — مجاني') : '') }}</option>
                                 @endforeach
                             </optgroup>
                         @endforeach
@@ -46,7 +53,7 @@
                     <label class="label" for="doctor_id">الدكتور</label>
                     <select id="doctor_id" name="doctor_id" class="input" required>
                         <option value="">اختار الدكتور</option>
-                        @foreach ($doctors as $d)<option value="{{ $d->id }}" data-fee="{{ $d->fee }}" data-specialty-id="{{ $d->specialties->pluck('id')->implode(' ') }}" data-services="{{ $d->services->pluck('id')->implode(' ') }}" @selected(old('doctor_id', null) == $d->id)>{{ $d->displayName() }} — {{ $d->fee }} جنيه</option>@endforeach
+                        @foreach ($doctors as $d)<option value="{{ $d->id }}" data-fee="{{ $d->fee }}" data-name="{{ $d->displayName() }}" data-specialty-id="{{ $d->specialties->pluck('id')->implode(' ') }}" data-services="{{ $d->services->pluck('id')->implode(' ') }}" @selected(old('doctor_id', null) == $d->id)>{{ $d->displayName() }}@if (($docPrices[$d->id]['state'] ?? 'unset') === 'paid') — {{ (int) $docPrices[$d->id]['amount'] }} {{ __('جنيه') }}@elseif (($docPrices[$d->id]['state'] ?? 'unset') === 'free') — {{ __('مجاني') }}@endif</option>@endforeach
                     </select>
                     @error('doctor_id')<p class="err">{{ $message }}</p>@enderror
                 </div>
