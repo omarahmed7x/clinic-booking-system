@@ -20,8 +20,11 @@ class BookingRules
     /** الخدمات اللي تظهر في الحجز (مفعّلة ومش أب لخدمات فرعية مفعّلة) */
     public static function bookableServices(): Collection
     {
+        // v58: «كشف جديد» أول خدمة في قايمة الحجز دايمًا، والباقي بترتيب ثابت (تصنيف ثم اسم)
+        // — قبل كده الترتيب كان تصنيف ثم اسم، فكانت «إعادة كشف» بتسبق «كشف جديد».
         return Service::bookable()
             ->with(['parent:id,name', 'specialties:id,name', 'providers' => fn ($q) => $q->wherePivot('is_active', true)])
+            ->orderByRaw('CASE WHEN services.is_checkup = 1 THEN 0 ELSE 1 END')
             ->orderBy('category')->orderBy('name')
             ->get();
     }

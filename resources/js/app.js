@@ -1346,7 +1346,10 @@ function clinicFilterDoctors() {
     // «كل التخصصات» (قيمة فاضية) بتتعامل كـ«لسه ماختارش» مش كاختيار.
     const svcOpt = serviceEl && serviceEl.selectedIndex >= 0 ? serviceEl.options[serviceEl.selectedIndex] : null;
     const needsSpec = !!(svcOpt && svcOpt.dataset && svcOpt.dataset.reqSpec === '1');
-    const gated = needsSpec && !want;
+    // v58: صفحة جديدة = «كشف جديد» أول خدمة (وبتطلب تخصص) → مفيش دكاترة خالص لحد ما يتختار تخصص.
+    // ولو مفيش خدمة مختارة أصلاً (select موجود ومفيش اختيار) نفس القاعدة: مفيش دكاترة.
+    const noService = !!serviceEl && (!svcOpt || !svcOpt.value);
+    const gated = noService || (needsSpec && !want);
 
     // عنوان خانة التخصص: «اختار التخصص» لما الخدمة بتطلبه، و«كل التخصصات» لما مش بتطلبه
     if (specEl && specEl.options.length && specEl.options[0] && !specEl.options[0].value) {
