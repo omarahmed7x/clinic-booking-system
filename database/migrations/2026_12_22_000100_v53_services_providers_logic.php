@@ -236,9 +236,10 @@ return new class extends Migration
                 $t->dropColumn(['service_name', 'provider_name', 'specialty_name', 'specialty_id', 'duration_minutes', 'price_state', 'reexam_of_id']);
             });
         }
-        Schema::dropIfExists('service_specialty');
-        Schema::dropIfExists('doctor_service');
-        Schema::dropIfExists('doctor_specialty');
+        // الجداول التلاتة (service_specialty / doctor_service / doctor_specialty) **مش بتتمسح** في الرجوع:
+        // فيها بيانات المالك (مين بيقدّم إيه وبكام، والتخصصات المرتبطة بكل خدمة). الرجوع بيرجّع أعمدة
+        // الجداول القديمة بس، فمفيش أي فقدان بيانات، والكود القديم مش بيقرا الجداول دي فمش بيتأثر.
+        // إعادة الترقية بعد كده بتلاقي الجداول موجودة وبتكمل من غير ما تكرر أي ربط.
         if (Schema::hasColumn('doctors', 'provider_type')) {
             Schema::table('doctors', function (Blueprint $t) {
                 try {

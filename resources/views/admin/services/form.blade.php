@@ -57,7 +57,7 @@
                 <label class="label" for="f-price">السعر ({{ \App\Models\Setting::get('currency', 'جنيه') }})</label>
                 <input type="number" min="0" id="f-price" name="price" class="input" value="{{ old('price', $service->price_set ? $service->price : '') }}" placeholder="سيبه فاضي لو السعر مش محدد">
                 @error('price')<p class="err">{{ $message }}</p>@enderror
-                <label class="mt-2 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="price_set" value="1" class="h-5 w-5 accent-brand-600" @checked(old('price_set', $service->exists ? $service->price_set : true))> السعر محدد (شيل العلامة لو السعر لسه مش متحدد)</label>
+                <label class="mt-2 flex items-center gap-2 text-sm font-semibold"><input type="hidden" name="price_set" value="0"><input type="checkbox" name="price_set" value="1" class="h-5 w-5 accent-brand-600" @checked(old('price_set', $service->exists ? $service->price_set : true))> السعر محدد (شيل العلامة لو السعر لسه مش متحدد)</label>
                 <p class="mt-1 text-xs text-slate-400">«غير محدد» ≠ «مجاني»: المجاني سعره 0، وغير المحدد معناه إن العيادة لسه ما حددتش.</p>
             </div>
             <div>
@@ -73,9 +73,9 @@
     <div class="rounded-xl border border-slate-200 p-3 dark:border-navy-700">
         <div class="mb-2 text-sm font-bold text-slate-700 dark:text-slate-200">طريقة الحجز</div>
         <div class="space-y-2">
-            <label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="requires_specialty" value="1" class="h-5 w-5 accent-brand-600" @checked(old('requires_specialty', $service->exists ? $service->requires_specialty : false))> الخدمة بتطلب اختيار تخصص</label>
-            <label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="requires_doctor" value="1" class="h-5 w-5 accent-brand-600" @checked(old('requires_doctor', $service->exists ? $service->requires_doctor : true))> الخدمة بتطلب اختيار دكتور / مقدم خدمة</label>
-            <label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="is_reexam" value="1" class="h-5 w-5 accent-brand-600" @checked(old('is_reexam', $service->exists ? $service->is_reexam : false))> دي خدمة «إعادة كشف» (بتطلب كود الكشف السابق)</label>
+            <label class="flex items-center gap-2 text-sm font-semibold"><input type="hidden" name="requires_specialty" value="0"><input type="checkbox" name="requires_specialty" value="1" class="h-5 w-5 accent-brand-600" @checked(old('requires_specialty', $service->exists ? $service->requires_specialty : false))> الخدمة بتطلب اختيار تخصص</label>
+            <label class="flex items-center gap-2 text-sm font-semibold"><input type="hidden" name="requires_doctor" value="0"><input type="checkbox" name="requires_doctor" value="1" class="h-5 w-5 accent-brand-600" @checked(old('requires_doctor', $service->exists ? $service->requires_doctor : true))> الخدمة بتطلب اختيار دكتور / مقدم خدمة</label>
+            <label class="flex items-center gap-2 text-sm font-semibold"><input type="hidden" name="is_reexam" value="0"><input type="checkbox" name="is_reexam" value="1" class="h-5 w-5 accent-brand-600" @checked(old('is_reexam', $service->exists ? $service->is_reexam : false))> دي خدمة «إعادة كشف» (بتطلب كود الكشف السابق)</label>
         </div>
         <p class="mt-2 text-xs leading-6 text-slate-500">الأربع أنماط كلها متاحة: تخصص + دكتور، تخصص بس، دكتور بس، ولا واحد فيهم (زي تحاليل بتتعمل في العيادة من غير دكتور).</p>
     </div>
@@ -142,7 +142,7 @@
         </div>
         @error('icon')<p class="err">{{ $message }}</p>@enderror
     </div>
-    <label class="flex items-center gap-2 font-semibold"><input type="checkbox" name="is_active" value="1" class="h-5 w-5 accent-brand-600" @checked(old('is_active', $service->exists ? $service->is_active : true))> ظاهرة في الموقع</label>
+    <label class="flex items-center gap-2 font-semibold"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" class="h-5 w-5 accent-brand-600" @checked(old('is_active', $service->exists ? $service->is_active : true))> ظاهرة في الموقع</label>
     <div class="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4 dark:border-navy-800"><button class="btn btn-primary"><x-icon name="check" class="h-5 w-5" /> حفظ</button><a href="{{ route('admin.services.index') }}" class="btn btn-secondary">إغلاق</a></div>
 </form>
 @endsection
