@@ -28,6 +28,8 @@ class PrescriptionDeskController extends Controller
     {
         $user = $request->user();
         abort_if($user->isDoctor() || ! $user->isStaff(), 403);
+        // v52: مكتب الروشتات اتشال للاستقبال من غير تصريح المحتوى — 403 من السيرفر مش صفحة فاضية
+        abort_unless(Prescriptions::canSeeContent($user), 403);
         abort_unless(Appointment::visibleTo($user)->whereKey($appointment->id)->exists(), 404);
 
         return $appointment->load('doctor');

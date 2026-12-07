@@ -77,10 +77,10 @@ class Prescriptions
         return Setting::get('receptionist_can_view_prescriptions', '0') === '1';
     }
 
-    /** إرسال تعليمات الاستلام (م2). */
+    /** إرسال تعليمات الاستلام (م2). v52: لازم تكون شايف الروشتة أصلًا (مالك/دكتور/استقبال بإعداد المالك). */
     public static function canDeliver(?User $user = null): bool
     {
-        return self::canRead();
+        return self::canRead() && self::canSeeContent($user);
     }
 
     /** طلب روشتة من الدكتور (م2). */

@@ -441,7 +441,9 @@ html.dark .public-page .from-slate-50 { --tw-gradient-from: #0c1626 !important; 
 html.dark .public-page .to-slate-50 { --tw-gradient-to: #0c1626 !important; }
 html.dark .public-page .from-brand-50 { --tw-gradient-from: #12224a !important; }
 html.dark .public-page .to-cyan-50 { --tw-gradient-to: #0d2233 !important; }
-html.dark .public-page .shadow-soft { box-shadow: 0 10px 30px -18px rgb(0 0 0 / .6) !important; }
+/* v52: نفس هندسة ظل الفاتح (0 10px 40px -12px) — اللون بس بيتغير، والحلقة (ring) بتفضل موجودة.
+   قبل كده كانت القاعدة دي بتمسح الحلقة خالص في الغامق، فبعض الكروت كانت من غير حد. */
+html.dark .public-page .shadow-soft { box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), 0 10px 40px -12px rgb(0 0 0 / .55); }
 /* تباين نصوص شريط الأيام الصغيرة في الوضع الداكن (اسم الشهر وحالة اليوم) */
 html.dark .public-page .day-pick .opacity-70 { opacity: 1 !important; color: #d7e1ee !important; }
 html.dark .public-page .day-pick-state { color: #fcd34d !important; }

@@ -1,4 +1,4 @@
-# طريقة التركيب (ويندوز + Laragon) — النسخة v41
+# طريقة التركيب (ويندوز + Laragon) — النسخة v45
 
 المشروع عندك في: `C:\laragon\www\clinic-booking`
 
@@ -9,7 +9,7 @@
 ## 2) فك الضغط
 3. افتح `C:\laragon\www\clinic-booking` وامسح **بس** الفولدرات دي: `app`, `bootstrap`, `config`, `database`, `public`, `resources`, `routes`, `storage`, `tests`.
    - **متمسحش**: `.env`, `vendor`, `node_modules`.
-4. فك ضغط `clinic-v55.zip` جوه `C:\laragon\www\clinic-booking` نفسه. الزيب مفلطح: `artisan` و`app` و`public` على طول في الجذر، مفيش فولدر جوه فولدر، فمش هتنقل حاجة.
+4. فك ضغط `clinic-v59.zip` جوه `C:\laragon\www\clinic-booking` نفسه. الزيب مفلطح: `artisan` و`app` و`public` على طول في الجذر، مفيش فولدر جوه فولدر، فمش هتنقل حاجة.
 
 ## 3) الأوامر بالترتيب (في Laragon Terminal أو CMD)
 5. `cd C:\laragon\www\clinic-booking`
