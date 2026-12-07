@@ -10,11 +10,30 @@
 
     <div class="card grid gap-4 sm:grid-cols-2">
         <div><label class="label" for="f-name">الاسم</label><input id="f-name" name="name" class="input" value="{{ old('name', $doctor->name) }}" required>@error('name')<p class="err">{{ $message }}</p>@enderror</div>
-        <div><label class="label" for="f-specialty-id">التخصص</label>
-            <select id="f-specialty-id" name="specialty_id" class="input" required>
+        <div><label class="label" for="f-provider-type">النوع</label>
+            <select id="f-provider-type" name="provider_type" class="input">
+                @foreach (\App\Models\Doctor::TYPES as $key => $label)<option value="{{ $key }}" @selected(old('provider_type', $doctor->provider_type ?: 'doctor') === $key)>{{ $label }}</option>@endforeach
+            </select>
+            <p class="mt-1 text-xs text-slate-400">الفني/الوحدة بيشتغلوا بنفس الجدول والحجوزات، من غير ما يظهروا كدكاترة في الموقع.</p>
+        </div>
+        <div class="sm:col-span-2"><label class="label" for="f-specialty-id">التخصص الأساسي</label>
+            <select id="f-specialty-id" name="specialty_id" class="input">
                 <option value="">اختار التخصص</option>
-                @foreach (\App\Models\Specialty::activeList() as $sp)<option value="{{ $sp->id }}" @selected(old('specialty_id', $doctor->specialty_id) == $sp->id)>{{ $sp->name }}</option>@endforeach
+                @foreach ($specialties as $sp)<option value="{{ $sp->id }}" @selected(old('specialty_id', $doctor->specialty_id) == $sp->id)>{{ $sp->name }}</option>@endforeach
             </select>@error('specialty_id')<p class="err">{{ $message }}</p>@enderror</div>
+        <div class="sm:col-span-2">
+            <label class="label">تخصصات إضافية (الدكتور ممكن يشتغل في أكتر من تخصص)</label>
+            <div class="grid gap-2 sm:grid-cols-2">
+                @foreach ($specialties as $sp)
+                    <label class="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold dark:border-navy-700">
+                        <input type="checkbox" name="specialty_ids[]" value="{{ $sp->id }}" class="h-5 w-5 accent-brand-600" @checked(in_array($sp->id, old('specialty_ids', $selectedSpecialties)))>
+                        <span>{{ $sp->name }}</span>
+                        @unless ($sp->is_active)<span class="badge bg-slate-100 text-slate-500">مقفول</span>@endunless
+                    </label>
+                @endforeach
+            </div>
+            @error('specialty_ids')<p class="err">{{ $message }}</p>@enderror
+        </div>
         <div class="sm:col-span-2"><label class="label" for="f-bio">نبذة</label><textarea id="f-bio" name="bio" rows="3" class="input">{{ old('bio', $doctor->bio) }}</textarea></div>
         <div><label class="label" for="f-fee">سعر الكشف ({{ \App\Models\Setting::get('currency', 'جنيه') }})</label><input type="number" min="0" id="f-fee" name="fee" class="input" value="{{ old('fee', $doctor->fee ?? 0) }}" required></div>
         <div><label class="label" for="f-slot-minutes">مدة الموعد (دقيقة)</label><input type="number" min="10" max="120" id="f-slot-minutes" name="slot_minutes" class="input" value="{{ old('slot_minutes', $doctor->slot_minutes) }}" required></div>
@@ -66,6 +85,39 @@
         @error('clinic_percent')<p class="err">{{ $message }}</p>@enderror
     </div>
     @endif
+
+    {{-- v53: الخدمات اللي بيقدّمها (مش كل خدمات تخصصه) + سعر ومدة مخصوصين --}}
+    <div class="card">
+        <h2 class="mb-1 text-lg font-extrabold">الخدمات اللي بيقدّمها</h2>
+        <p class="mb-3 text-sm text-slate-500">شيل العلامة من أي خدمة الدكتور مش بيقدّمها. السعر والمدة اختياريين لو مختلفين عن الافتراضي.</p>
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[26rem] text-xs">
+                <thead><tr class="text-[11px] font-bold text-slate-400">
+                    <th class="pb-1 text-start">الخدمة</th><th class="pb-1">يقدّمها</th><th class="pb-1">سعر مخصوص</th><th class="pb-1">مدة مخصوصة</th>
+                </tr></thead>
+                <tbody>
+                    @forelse ($services as $sv)
+                        @php $sel = $selectedServices[$sv->id] ?? null; @endphp
+                        <tr class="border-t border-slate-200/70 dark:border-navy-700">
+                            <td class="py-1.5 font-bold text-slate-700 dark:text-slate-200">
+                                {{ $sv->name }}
+                                @unless ($sv->is_active)<span class="badge bg-slate-100 text-slate-500">مخفية</span>@endunless
+                                @if (($sel['source'] ?? 'manual') === 'migration')
+                                    <span class="badge bg-amber-100 text-amber-700" title="الربط ده اتعمل تلقائيًا وقت الترقية كجسر توافق. راجعه وامسح اللي الدكتور مش بيقدّمه فعلاً.">ربط تلقائي — راجعه</span>
+                                @endif
+                            </td>
+                            <td class="py-1.5 text-center"><input type="checkbox" name="service_ids[]" value="{{ $sv->id }}" class="h-5 w-5 accent-brand-600" @checked($sel !== null)></td>
+                            <td class="py-1.5 text-center"><input type="number" min="0" name="service_price[{{ $sv->id }}]" class="input !w-24 !px-2 text-center" value="{{ $sel['price'] ?? '' }}"></td>
+                            <td class="py-1.5 text-center"><input type="number" min="5" max="240" name="service_duration[{{ $sv->id }}]" class="input !w-20 !px-2 text-center" value="{{ $sel['duration'] ?? '' }}"></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="py-2 text-center text-slate-400">مفيش خدمات مسجلة.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @error('service_ids')<p class="err">{{ $message }}</p>@enderror
+    </div>
 
     {{-- ساعات العمل: تبديل لكل يوم + نسخ لكل الأيام --}}
     <div class="card">

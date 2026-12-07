@@ -80,6 +80,8 @@ class Appointment extends Model
         'code', 'doctor_id', 'service_id', 'patient_name', 'patient_phone', 'patient_email', 'notes', 'staff_notes', 'closed_by_doctor_at',
         'date', 'start_time', 'end_time', 'status', 'slot_key',
         'user_id', 'cancelled_by', 'confirmed_at', 'amount_due',
+        // v53: نسخة تاريخية وقت الحجز — تعديل الخدمة أو الدكتور بعد كده مايغيّرش الحجز القديم
+        'service_name', 'provider_name', 'specialty_name', 'specialty_id', 'duration_minutes', 'price_state', 'reexam_of_id',
         // @deprecated: الحقول المرتبطة بالمدفوعات القديمة (شوف docs/DEPRECATED.md). payment_method دايمًا cash ومش بيتحسب عليها أي منطق مالي.
         'payment_method', 'payment_reference', 'payment_receipt_path',
         'otp_verified_at', 'reminder_sent_at', 'privacy_consented_at',
@@ -255,7 +257,7 @@ class Appointment extends Model
                 if (substr($fresh->start_time, 0, 5) === $time && $fresh->date->toDateString() === $date) {
                     return 'ده نفس الميعاد الحالي.';
                 }
-                if (! app(SlotService::class)->isAvailable($doctor, $date, $time)) {
+                if (! app(SlotService::class)->isAvailable($doctor, $date, $time, $fresh->durationMinutes())) {
                     return 'الميعاد ده مش متاح، اختار ميعاد تاني.';
                 }
                 $start = Carbon::createFromFormat('H:i', $time);
@@ -263,7 +265,8 @@ class Appointment extends Model
                 $to = $actorType === 'patient' ? self::PENDING : $from;
                 $fresh->update([
                     'date' => $date, 'start_time' => $start->format('H:i:s'),
-                    'end_time' => $start->copy()->addMinutes($doctor->slot_minutes)->format('H:i:s'),
+                    // v53: المدة المحفوظة على الحجز نفسه (الخدمة ممكن تكون أطول/أقصر من مدة الموعد)
+                    'end_time' => $start->copy()->addMinutes($fresh->durationMinutes())->format('H:i:s'),
                     'slot_key' => self::slotKey($doctor->id, $date, $time),
                     'status' => $to, 'confirmed_at' => $to === self::PENDING ? null : $fresh->confirmed_at,
                 ]);
@@ -324,9 +327,56 @@ class Appointment extends Model
         return $code;
     }
 
-    public static function slotKey(int $doctorId, string $date, string $time): string
+    public static function slotKey(int $doctorId, string $date, string $time, ?int $serviceId = null): string
     {
-        return "{$doctorId}|{$date}|".substr($time, 0, 5);
+        // v53: «وحدة العيادة» صف واحد بتتحجز عليه خدمات مختلفة، وكل خدمة ليها طاقتها،
+        // فالخدمة بتدخل في المفتاح عشان خدمتين مختلفتين يقدروا يتحجزوا في نفس الوقت.
+        return "{$doctorId}|{$date}|".substr($time, 0, 5).($serviceId ? "|s{$serviceId}" : '');
+    }
+
+    /** وقت إتمام الكشف فعليًا (لحساب مدة صلاحية إعادة الكشف من تاريخ الإتمام مش الحجز) */
+    public function completedAt(): ?Carbon
+    {
+        if ($this->status !== self::COMPLETED) {
+            return null;
+        }
+        $at = $this->closed_by_doctor_at ?: $this->updated_at;
+
+        return $at ? Carbon::parse($at) : null;
+    }
+
+    /** اسم الخدمة وقت الحجز (نسخة محفوظة)، وإلا اسم الخدمة الحالي، وإلا كشف عادي */
+    public function getServiceLabelAttribute(): string
+    {
+        return (string) ($this->service_name ?: ($this->service?->name ?: 'كشف عادي'));
+    }
+
+    /** اسم مقدم الخدمة وقت الحجز (نسخة محفوظة) */
+    public function getProviderLabelAttribute(): string
+    {
+        return (string) ($this->provider_name ?: ($this->doctor?->name ?: '—'));
+    }
+
+    /** التخصص وقت الحجز (نسخة محفوظة) */
+    public function getSpecialtyLabelAttribute(): string
+    {
+        return (string) ($this->specialty_name ?: ($this->doctor?->specialty ?: ''));
+    }
+
+    /** مدة الحجز بالدقايق (نسخة محفوظة، وإلا الفرق بين البداية والنهاية) */
+    public function durationMinutes(): int
+    {
+        if ($this->duration_minutes) {
+            return (int) $this->duration_minutes;
+        }
+        if ($this->start_time && $this->end_time) {
+            $mins = (int) round((strtotime('1970-01-01 '.substr((string) $this->end_time, 0, 8)) - strtotime('1970-01-01 '.substr((string) $this->start_time, 0, 8))) / 60);
+            if ($mins > 0) {
+                return $mins;
+            }
+        }
+
+        return (int) ($this->doctor?->slot_minutes ?: 30);
     }
 
     public function getStatusLabelAttribute(): string

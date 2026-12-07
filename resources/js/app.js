@@ -1303,7 +1303,8 @@ document.addEventListener('change', (e) => {
     const update = (box) => {
         const out = box.querySelector('[data-price-out]');
         if (!out) return;
-        const sel = box.querySelector('select[name=service_id]');
+        // v53: قايمة الخدمة مش جوه الصندوق في صفحة الحجز العامة، فبنقراها من الصفحة
+        const sel = box.querySelector('select[name=service_id]') || document.querySelector('select[name=service_id]');
         const opt = sel ? sel.selectedOptions[0] : null;
         const serviceChosen = !!(opt && opt.value);
         const isCheckup = !serviceChosen || opt.dataset.checkup === '1';
@@ -1312,7 +1313,12 @@ document.addEventListener('change', (e) => {
         if (doctorSel && doctorSel.value) fee = Number(doctorSel.selectedOptions[0]?.dataset.fee || 0);
         const radio = box.querySelector('[data-doctor-radio]:checked') || document.querySelector('[data-doctor-radio]:checked');
         if (radio) fee = Number(radio.dataset.fee || 0);
-        const val = isCheckup ? fee : Number((opt && opt.dataset.price) || 0);
+        // v53: الخدمة ممكن يكون لها سعر مختلف لكل دكتور
+        let own = null;
+        try { own = opt && opt.dataset.docPrices ? JSON.parse(opt.dataset.docPrices) : null; } catch (err) { own = null; }
+        const pickedId = (doctorSel && doctorSel.value) || (radio ? radio.value : '');
+        const hasOwn = own && pickedId && Object.prototype.hasOwnProperty.call(own, pickedId);
+        const val = isCheckup ? fee : (hasOwn ? Number(own[pickedId]) : Number((opt && opt.dataset.price) || 0));
         const next = val > 0 ? money(val) + ' ' + (box.dataset.currency || '') : '—';
         if (out.textContent !== next) out.textContent = next; // ممنوع كتابة نفس القيمة (تفادي لوب التحديث)
     };
@@ -1327,19 +1333,23 @@ document.addEventListener('change', (e) => {
     run();
 })();
 
-// ---------- فلترة الأطباء بالتخصص (الموقع + الاستقبال) ----------
-document.addEventListener('change', (e) => {
-    const sel = e.target.closest && e.target.closest('[data-doctor-filter]');
-    if (!sel) return;
-    const want = String(sel.value || '');
-    const same = (v) => !want || String(v || '') === want;
+// ---------- فلترة الأطباء بالتخصص والخدمة (الموقع + الاستقبال) ----------
+// v53: الدكتور ممكن يكون له أكتر من تخصص، والخدمة بتحدد مين يظهر — فالمقارنة بقت على قايمة قيم.
+function clinicFilterDoctors() {
+    const specEl = document.querySelector('[data-doctor-filter]');
+    const want = specEl ? String(specEl.value || '') : '';
+    const serviceEl = document.getElementById('service_id');
+    const wantService = serviceEl ? String(serviceEl.value || '') : '';
+    const tokens = (v) => String(v || '').split(/\s+/).filter(Boolean);
+    const same = (v) => !want || tokens(v).includes(want);
+    const sameService = (v) => !wantService || tokens(v).includes(wantService);
 
     // (أ) قائمة دكتور في select (الاستقبال): نفلتر الأوبشنز ثم نعيد بناء القائمة المخصصة
-    const target = sel.dataset.target ? document.querySelector(sel.dataset.target) : null;
+    const target = specEl && specEl.dataset.target ? document.querySelector(specEl.dataset.target) : null;
     if (target) {
         Array.from(target.options).forEach((opt) => {
             if (!opt.value) return;
-            const match = same(opt.dataset.specialtyId);
+            const match = same(opt.dataset.specialtyId) && sameService(opt.dataset.services);
             opt.hidden = !match;
             opt.disabled = !match;
         });
@@ -1357,7 +1367,7 @@ document.addEventListener('change', (e) => {
     if (!grid) return;
     let visible = 0;
     grid.querySelectorAll('.doctor-card').forEach((card) => {
-        const match = same(card.dataset.specialtyId);
+        const match = same(card.dataset.specialtyId) && sameService(card.dataset.services);
         card.hidden = !match;
         card.classList.toggle('hidden', !match);
         if (!match) {
@@ -1370,6 +1380,14 @@ document.addEventListener('change', (e) => {
     });
     const empty = document.querySelector('[data-doctor-empty]');
     if (empty) empty.hidden = visible !== 0;
+}
+
+document.addEventListener('change', (e) => {
+    if (!e.target) return;
+    const sel = e.target.closest && e.target.closest('[data-doctor-filter]');
+    // تغيير الخدمة كمان بيعيد الفلترة (الخدمة بتحدد الدكاترة اللي بيقدموها)
+    if (!sel && e.target.id !== 'service_id') return;
+    clinicFilterDoctors();
 });
 
 // لو الصفحة رجعت بتخصص محدد (بعد خطأ في الفاليديشن) نطبق الفلتر أول ما الصفحة تحمل
@@ -1377,6 +1395,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-doctor-filter]').forEach((sel) => {
         if (sel.value) sel.dispatchEvent(new Event('change', { bubbles: true }));
     });
+    clinicFilterDoctors();
 });
 
 // ---------- حارس تحميل — لو الصفحة ما خلصتش خلال 12 ثانية، تظهر رسالة واضحة بدل تعليق ----------

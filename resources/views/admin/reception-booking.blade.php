@@ -25,11 +25,16 @@
                 <div>
                     <label class="label" for="service_id">الكشف / الخدمة</label>
                     <select id="service_id" name="service_id" class="input">
-                        @foreach ($services->where('is_checkup', true) as $sv)<option value="{{ $sv->id }}" data-price="{{ (int) $sv->price }}" data-checkup="1" @selected(old('service_id') == $sv->id)>{{ $sv->name }} — حسب الدكتور</option>@endforeach
-                        @foreach ($services->where('is_checkup', false) as $sv)<option value="{{ $sv->id }}" data-price="{{ (int) $sv->price }}" data-checkup="0" @selected(old('service_id') == $sv->id)>{{ $sv->name }} — {{ $sv->price }} جنيه</option>@endforeach
+                        @foreach ($services->groupBy(fn ($s) => $s->categoryLabel()) as $group => $items)
+                            <optgroup label="{{ $group }}">
+                                @foreach ($items as $sv)
+                                    <option value="{{ $sv->id }}" data-price="{{ $sv->price_set ? (int) $sv->price : '' }}" data-doc-prices="{{ $sv->providers->mapWithKeys(fn ($pr) => [$pr->id => $pr->pivot->price])->filter(fn ($v) => $v !== null)->toJson() }}" data-checkup="{{ $sv->isCheckup() ? '1' : '0' }}" @selected(old('service_id') == $sv->id)>{{ $sv->name }}{{ $sv->isCheckup() ? ' — حسب الدكتور' : ($sv->price_set ? ($sv->price ? ' — '.$sv->price.' جنيه' : ' — مجاني') : '') }}</option>
+                                @endforeach
+                            </optgroup>
+                        @endforeach
                     </select>
                 </div>
-                <div>
+                <div id="specialtyWrap">
                     <label class="label" for="specialty_pick">التخصص</label>
                     <select id="specialty_pick" class="input" data-doctor-filter data-target="#doctor_id">
                         <option value="">كل التخصصات</option>
@@ -37,13 +42,19 @@
                     </select>
                     <p class="mt-1.5 text-xs font-semibold text-slate-400">اختار التخصص الأول عشان تشوف دكاترته بس.</p>
                 </div>
-                <div class="sm:col-span-2">
+                <div class="sm:col-span-2" id="doctorWrap">
                     <label class="label" for="doctor_id">الدكتور</label>
                     <select id="doctor_id" name="doctor_id" class="input" required>
                         <option value="">اختار الدكتور</option>
-                        @foreach ($doctors as $d)<option value="{{ $d->id }}" data-fee="{{ $d->fee }}" data-specialty-id="{{ $d->specialty_id }}" @selected(old('doctor_id', null) == $d->id)>{{ $d->displayName() }} — {{ $d->fee }} جنيه</option>@endforeach
+                        @foreach ($doctors as $d)<option value="{{ $d->id }}" data-fee="{{ $d->fee }}" data-specialty-id="{{ $d->specialties->pluck('id')->implode(' ') }}" data-services="{{ $d->services->pluck('id')->implode(' ') }}" @selected(old('doctor_id', null) == $d->id)>{{ $d->displayName() }} — {{ $d->fee }} جنيه</option>@endforeach
                     </select>
                     @error('doctor_id')<p class="err">{{ $message }}</p>@enderror
+                </div>
+                <div class="sm:col-span-2 hidden" id="reexamWrap">
+                    <label class="label" for="previous_code">كود الكشف السابق</label>
+                    <input id="previous_code" name="previous_code" dir="ltr" class="input text-end" value="{{ old('previous_code') }}" placeholder="ABC123" autocomplete="off">
+                    <p class="mt-1.5 text-xs font-semibold text-slate-400">اكتب كود الكشف السابق — لازم يكون «تم الكشف» وفي مدة الصلاحية.</p>
+                    @error('previous_code')<p class="err">{{ $message }}</p>@enderror
                 </div>
                 <div class="sm:col-span-2" data-price-box data-currency="{{ \App\Models\Setting::get('currency', 'جنيه') }}">
                     <label class="label">السعر المستحق</label>
@@ -99,4 +110,39 @@
         </div>
     </form>
 </div>
+
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
+    // v53: وضع الخدمة (تخصص/دكتور مطلوبين، إعادة كشف) — نفس عناصر الصفحة، إظهار وإخفاء بس
+    (function () {
+        const cfg = @json($serviceConfig);
+        const sel = document.getElementById('service_id');
+        const specWrap = document.getElementById('specialtyWrap');
+        const specSel = document.getElementById('specialty_pick');
+        const docWrap = document.getElementById('doctorWrap');
+        const docSel = document.getElementById('doctor_id');
+        const reexamWrap = document.getElementById('reexamWrap');
+        if (!sel) return;
+        function apply() {
+            const c = cfg[sel.value] || { spec: false, doc: true, reexam: false, specialties: [] };
+            if (specWrap) specWrap.classList.toggle('hidden', !c.spec);
+            if (specSel) {
+                const all = specSel.querySelector('option[value=""]');
+                if (all) { all.hidden = !!c.spec; all.disabled = !!c.spec; }
+                Array.from(specSel.options).forEach((o) => {
+                    if (!o.value) return;
+                    const ok = !c.specialties || !c.specialties.length || c.specialties.map(Number).includes(Number(o.value));
+                    o.hidden = !ok; o.disabled = !ok;
+                });
+                if (specSel.value && specSel.selectedOptions[0] && specSel.selectedOptions[0].disabled) specSel.value = '';
+            }
+            if (docWrap) docWrap.classList.toggle('hidden', !c.doc);
+            if (docSel) { docSel.required = !!c.doc; if (!c.doc) docSel.value = ''; }
+            if (reexamWrap) reexamWrap.classList.toggle('hidden', !c.reexam);
+            // نعيد فلترة الدكاترة بنفس فلتر app.js
+            if (specSel) specSel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        sel.addEventListener('change', apply);
+        apply();
+    })();
+</script>
 @endsection

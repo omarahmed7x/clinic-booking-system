@@ -43,15 +43,21 @@
                         <x-icon name="stethoscope" class="h-4 w-4 shrink-0 text-slate-400" />
                         <span class="font-bold text-slate-800 dark:text-slate-100">{{ $a->doctor->name }}</span>
                         <span class="text-slate-300 dark:text-slate-600">·</span>
-                        <span class="text-slate-500 dark:text-slate-400">{{ $a->specialty ?? $a->doctor->specialty }}</span>
+                        <span class="text-slate-500 dark:text-slate-400">{{ $a->specialty_label }}</span>
                     </div>
                     <div class="flex items-center gap-2 text-sm">
                         <x-icon name="wallet" class="h-4 w-4 shrink-0 text-slate-400" />
                         <span class="text-slate-500 dark:text-slate-400">الخدمة</span>
-                        <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $a->service?->name ?? 'كشف عادي' }}</span>
-                        @if ($a->service?->price)
+                        <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $a->service_label }}</span>
+                        @if ($a->price_state === 'unset')
                             <span class="text-slate-300 dark:text-slate-600">·</span>
-                            <span class="font-bold text-slate-700 dark:text-slate-200">{{ (int) $a->service->price }} جنيه</span>
+                            <span class="font-bold text-amber-700 dark:text-amber-300">السعر غير محدد</span>
+                        @elseif ((int) $a->amount_due > 0)
+                            <span class="text-slate-300 dark:text-slate-600">·</span>
+                            <span class="font-bold text-slate-700 dark:text-slate-200">{{ (int) $a->amount_due }} جنيه</span>
+                        @elseif ($a->price_state === 'free')
+                            <span class="text-slate-300 dark:text-slate-600">·</span>
+                            <span class="font-bold text-slate-700 dark:text-slate-200">مجاني</span>
                         @endif
                     </div>
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -63,7 +69,7 @@
                     </div>
                 @else
                     <div class="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-                        <x-icon name="wallet" class="h-4 w-4 shrink-0" /> {{ $a->service?->name ?? 'كشف عادي' }}
+                        <x-icon name="wallet" class="h-4 w-4 shrink-0" /> {{ $a->service_label }}
                     </div>
                 @endunless
                 @if ($a->notes)

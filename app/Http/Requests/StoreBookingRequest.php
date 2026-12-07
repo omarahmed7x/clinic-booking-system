@@ -17,9 +17,12 @@ class StoreBookingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'doctor_id' => 'required|exists:doctors,id',
+            // v53: مين مطلوب (تخصص/دكتور) بيتحدد من إعدادات الخدمة، والتحقق النهائي في BookingRules
+            'doctor_id' => 'nullable|exists:doctors,id',
             'specialty_id' => 'nullable|exists:specialties,id',
             'service_id' => 'nullable|exists:services,id',
+            // إعادة الكشف: كود الحجز السابق (التحقق الكامل على السيرفر)
+            'previous_code' => 'nullable|string|max:12',
             'date' => 'required|date_format:Y-m-d',
             'time' => 'required|date_format:H:i',
             'patient_name' => 'required|string|min:3|max:100',
@@ -44,6 +47,9 @@ class StoreBookingRequest extends FormRequest
             'patient_email.email' => 'اكتب إيميل صحيح أو سيب الخانة فاضية.',
             'time.required' => 'اختار ميعاد من المواعيد المتاحة',
             'date.required' => 'اختار يوم الحجز',
+            'doctor_id.exists' => 'الدكتور المختار مش موجود، اختار دكتور من القايمة.',
+            'specialty_id.exists' => 'التخصص المختار مش موجود، اختار تخصص من القايمة.',
+            'service_id.exists' => 'الخدمة المختارة مش موجودة، اختار خدمة من القايمة.',
         ];
     }
 }

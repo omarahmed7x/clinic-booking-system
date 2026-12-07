@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Doctor;
+use App\Models\Service;
 use App\Models\Specialty;
 use App\Models\User;
 use App\Models\WorkingHour;
@@ -50,8 +51,13 @@ class DoctorController extends Controller
     public function create()
     {
         return view('admin.doctors.form', [
-            'doctor' => new Doctor(['slot_minutes' => 30, 'color' => '#0d9488', 'is_active' => true, 'is_featured' => true, 'sort_order' => 0]),
+            'doctor' => new Doctor(['slot_minutes' => 30, 'color' => '#0d9488', 'is_active' => true, 'is_featured' => true, 'sort_order' => 0, 'provider_type' => Doctor::TYPE_DOCTOR]),
             'hours' => $this->defaultHours(),
+            'specialties' => Specialty::orderBy('name')->get(['id', 'name', 'is_active']),
+            'services' => $allServices = Service::orderBy('name')->get(['id', 'name', 'is_active']),
+            'selectedSpecialties' => [],
+            // زي سلوك النظام القديم: الدكتور الجديد بيقدّم كل الخدمات لحد ما المالك يشيل اللي مش بيقدّمه
+            'selectedServices' => $allServices->mapWithKeys(fn ($s) => [$s->id => ['price' => null, 'duration' => null, 'active' => true]])->all(),
         ]);
     }
 
@@ -80,6 +86,7 @@ class DoctorController extends Controller
             return $doctor;
         });
         Audit::log('doctor.created', $doctor);
+        $this->syncLinks($doctor, $request);
         $this->saveHours($doctor, $request);
 
         return redirect()->route('admin.doctors.index')->with('ok', 'تمت إضافة الدكتور وحساب دخوله');
@@ -97,7 +104,19 @@ class DoctorController extends Controller
             ];
         }
 
-        return view('admin.doctors.form', compact('doctor', 'hours'));
+        $doctor->load(['specialties:id', 'services']);
+
+        return view('admin.doctors.form', [
+            'doctor' => $doctor,
+            'hours' => $hours,
+            'specialties' => Specialty::orderBy('name')->get(['id', 'name', 'is_active']),
+            'services' => Service::orderBy('name')->get(['id', 'name', 'is_active']),
+            'selectedSpecialties' => $doctor->specialties->pluck('id')->all(),
+            'selectedServices' => $doctor->services->mapWithKeys(fn ($s) => [$s->id => [
+                'price' => $s->pivot->price, 'duration' => $s->pivot->duration_minutes, 'active' => (bool) $s->pivot->is_active,
+                'source' => (string) ($s->pivot->source ?? 'manual'),
+            ]])->all(),
+        ]);
     }
 
     public function update(Request $request, Doctor $doctor)
@@ -128,6 +147,7 @@ class DoctorController extends Controller
             }
         });
         Audit::log('doctor.updated', $doctor);
+        $this->syncLinks($doctor, $request);
         $this->saveHours($doctor, $request);
 
         return redirect()->route('admin.doctors.index')->with('ok', 'تم حفظ التعديلات');
@@ -135,6 +155,12 @@ class DoctorController extends Controller
 
     public function destroy(Doctor $doctor)
     {
+        // v53: ممنوع حذف مقدم خدمة عليه حجوزات (كان الـ cascade بيمسح الحجوزات معاه)
+        $count = $doctor->appointments()->withTrashed()->count();
+        if ($count > 0) {
+            return back()->with('info', 'الدكتور ده عليه '.$count.' حجز، فمينفعش يتحذف. اقفل «ظاهر في الموقع» أو وقّف استقبال الحجوزات عشان ملفه وحجوزاته تفضل زي ما هي.');
+        }
+
         DB::transaction(function () use ($doctor) {
             Audit::log('doctor.deleted', $doctor);
             // حذف حساب الدخول المرتبط بالدكتور مع ملفه
@@ -184,7 +210,16 @@ class DoctorController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:100',
-            'specialty_id' => 'required|exists:specialties,id',
+            'provider_type' => ['nullable', Rule::in(array_keys(Doctor::TYPES))],
+            'specialty_id' => 'nullable|exists:specialties,id',
+            'specialty_ids' => 'nullable|array',
+            'specialty_ids.*' => 'integer|exists:specialties,id',
+            'service_ids' => 'nullable|array',
+            'service_ids.*' => 'integer|exists:services,id',
+            'service_price' => 'nullable|array',
+            'service_price.*' => 'nullable|integer|min:0|max:1000000',
+            'service_duration' => 'nullable|array',
+            'service_duration.*' => 'nullable|integer|min:5|max:240',
             'max_per_day' => 'nullable|integer|min:1|max:200',
             'bio' => 'nullable|string|max:1000',
             'fee' => 'required|integer|min:1',
@@ -196,16 +231,35 @@ class DoctorController extends Controller
             'clinic_percent' => 'nullable|integer|min:0|max:100',
         ]);
         unset($data['hours']);
+        // نوع الملف: دكتور / فني تحاليل / فني أشعة / أخصائي علاج طبيعي / وحدة داخل العيادة
+        $type = $data['provider_type'] ?? ($doctor->provider_type ?? Doctor::TYPE_DOCTOR);
+        $data['provider_type'] = array_key_exists($type, Doctor::TYPES) ? $type : Doctor::TYPE_DOCTOR;
+        // التخصص الأساسي: لازم للدكتور، ومش لازم للفني/الوحدة
+        $specialtyIds = array_values(array_unique(array_map('intval', (array) ($data['specialty_ids'] ?? []))));
+        // تعديل مش بيبعت التخصصات خالص (طلب جزئي): منمسحش تخصصات الدكتور
+        if ($doctor && ! array_key_exists('specialty_ids', $data) && ! array_key_exists('specialty_id', $data) && $doctor->specialty_id) {
+            $specialtyIds = [(int) $doctor->specialty_id];
+        }
+        if (! empty($data['specialty_id'])) {
+            array_unshift($specialtyIds, (int) $data['specialty_id']);
+            $specialtyIds = array_values(array_unique($specialtyIds));
+        }
+        if ($data['provider_type'] === Doctor::TYPE_DOCTOR && empty($specialtyIds)) {
+            throw ValidationException::withMessages(['specialty_id' => 'اختار تخصص للدكتور على الأقل.']);
+        }
+        $data['specialty_id'] = $specialtyIds[0] ?? null;
+        unset($data['specialty_ids'], $data['service_ids'], $data['service_price'], $data['service_duration']);
         // نسبة العيادة: صاحب العيادة بس اللي يعدّلها (والمدير مايلمسهاش)
         if (! $request->user()->isOwner()) {
             unset($data['clinic_percent']);
         }
-        $data['specialty'] = Specialty::findOrFail($data['specialty_id'])->name; // نسخة نصية للعرض
+        // نسخة نصية للعرض (التخصص الأساسي)
+        $data['specialty'] = $data['specialty_id'] ? (Specialty::whereKey($data['specialty_id'])->value('name') ?? '') : '';
         $data['is_active'] = $request->boolean('is_active');
         // v45: الموقع بيسمح بـ6 دكاترة بس — بنرفض السابع من السيرفر مش من الواجهة بس
-        $wantsFeatured = $request->boolean('is_featured');
+        $wantsFeatured = $request->boolean('is_featured') && $data['provider_type'] === Doctor::TYPE_DOCTOR;
         if ($wantsFeatured && ! $doctor?->is_featured) {
-            $featured = Doctor::where('is_featured', true)->where('is_active', true)->count();
+            $featured = Doctor::where('is_featured', true)->where('is_active', true)->doctorsOnly()->count();
             if ($featured >= Doctor::SITE_LIMIT) {
                 throw ValidationException::withMessages([
                     'is_featured' => 'الموقع بيسمح بـ'.Doctor::SITE_LIMIT.' دكاترة بس. اقفل «يظهر في الموقع» لدكتور تاني الأول.',
@@ -216,6 +270,33 @@ class DoctorController extends Controller
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
 
         return $data;
+    }
+
+    /** تحديث تخصصات مقدم الخدمة والخدمات اللي بيقدّمها (بسعر ومدة لكل خدمة) */
+    private function syncLinks(Doctor $doctor, Request $request): void
+    {
+        $specialtyIds = array_map('intval', (array) $request->input('specialty_ids', []));
+        if ($doctor->specialty_id) {
+            $specialtyIds[] = (int) $doctor->specialty_id;
+        }
+        $doctor->specialties()->sync(array_values(array_unique($specialtyIds)));
+
+        if (! $request->has('service_ids')) {
+            return; // الفورم مش باعت الخدمات: منلمسش الربط الحالي
+        }
+
+        $ids = array_map('intval', (array) $request->input('service_ids', []));
+        $doctor->services()->detach(array_values(array_diff($doctor->services()->pluck('services.id')->all(), $ids)));
+
+        foreach ($ids as $id) {
+            $price = $request->input("service_price.$id");
+            $duration = $request->input("service_duration.$id");
+            $doctor->services()->syncWithoutDetaching([$id => [
+                'price' => ($price === null || $price === '') ? null : (int) $price,
+                'duration_minutes' => ($duration === null || $duration === '') ? null : (int) $duration,
+                'is_active' => true,
+            ]]);
+        }
     }
 
     private function saveHours(Doctor $doctor, Request $request): void

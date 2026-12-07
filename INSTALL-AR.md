@@ -1,35 +1,42 @@
-# طريقة التركيب (ويندوز + Laragon) — النسخة v45
+# طريقة التركيب (ويندوز + Laragon) — النسخة v46
 
 المشروع عندك في: `C:\laragon\www\clinic-booking`
 
-## 1) خد نسخة احتياطية (مهم)
-1. انسخ فولدر `.env` بتاعك في مكان تاني (مش هيتمسح، بس احتياطي).
-2. انسخ فولدر `public\uploads` لو موجود.
+## 1) خد نسخة احتياطية (احتياطي بس — مفيش حاجة هتتمسح)
+- انسخ فولدر `.env` بتاعك في مكان تاني.
+- انسخ فولدر `public\uploads` لو موجود.
 
-## 2) فك الضغط
-3. افتح `C:\laragon\www\clinic-booking` وامسح **بس** الفولدرات دي: `app`, `bootstrap`, `config`, `database`, `public`, `resources`, `routes`, `storage`, `tests`.
-   - **متمسحش**: `.env`, `vendor`, `node_modules`.
-4. فك ضغط `clinic-v59.zip` جوه `C:\laragon\www\clinic-booking` نفسه. الزيب مفلطح: `artisan` و`app` و`public` على طول في الجذر، مفيش فولدر جوه فولدر، فمش هتنقل حاجة.
+## 2) التركيب: لصق فوق القديم (نفس اللي بنعمله من v45)
+- فك ضغط `clinic-v60.zip` في أي مكان مؤقت.
+- افتح الفولدر اللي فكيته، اضغط `Ctrl+A` بعدين `Ctrl+C`.
+- افتح `C:\laragon\www\clinic-booking`، اضغط `Ctrl+V`، واختار **استبدال الملفات** (Replace files).
+- **متمسحش أي فولدر قبل اللصق.** الزيب مفلطح (`artisan` و`app` و`public` على طول في الجذر)، والملفات اللي مش في الزيب (`.env`، `vendor`، `node_modules`، `storage`، `public\uploads`) بتفضل زي ما هي.
 
-## 3) الأوامر بالترتيب (في Laragon Terminal أو CMD)
-5. `cd C:\laragon\www\clinic-booking`
-6. `composer install`
-7. `npm install`
-8. `npm run build`
-9. `php artisan optimize:clear`
-10. `php artisan migrate --force`
-11. `php artisan db:seed --force`  ← **بس لو قاعدة البيانات جديدة/فاضية**. لو عندك بيانات، متشغّلهاش.
-12. `php artisan config:cache`
-13. `php artisan route:cache`
-14. `php artisan view:cache`
+## 3) الأوامر بالترتيب (Laragon Terminal أو CMD)
+
+```
+cd C:\laragon\www\clinic-booking
+composer install
+npm install
+npm run build
+php artisan optimize:clear
+php artisan migrate --force
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+`php artisan migrate --force` **إلزامي في النسخة دي**: فيها migration واحدة جديدة (`2026_12_22_000100_v53_services_providers_logic`) بتضيف أعمدة وجداول الخدمات/التخصصات/مقدمي الخدمة، وبتعبّي الحجوزات القديمة بنسخة تاريخية (اسم الخدمة والدكتور والتخصص والسعر والمدة). الترقية آمنة ومفيش أي مسح بيانات، ولو شغّلتها مرتين مش هتتكرر.
+
+`php artisan db:seed --force` مش مطلوب عندك — ده لقاعدة بيانات جديدة/فاضية بس.
 
 ## 4) تشغيل
-15. في Laragon: Stop ثم Start (أو Apache → Restart).
-16. افتح `http://clinic-booking.test` (أو الدومين اللي عندك).
+- في Laragon: Stop ثم Start (أو Apache → Restart).
+- افتح `http://clinic-booking.test` (أو الدومين اللي عندك).
 
 ## ملاحظات
-- **مفيش migration جديدة في النسخة دي** — الخطوة 10 للتأمين بس.
 - لو ظهر خطأ `Vite manifest not found`: معناها `npm run build` ما اشتغلتش — شغّلها تاني.
+- بعد الترقية: افتح صفحة الدكتور وامسح علامة «ربط تلقائي — راجعه» من أي خدمة الدكتور مش بيقدّمها فعلاً. الربط ده اتعمل تلقائيًا وقت الترقية كجسر توافق عشان مفيش حجز قديم يتأثر.
 - لو الصفحة «بتفضل تحمّل»: افتح `storage\logs\laravel.log` وابعتلي آخر سطرين.
 - لو الخط شكله مختلف: افتح `http://clinic-booking.test/fonts/cairo-0.woff2` — لازم ينزّل ملف. لو 404 ابعتلي.
 - مش محتاج `php artisan storage:link`.

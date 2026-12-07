@@ -44,6 +44,11 @@ class SettingsController extends Controller
             'doctors_edit_hours' => 'sometimes|boolean',
             'clinic_share_percent' => 'sometimes|required|integer|min:0|max:100',
             'time_format' => 'sometimes|required|in:12,24',
+            // v53: قواعد إعادة الكشف
+            'reexam_enabled' => 'sometimes|boolean',
+            'reexam_validity_days' => 'sometimes|required|integer|min:0|max:365',
+            'reexam_link_previous_doctor' => 'sometimes|boolean',
+            'reexam_require_completed' => 'sometimes|boolean',
             'backup_include_uploads' => 'nullable|boolean',
             'privacy_policy' => 'nullable|string|max:5000',
             'closed_weekdays' => 'nullable|array',
@@ -70,7 +75,7 @@ class SettingsController extends Controller
         if (! $request->user()->isOwner()) {
             $d = array_diff_key($d, array_flip($ownerOnly));
         }
-        foreach (['owner_can_view_prescriptions', 'receptionist_can_view_prescriptions', 'booking_otp_enabled', 'backup_include_uploads', 'vacation_self_enabled', 'schedule_lock_all', 'doctors_edit_hours'] as $flag) {
+        foreach (['owner_can_view_prescriptions', 'receptionist_can_view_prescriptions', 'booking_otp_enabled', 'backup_include_uploads', 'vacation_self_enabled', 'schedule_lock_all', 'doctors_edit_hours', 'reexam_enabled', 'reexam_link_previous_doctor', 'reexam_require_completed'] as $flag) {
             if (in_array($flag, $ownerOnly, true) && ! $request->user()->isOwner()) {
                 continue;
             }

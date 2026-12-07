@@ -22,15 +22,26 @@ class SlotService
     /**
      * بيانات الدكتور لفترة كاملة في 5 استعلامات بس (بدل استعلامات لكل يوم).
      *
-     * @return array{leaves: array<string,bool>, exceptions: array<string,DoctorException>, hours: array<int,mixed>, breaks: array<int,mixed>, booked: array<string,array<int,string>>}
+     * @return array{leaves: array<string,bool>, exceptions: array<string,DoctorException>, hours: array<int,mixed>, breaks: array<int,mixed>, booked: array<string,array<int,array{0:string,1:string}>>}
      */
-    public function context(Doctor $doctor, string $from, string $to): array
+    public function context(Doctor $doctor, string $from, string $to, ?int $serviceId = null): array
     {
-        $active = Appointment::where('doctor_id', $doctor->id)->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)
-            ->whereNotIn('status', Appointment::FREES_SLOT)->get(['date', 'start_time']);
+        $query = Appointment::where('doctor_id', $doctor->id)->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)
+            ->whereNotIn('status', Appointment::FREES_SLOT);
+        if ($doctor->isUnit()) {
+            // وحدة العيادة: التعارض بيتحسب جوه نفس الخدمة بس (خدمتين مختلفتين بيشتغلوا بالتوازي)
+            $query->where('service_id', $serviceId ?: 0);
+        }
+        $active = $query->get(['date', 'start_time', 'end_time']);
         $booked = [];
         foreach ($active as $a) {
-            $booked[Carbon::parse($a->date)->toDateString()][] = substr((string) $a->start_time, 0, 5);
+            $start = substr((string) $a->start_time, 0, 5);
+            // v53: الحجز بقى له مدة مختلفة حسب الخدمة، فالتعارض بيتحسب بالنطاق (بداية/نهاية) مش بتطابق البداية
+            $end = substr((string) $a->end_time, 0, 5);
+            if ($end === '' || $end <= $start) {
+                $end = Carbon::createFromFormat('H:i', $start)->addMinutes(max(5, (int) $doctor->slot_minutes))->format('H:i');
+            }
+            $booked[Carbon::parse($a->date)->toDateString()][] = [$start, $end];
         }
 
         return [
@@ -44,8 +55,11 @@ class SlotService
         ];
     }
 
-    /** @return string[] مواعيد بصيغة HH:MM */
-    public function available(Doctor $doctor, string $date, ?array $ctx = null): array
+    /**
+     * @param  int|null  $duration  مدة الخدمة بالدقايق (null = مدة الموعد الافتراضية عند الدكتور)
+     * @return string[] مواعيد بصيغة HH:MM
+     */
+    public function available(Doctor $doctor, string $date, ?array $ctx = null, ?int $duration = null, ?int $serviceId = null): array
     {
         if (! $doctor->accepting_bookings) {
             return [];
@@ -58,7 +72,7 @@ class SlotService
             return [];
         }
         $ymd = $day->toDateString();
-        $ctx ??= $this->context($doctor, $ymd, $ymd);
+        $ctx ??= $this->context($doctor, $ymd, $ymd, $serviceId);
 
         if (in_array($ymd, Setting::holidays(), true)) {
             return [];
@@ -92,14 +106,16 @@ class SlotService
         }
 
         $booked = $ctx['booked'][$ymd] ?? [];
-        if ($doctor->max_per_day && count($booked) >= $doctor->max_per_day) {
+        // سقف اليوم مش بيتطبق على وحدة العيادة: كل خدمة ليها طاقتها المستقلة
+        if (! $doctor->isUnit() && $doctor->max_per_day && count($booked) >= $doctor->max_per_day) {
             return [];
         }
+        // مدة الخدمة بتحكم شبكة المواعيد (خطوة كل ميعاد)
+        $step = max(5, $duration ?: (int) $doctor->slot_minutes);
 
         $breaks = $exception ? [] : ($ctx['breaks'][$day->dayOfWeek] ?? []);
 
         $slots = [];
-        $step = max(5, $doctor->slot_minutes);
         $cursor = $day->copy()->setTimeFromTimeString($from);
         $end = $day->copy()->setTimeFromTimeString($to);
         $now = Carbon::now();
@@ -116,7 +132,7 @@ class SlotService
                     break;
                 }
             }
-            if (! $inBreak && ! in_array($label, $booked, true) && $cursor->gt($now)) {
+            if (! $inBreak && ! $this->overlaps($label, $slotEnd->format('H:i'), $booked) && $cursor->gt($now)) {
                 $slots[] = $label;
             }
             $cursor->addMinutes($step);
@@ -132,13 +148,13 @@ class SlotService
      *
      * @return array<int, array{date:string, day:int, state:string, label:string}>
      */
-    public function dayStates(?Doctor $doctor, int $days = 14): array
+    public function dayStates(?Doctor $doctor, int $days = 14, ?int $duration = null, ?int $serviceId = null): array
     {
         $holidays = Setting::holidays();
         $closedWeekdays = Setting::closedWeekdays();
         $today = Carbon::today();
         $out = [];
-        $ctx = $doctor ? $this->context($doctor, $today->toDateString(), $today->copy()->addDays($days)->toDateString()) : null;
+        $ctx = $doctor ? $this->context($doctor, $today->toDateString(), $today->copy()->addDays($days)->toDateString(), $serviceId) : null;
 
         for ($i = 0; $i < $days; $i++) {
             $day = $today->copy()->addDays($i);
@@ -166,7 +182,7 @@ class SlotService
                     [$state, $label] = ['off', 'إجازة الدكتور'];
                 } elseif ($weeklyOff && ! $exception) {
                     [$state, $label] = ['off', 'إجازة الدكتور'];
-                } elseif (empty($this->available($doctor, $ymd, $ctx))) {
+                } elseif (empty($this->available($doctor, $ymd, $ctx, $duration, $serviceId))) {
                     [$state, $label] = ['full', 'مكتمل'];
                 }
             }
@@ -225,8 +241,24 @@ class SlotService
         return null;
     }
 
-    public function isAvailable(Doctor $doctor, string $date, string $time): bool
+    public function isAvailable(Doctor $doctor, string $date, string $time, ?int $duration = null, ?int $serviceId = null): bool
     {
-        return in_array(substr($time, 0, 5), $this->available($doctor, $date), true);
+        return in_array(substr($time, 0, 5), $this->available($doctor, $date, null, $duration, $serviceId), true);
+    }
+
+    /**
+     * الميعاد ده بيتقاطع مع حجز موجود؟ (بنقارن النطاق الزمني، مش وقت البداية بس)
+     *
+     * @param  array<int,array{0:string,1:string}>  $booked
+     */
+    private function overlaps(string $start, string $end, array $booked): bool
+    {
+        foreach ($booked as [$bStart, $bEnd]) {
+            if ($start < $bEnd && $end > $bStart) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

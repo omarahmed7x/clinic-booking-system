@@ -46,11 +46,12 @@
                 <div>
                     <label class="label" for="service_id">{{ __('الكشف / الخدمة') }}</label>
                     <select id="service_id" name="service_id" class="input">
-                        @foreach ($services->where('is_checkup', true) as $s)
-                            <option value="{{ $s->id }}" data-price="{{ (int) $s->price }}" data-checkup="1" @selected(old('service_id', $selectedService) == $s->id)>{{ $s->name }} - حسب الدكتور</option>
-                        @endforeach
-                        @foreach ($services->where('is_checkup', false) as $s)
-                            <option value="{{ $s->id }}" data-price="{{ (int) $s->price }}" data-checkup="0" @selected(old('service_id', $selectedService) == $s->id)>{{ $s->name }}{{ $s->price ? ' - '.$s->price.' جنيه' : '' }}</option>
+                        @foreach ($services->groupBy(fn ($s) => $s->categoryLabel()) as $group => $items)
+                            <optgroup label="{{ $group }}">
+                                @foreach ($items as $s)
+                                    <option value="{{ $s->id }}" data-price="{{ $s->price_set ? (int) $s->price : '' }}" data-doc-prices="{{ $s->providers->mapWithKeys(fn ($pr) => [$pr->id => $pr->pivot->price])->filter(fn ($v) => $v !== null)->toJson() }}" data-checkup="{{ $s->isCheckup() ? '1' : '0' }}" @selected(old('service_id', $selectedService) == $s->id)>{{ $s->name }}{{ $s->isCheckup() ? ' - حسب الدكتور' : ($s->price_set ? ($s->price ? ' - '.$s->price.' جنيه' : ' - مجاني') : '') }}</option>
+                                @endforeach
+                            </optgroup>
                         @endforeach
                     </select>
                     <div class="mt-2 flex items-center gap-2 rounded-xl bg-brand-50 px-3 py-2 text-xs font-extrabold text-brand-800 ring-1 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-200 dark:ring-brand-500/30"
@@ -60,7 +61,7 @@
                         <span data-price-out>—</span>
                     </div>
                 </div>
-                <div>
+                <div id="specialtyWrap">
                     <label class="label" for="specialty_pick">{{ __('التخصص') }}</label>
                     <select id="specialty_pick" name="specialty_id" class="input" data-doctor-filter>
                         <option value="">{{ __('كل التخصصات') }}</option>
@@ -72,9 +73,18 @@
                 </div>
             </div>
 
+            {{-- إعادة الكشف: كود الحجز السابق (بيظهر بس لما الخدمة تكون إعادة كشف) --}}
+            <div class="mb-4 hidden" id="reexamWrap">
+                <label class="label" for="previous_code">{{ __('كود الكشف السابق') }}</label>
+                <input id="previous_code" name="previous_code" dir="ltr" class="input text-end" value="{{ old('previous_code') }}" placeholder="ABC123" autocomplete="off">
+                <p class="mt-1 text-xs font-semibold text-slate-400" id="reexamHint">{{ __('اكتب كود الحجز السابق — هنتأكد إنه مؤهل ونوجّهك لنفس الدكتور.') }}</p>
+                @error('previous_code') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ $message }}</p> @enderror
+            </div>
+
+            <div id="doctorWrap">
             <div class="grid gap-3 sm:grid-cols-2" id="doctorGrid">
                 @foreach ($doctors as $doctor)
-                    <label class="doctor-card cursor-pointer" @if ($loop->index >= 6) data-extra @endif data-specialty="{{ $doctor->specialty }}" data-specialty-id="{{ $doctor->specialty_id }}">
+                    <label class="doctor-card cursor-pointer" @if ($loop->index >= 6) data-extra @endif data-specialty="{{ $doctor->specialty }}" data-specialty-id="{{ $doctor->specialties->pluck('id')->implode(' ') }}" data-services="{{ $doctor->services->pluck('id')->implode(' ') }}">
                         <input type="radio" name="doctor_id" value="{{ $doctor->id }}" data-fee="{{ (int) $doctor->fee }}" data-doctor-radio class="peer peer-toggle"
                             @checked(old('doctor_id', $selectedDoctor) == $doctor->id)>
                         <div class="flex items-center gap-3 rounded-2xl border-2 border-slate-200 p-3.5 transition peer-checked:border-brand-600 peer-checked:bg-brand-50/60 peer-checked:shadow-md peer-checked:shadow-brand-600/10 hover:border-brand-300">
@@ -95,6 +105,7 @@
                 <p class="mt-4 text-center text-slate-500">{{ __('أكيد في دكاترة تانيين تقدر تشوفهم وانت بتحجز') }}</p>
             @endif
             <p class="mt-3 hidden rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30" data-doctor-empty hidden>{{ __('مفيش دكاترة متاحين في التخصص ده دلوقتي — جرّب تخصص تاني.') }}</p>
+            </div>
             @error('doctor_id') <p class="err"><x-icon name="warning" class="h-4 w-4" /> {{ __('اختار دكتور') }}</p> @enderror
         </div>
 
@@ -195,6 +206,15 @@
     const timeInput = document.getElementById('timeInput');
     const dateInput = document.getElementById('dateInput');
     const doctorRadios = document.querySelectorAll('input[name=doctor_id]');
+    // v53: إعدادات الخدمة (تخصص/دكتور مطلوبين، إعادة كشف، سعر، مدة)
+    const serviceCfg = @json($serviceConfig);
+    const reexamUrl = @json(route('booking.reexam'));
+    const serviceSel = document.getElementById('service_id');
+    const specWrap = document.getElementById('specialtyWrap');
+    const specSel = document.getElementById('specialty_pick');
+    const doctorWrap = document.getElementById('doctorWrap');
+    const reexamWrap = document.getElementById('reexamWrap');
+    const cfgNow = () => serviceCfg[serviceSel ? serviceSel.value : ''] || { spec: false, doc: true, reexam: false, specialties: [], providers: [] };
 
     function selectedDoctor() {
         const r = document.querySelector('input[name=doctor_id]:checked');
@@ -205,15 +225,19 @@
     async function loadSlots(keepTime = false) {
         const doctor = selectedDoctor();
         const date = dateInput.value;
+        const cfg = cfgNow();
         if (!keepTime) timeInput.value = '';
-        if (!doctor || !date) return;
+        if (!date) return;
+        // الخدمة اللي مش طالبة دكتور: المواعيد بتتحسب على وحدة العيادة من السيرفر
+        if (!doctor && cfg.doc) return;
 
         box.innerHTML = '<div class="skeleton h-9 w-24"></div>'.repeat(6);
         slotsCtl?.abort(); slotsCtl = new AbortController();
         let slots;
         try {
             const guard = withTimeout(8000);
-            const res = await fetch(`${slotsUrl}?doctor_id=${doctor}&date=${date}`, { headers: { Accept: 'application/json' }, signal: guard.signal });
+            const q = `doctor_id=${doctor || ''}&service_id=${serviceSel ? serviceSel.value : ''}&date=${date}`;
+            const res = await fetch(`${slotsUrl}?${q}`, { headers: { Accept: 'application/json' }, signal: guard.signal });
             ({ slots } = await res.json());
             guard.done();
         } catch (err) { if (err.name !== 'AbortError') box.textContent = 'حصلت مشكلة في تحميل المواعيد. حاول تاني.'; return; }
@@ -254,12 +278,13 @@
     async function refreshDays() {
         if (!strip || !strip.dataset.daysUrl) return;
         const doctor = selectedDoctor();
-        // مفيش دكتور مختار؟ الشريط متولّد من السيرفر أصلًا — مفيش داعي لأي طلب
-        if (!doctor) return;
+        const cfg = cfgNow();
+        // مفيش دكتور مختار والخدمة بتطلب دكتور؟ الشريط متولّد من السيرفر أصلًا — مفيش داعي لأي طلب
+        if (!doctor && cfg.doc) return;
         const guard = withTimeout(8000);
         let days;
         try {
-            const res = await fetch(`${strip.dataset.daysUrl}?doctor_id=${doctor}`, { headers: { Accept: 'application/json' }, signal: guard.signal });
+            const res = await fetch(`${strip.dataset.daysUrl}?doctor_id=${doctor || ''}&service_id=${serviceSel ? serviceSel.value : ''}`, { headers: { Accept: 'application/json' }, signal: guard.signal });
             ({ days } = await res.json());
         } catch (err) {
             return; // الشريط القديم بيفضل زي ما هو، مفيش تعليق للصفحة
@@ -283,6 +308,67 @@
         if (current && !stillOpen) { dateInput.value = ''; timeInput.value = ''; box.textContent = 'اختار الدكتور واليوم الأول لعرض المواعيد المتاحة.'; }
     }
 
+    // v53: الخدمة بتحدد الخطوات: تخصص؟ دكتور؟ إعادة كشف؟ — نفس العناصر، بس إظهار/إخفاء
+    function applyServiceMode(initial = false) {
+        const cfg = cfgNow();
+
+        // التخصص: يظهر بس لو الخدمة طالباه، والتخصصات المرتبطة بالخدمة بس
+        if (specWrap) specWrap.classList.toggle('hidden', !cfg.spec);
+        if (specSel) {
+            specSel.required = !!cfg.spec;
+            const all = specSel.querySelector('option[value=""]');
+            if (all) { all.hidden = !!cfg.spec; all.disabled = !!cfg.spec; }
+            Array.from(specSel.options).forEach(o => {
+                if (!o.value) return;
+                const ok = !cfg.specialties || !cfg.specialties.length || cfg.specialties.map(Number).includes(Number(o.value));
+                o.hidden = !ok; o.disabled = !ok;
+            });
+            if (specSel.value && specSel.selectedOptions[0] && specSel.selectedOptions[0].disabled) specSel.value = '';
+        }
+
+        // الدكتور: يختفي خالص لو الخدمة مش طالباه (مش بنعرض دكاترة عشوائيين)
+        if (doctorWrap) doctorWrap.classList.toggle('hidden', !cfg.doc);
+        if (!cfg.doc) {
+            doctorRadios.forEach(r => { r.checked = false; });
+            if (timeInput) timeInput.value = '';
+        }
+
+        // إعادة الكشف: كود الحجز السابق
+        if (reexamWrap) reexamWrap.classList.toggle('hidden', !cfg.reexam);
+
+        // إعادة فلترة الكروت بنفس فلتر التخصص الموجود في app.js
+        if (specSel) specSel.dispatchEvent(new Event('change', { bubbles: true }));
+        if (!initial) { refreshDays(); loadSlots(); }
+    }
+
+    // التحقق من كود الكشف السابق: بيوجّه المريض لنفس الدكتور بدل ما نعرضله كل الدكاترة
+    let reexamCtl = null;
+    async function checkReexam() {
+        const codeEl = document.getElementById('previous_code');
+        const phoneEl = document.getElementById('patient_phone');
+        const hint = document.getElementById('reexamHint');
+        const code = (codeEl ? codeEl.value : '').trim();
+        const phone = (phoneEl ? phoneEl.value : '').trim();
+        if (!code || !phone) return;
+        reexamCtl?.abort(); reexamCtl = new AbortController();
+        try {
+            const res = await fetch(`${reexamUrl}?code=${encodeURIComponent(code)}&phone=${encodeURIComponent(phone)}`, { headers: { Accept: 'application/json' }, signal: reexamCtl.signal });
+            const d = await res.json();
+            if (hint) {
+                hint.textContent = d.ok ? `هيتم توجيهك لـ ${d.doctor_name} (آخر كشف ${d.date}).` : (d.reason || '');
+                hint.classList.toggle('text-emerald-600', !!d.ok);
+                hint.classList.toggle('text-amber-700', !d.ok);
+            }
+            if (d.ok && d.doctor_id) {
+                const r = document.querySelector(`input[name=doctor_id][value="${d.doctor_id}"]`);
+                if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
+            }
+        } catch (err) { /* الشكوى بتظهر من السيرفر وقت التأكيد */ }
+    }
+    document.getElementById('previous_code')?.addEventListener('change', checkReexam);
+    document.getElementById('patient_phone')?.addEventListener('change', checkReexam);
+    if (serviceSel) serviceSel.addEventListener('change', () => applyServiceMode());
+
     doctorRadios.forEach(r => r.addEventListener('change', () => { refreshDays(); loadSlots(); }));
     dateInput.addEventListener('change', () => loadSlots());
     document.getElementById('bookingForm').addEventListener('submit', e => {
@@ -296,7 +382,7 @@
     const stepEls = document.querySelectorAll('#bookingSteps [data-step]');
     function updateSteps() {
         const f = document.getElementById('bookingForm');
-        const done = [!!selectedDoctor(), !!dateInput.value, !!timeInput.value, !!(f.patient_name?.value && f.patient_phone?.value)];
+        const done = [!!selectedDoctor() || !cfgNow().doc, !!dateInput.value, !!timeInput.value, !!(f.patient_name?.value && f.patient_phone?.value)];
         let current = done.findIndex((d) => !d); if (current < 0) current = 3;
         stepEls.forEach((el, i) => {
             el.classList.toggle('text-brand-700', i === current && !done[i]);
@@ -308,6 +394,7 @@
     }
     ['change', 'input', 'click'].forEach((ev) => document.getElementById('bookingForm').addEventListener(ev, () => setTimeout(updateSteps, 0)));
     updateSteps();
+    applyServiceMode(true); // وضع الخدمة أول (تخصص/دكتور/إعادة كشف)
     refreshDays(); loadSlots(true); // لو الصفحة رجعت بأخطاء، نرجّع الاختيارات
 
     // فلتر التخصص بقى في app.js (data-doctor-filter) عشان يشتغل في الموقع والاستقبال بنفس الكود

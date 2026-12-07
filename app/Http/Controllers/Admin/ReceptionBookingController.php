@@ -6,10 +6,10 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Doctor;
-use App\Models\Service;
 use App\Models\Specialty;
 use App\Services\SlotService;
 use App\Support\Audit;
+use App\Support\BookingRules;
 use App\Support\DoctorAlerts;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -24,12 +24,32 @@ class ReceptionBookingController extends Controller
     {
         $user = $request->user();
 
-        return view('admin.reception-booking', [
+        $services = BookingRules::bookableServices();
+        $doctors = Doctor::with(['specialties:id,name', 'services' => fn ($w) => $w->wherePivot('is_active', true)])
+            ->where('is_active', true)->where('accepting_bookings', true)
+            ->where('provider_type', '<>', Doctor::TYPE_UNIT)
             // الدكتور بيحجز لنفسه بس — الاستقبال والإدارة لأي دكتور
-            'doctors' => Doctor::where('is_active', true)->where('accepting_bookings', true)
-                ->when($user->isDoctor(), fn ($q) => $q->where('user_id', $user->id))
-                ->ordered()->get(['id', 'name', 'fee', 'specialty_id']),
-            'services' => Service::where('is_active', true)->get(['id', 'name', 'price', 'is_checkup']),
+            ->when($user->isDoctor(), fn ($q) => $q->where('user_id', $user->id))
+            ->ordered()->get();
+
+        $serviceConfig = [];
+        foreach ($services as $s) {
+            $serviceConfig[$s->id] = [
+                'spec' => (bool) $s->requires_specialty,
+                'doc' => (bool) $s->requires_doctor,
+                'reexam' => (bool) $s->is_reexam,
+                'price' => $s->price_set ? (int) $s->price : null,
+                'state' => $s->price_set ? (((int) $s->price) > 0 ? 'paid' : 'free') : 'unset',
+                'duration' => $s->duration_minutes ? (int) $s->duration_minutes : null,
+                'specialties' => $s->specialties->pluck('id')->map(fn ($i) => (int) $i)->values()->all(),
+                'providers' => $s->providers->pluck('id')->map(fn ($i) => (int) $i)->values()->all(),
+            ];
+        }
+
+        return view('admin.reception-booking', [
+            'doctors' => $doctors,
+            'services' => $services,
+            'serviceConfig' => $serviceConfig,
             'specialties' => Specialty::activeList(),
         ]);
     }
@@ -37,52 +57,77 @@ class ReceptionBookingController extends Controller
     public function store(Request $request, SlotService $slots)
     {
         $data = $request->validate([
-            'doctor_id' => 'required|exists:doctors,id',
+            'doctor_id' => 'nullable|exists:doctors,id',
             'service_id' => 'nullable|exists:services,id',
+            'specialty_id' => 'nullable|exists:specialties,id',
+            'previous_code' => 'nullable|string|max:12',
             'date' => 'required|date_format:Y-m-d|after_or_equal:today',
             'time' => 'required|date_format:H:i',
             'patient_name' => 'required|string|min:3|max:100',
             'patient_phone' => ['required', 'regex:'.RegisterController::PHONE_REGEX],
             'staff_notes' => 'nullable|string|max:500',
-            'specialty_id' => 'nullable|exists:specialties,id',
         ], [
             'patient_phone.regex' => 'اكتب رقم موبايل مصري صحيح (مثال: 01012345678)',
             'time.required' => 'اختار ميعاد من المواعيد المتاحة',
         ]);
 
-        $doctor = Doctor::where('is_active', true)->where('accepting_bookings', true)->findOrFail($data['doctor_id']);
-        // الدكتور ميحجزش لغيره — أي doctor_id تاني بيترفض
-        abort_if($request->user()->isDoctor() && $doctor->user_id !== $request->user()->id, 403);
-        // الدكتور لازم يكون من التخصص المختار (لو الموظف اختار تخصص)
-        if ($request->filled('specialty_id') && (int) $doctor->specialty_id !== (int) $request->input('specialty_id')) {
-            throw ValidationException::withMessages(['doctor_id' => 'الدكتور ده مش من التخصص المختار، اختار دكتور من نفس التخصص.']);
-        }
         $phone = RegisterController::normalizePhone($data['patient_phone']);
         $staff = $request->user();
 
-        $appointment = DB::transaction(function () use ($data, $doctor, $slots, $phone) {
-            if (! $slots->isAvailable($doctor, $data['date'], $data['time'])) {
+        // نفس قواعد الحجز بتاعة الموقع بالظبط (خدمة/تخصص/دكتور/إعادة كشف) — مفيش منطق مكرر
+        $ctx = BookingRules::prepare($data + ['patient_phone' => $phone], null);
+        $doctor = $ctx['doctor'];
+        // الدكتور ميحجزش لغيره — أي doctor_id تاني بيترفض
+        abort_if($staff->isDoctor() && $doctor->user_id !== $staff->id, 403);
+
+        $service = $ctx['service'];
+        $duration = max(5, (int) $ctx['duration']);
+
+        $appointment = DB::transaction(function () use ($data, $ctx, $doctor, $service, $duration, $slots, $phone) {
+            if (! $slots->isAvailable($doctor, $data['date'], $data['time'], $duration, $service?->id)) {
                 throw ValidationException::withMessages(['time' => 'الميعاد ده اتحجز أو مش متاح، اختار ميعاد تاني.']);
             }
             $start = Carbon::createFromFormat('H:i', $data['time']);
+            $end = $start->copy()->addMinutes($duration);
+
+            // v53: منع التداخل بالنطاق الزمني مش بتطابق وقت البداية
+            $overlapQuery = Appointment::where('doctor_id', $doctor->id)
+                ->whereDate('date', $data['date'])
+                ->whereNotIn('status', Appointment::FREES_SLOT)
+                ->where('start_time', '<', $end->format('H:i:s'))
+                ->where('end_time', '>', $start->format('H:i:s'));
+            if ($doctor->isUnit()) {
+                $overlapQuery->where('service_id', $service?->id);
+            }
+            $overlap = $overlapQuery->lockForUpdate()->exists();
+            if ($overlap) {
+                throw ValidationException::withMessages(['time' => 'الميعاد ده بيتعارض مع حجز موجود، اختار ميعاد تاني.']);
+            }
 
             try {
                 return Appointment::create([
                     'code' => Appointment::makeCode(),
                     'user_id' => null,
                     'doctor_id' => $doctor->id,
-                    'service_id' => $data['service_id'] ?? null,
+                    'service_id' => $service?->id,
                     'patient_name' => $data['patient_name'],
                     'patient_phone' => $phone,
                     'staff_notes' => $data['staff_notes'] ?? null,
-                    'amount_due' => Service::priceFor(isset($data['service_id']) ? Service::find($data['service_id']) : null, $doctor),
+                    'amount_due' => (int) ($ctx['amount'] ?? 0),
+                    'service_name' => $service?->name,
+                    'provider_name' => $doctor->name,
+                    'specialty_name' => BookingRules::specialtyName($ctx['specialty_id'], $doctor),
+                    'specialty_id' => $ctx['specialty_id'],
+                    'duration_minutes' => $duration,
+                    'price_state' => $ctx['price_state'],
+                    'reexam_of_id' => $ctx['previous']?->id,
                     'payment_method' => 'cash',
                     'date' => $data['date'],
                     'start_time' => $start->format('H:i:s'),
-                    'end_time' => $start->copy()->addMinutes($doctor->slot_minutes)->format('H:i:s'),
+                    'end_time' => $end->format('H:i:s'),
                     'status' => Appointment::CONFIRMED,
                     'confirmed_at' => now(),
-                    'slot_key' => Appointment::slotKey($doctor->id, $data['date'], $data['time']),
+                    'slot_key' => Appointment::slotKey($doctor->id, $data['date'], $data['time'], $doctor->isUnit() ? $service?->id : null),
                 ]);
             } catch (QueryException $e) {
                 throw ValidationException::withMessages(['time' => 'حد تاني حجز الميعاد ده من لحظات، اختار ميعاد تاني.']);

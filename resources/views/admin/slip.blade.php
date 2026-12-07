@@ -32,7 +32,7 @@
             <div class="row"><dt>الخدمة</dt><dd>{{ $a->service?->name ?? 'كشف عادي' }}</dd></div>
             <div class="row"><dt>اليوم</dt><dd>{{ $a->date_label }}</dd></div>
             <div class="row"><dt>الساعة</dt><dd>{{ $a->time_label }}</dd></div>
-            <div class="row"><dt>الكشف</dt><dd>{{ $a->amount_due }} {{ \App\Models\Setting::get('currency', 'جنيه') }}</dd></div>
+            <div class="row"><dt>الكشف</dt><dd>@if ($a->price_state === 'unset') غير محدد @elseif ((int) $a->amount_due === 0) مجاني @else {{ $a->amount_due }} {{ \App\Models\Setting::get('currency', 'جنيه') }} @endif</dd></div>
         </dl>
         <div class="pay">الدفع كاش في العيادة عند الزيارة</div>
         <div class="foot">أطُبع {{ now()->format('Y/m/d H:i') }} · {{ config('clinic.name') }}</div>

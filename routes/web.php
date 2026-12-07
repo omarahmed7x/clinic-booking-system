@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Route;
 // ---------- الموقع العام ----------
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/book/slots', [BookingController::class, 'slots'])->middleware('throttle:60,1,t12')->name('booking.slots');
+// v53: التحقق من كود الكشف السابق لإعادة الكشف (بيرجّع الدكتور الأصلي بس، من غير أي بيانات تواصل)
+Route::get('/book/reexam', [BookingController::class, 'reexamCheck'])->middleware('throttle:20,1,t157')->name('booking.reexam');
 
 // تتبع الحجز للزائر (بالكود أو بالموبايل) — محدود المحاولات ضد التخمين
 Route::get('/privacy', function () {

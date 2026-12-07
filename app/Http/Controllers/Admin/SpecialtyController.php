@@ -13,7 +13,9 @@ class SpecialtyController extends Controller
 {
     public function index()
     {
-        return view('admin.specialties.index', ['specialties' => Specialty::withCount('doctors')->orderBy('name')->get()]);
+        return view('admin.specialties.index', [
+            'specialties' => Specialty::withCount('allDoctors')->orderBy('name')->get(),
+        ]);
     }
 
     public function create()
@@ -46,9 +48,16 @@ class SpecialtyController extends Controller
 
     public function destroy(Specialty $specialty)
     {
-        // مينفعش نحذف تخصص عليه دكاترة (والـ FK بيمنع كمان على مستوى الداتابيز)
-        if ($specialty->doctors()->exists()) {
-            return back()->with('info', 'مينفعش تحذف تخصص فيه دكاترة. انقل الدكاترة لتخصص تاني الأول.');
+        // v53: مينفعش نحذف تخصص عليه دكاترة، أو مرتبط بخدمات، أو عليه حجوزات قديمة.
+        // التعطيل هو البديل الآمن (بيختفي من الحجز وتاريخ الحجوزات بيفضل زي ما هو).
+        if ($specialty->allDoctors()->exists()) {
+            return back()->with('info', 'مينفعش تحذف تخصص فيه دكاترة. اقفل التخصص بدل الحذف أو انقل الدكاترة لتخصص تاني الأول.');
+        }
+        if ($specialty->services()->exists()) {
+            return back()->with('info', 'التخصص ده مربوط بخدمات. افصله من الخدمات الأول أو اقفله بدل الحذف.');
+        }
+        if ($specialty->appointments()->exists()) {
+            return back()->with('info', 'التخصص ده عليه حجوزات قديمة، فمينفعش يتحذف. اقفله بدل الحذف عشان تاريخ الحجوزات يفضل زي ما هو.');
         }
         Audit::log('specialty.deleted', $specialty);
         $specialty->delete();

@@ -66,6 +66,25 @@
         </div>
     </div>
 
+    {{-- v53: قواعد إعادة الكشف --}}
+    <div class="card max-w-3xl space-y-4" id="reexam">
+        <h2 class="flex items-center gap-2 text-base font-extrabold text-slate-900"><x-icon name="repeat" class="h-5 w-5 text-brand-600" /> إعادة الكشف</h2>
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+                <label class="label" for="f-reexam-days">صلاحية إعادة الكشف (يوم)</label>
+                <input type="number" min="0" max="365" id="f-reexam-days" name="reexam_validity_days" class="input" value="{{ old('reexam_validity_days', $s('reexam_validity_days', 14)) }}" required>
+                <p class="mt-1 text-xs text-slate-500">بعد كده لازم كشف جديد. صفر = إعادة الكشف مقفولة.</p>
+                @error('reexam_validity_days')<p class="err">{{ $message }}</p>@enderror
+            </div>
+            <div class="space-y-2 pt-6">
+                <label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="reexam_enabled" value="1" class="h-5 w-5 accent-brand-600" @checked(old('reexam_enabled', $s('reexam_enabled', '1') === '1'))> إعادة الكشف متاحة</label>
+                <label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="reexam_link_previous_doctor" value="1" class="h-5 w-5 accent-brand-600" @checked(old('reexam_link_previous_doctor', $s('reexam_link_previous_doctor', '1') === '1'))> الإعادة تروح لنفس الدكتور</label>
+                <label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="reexam_require_completed" value="1" class="h-5 w-5 accent-brand-600" @checked(old('reexam_require_completed', $s('reexam_require_completed', '1') === '1'))> لازم الكشف السابق يكون «تم الكشف»</label>
+            </div>
+        </div>
+        <p class="text-xs leading-6 text-slate-500">الإعادة بتتربط بالحجز السابق بكوده، وبنتأكد إنه بتاع نفس المريض (بالحساب أو بنفس الموبايل) وإنه في مدة الصلاحية.</p>
+    </div>
+
     @if (auth('staff')->user()->isOwner())
     <div class="card max-w-3xl space-y-4" id="retention">
         <input type="hidden" name="retention_form" value="1">

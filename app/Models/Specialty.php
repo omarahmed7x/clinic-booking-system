@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Specialty extends Model
@@ -11,10 +12,28 @@ class Specialty extends Model
 
     protected $casts = ['is_active' => 'boolean'];
 
-    /** @return HasMany<Doctor, $this> */
+    /** الدكاترة اللي تخصصهم الأساسي هو ده @return HasMany<Doctor, $this> */
     public function doctors(): HasMany
     {
         return $this->hasMany(Doctor::class);
+    }
+
+    /** كل مقدمي الخدمة اللي بيعملوا التخصص ده (أساسي أو إضافي) — v53 @return BelongsToMany<Doctor, $this> */
+    public function allDoctors(): BelongsToMany
+    {
+        return $this->belongsToMany(Doctor::class, 'doctor_specialty')->withTimestamps();
+    }
+
+    /** الخدمات المرتبطة بالتخصص ده @return BelongsToMany<Service, $this> */
+    public function services(): BelongsToMany
+    {
+        return $this->belongsToMany(Service::class, 'service_specialty')->withTimestamps();
+    }
+
+    /** الحجوزات اللي اتسجلت على التخصص ده وقت إنشائها @return HasMany<Appointment, $this> */
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class);
     }
 
     /**
