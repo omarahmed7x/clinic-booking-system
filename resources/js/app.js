@@ -1387,6 +1387,10 @@ function clinicFilterDoctors() {
         const match = same(card.dataset.specialtyId) && sameService(card.dataset.services);
         card.hidden = !match;
         card.classList.toggle('hidden', !match);
+        // v56: الدكتور المطابق للفلتر لازم يبان حتى لو من «الزيادة» (بعد أول 6).
+        // القاعدة .doctor-card[data-extra]:not(.is-shown) كانت بتخفي آخر المقدمين للأبد،
+        // فخدمة زي «سونار» اللي مقدمها الوحيد في آخر القايمة كانت بتظهر من غير أي دكتور.
+        if (card.hasAttribute('data-extra')) card.classList.toggle('is-shown', match);
         if (!match) {
             const r = card.querySelector('input[name=doctor_id]');
             if (r && r.checked) {
