@@ -26,6 +26,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'patient' => EnsurePatient::class,
             'prescriptions' => EnsurePrescriptions::class,
         ]);
+        // خلف Cloudflare Tunnel أو أي reverse proxy بيفك TLS: لازم نثق في هيدرات الـproxy
+        // (X-Forwarded-Proto / X-Forwarded-Host) وإلا لارافيل بيولّد روابط الأصول والفورمات
+        // والـredirects بـhttp والمتصفح يحجبها mixed content على صفحة https.
+        // cloudflared و nginx بيوصلوا من loopback، فالثقة فيهم مش بتفتح الباب لحد برّه.
+        // لو بقيت خلف Cloudflare Proxied DNS (الطلب بييجي من عناوين خارجية) خليها '*'.
+        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
         $middleware->appendToGroup('web', SecurityHeaders::class);
         // تشخيص البطء: أي طلب فوق 1.5 ثانية بيتسجل في storage/logs/laravel.log
         $middleware->append(LogSlowRequests::class);

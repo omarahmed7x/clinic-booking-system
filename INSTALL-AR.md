@@ -1,64 +1,173 @@
-# طريقة التركيب (ويندوز + Laragon) — النسخة v52
+# دليل التركيب من الصفر — نظام حجز العيادة
 
-المشروع عندك في: `C:\laragon\www\clinic-booking`
+الدليل ده بيوصّلك من فولدر فاضي لنظام شغّال على سيرفر حقيقي (استضافة cPanel أو سيرفر VPS) أو على جهازك بـLaragon.
+لو عايز تفهم النظام نفسه الأول، اقرأ `README.md`. ده دليل تنفيذ بس.
 
-## 1) خد نسخة احتياطية (احتياطي بس — مفيش حاجة هتتمسح)
-- انسخ فولدر `.env` بتاعك في مكان تاني.
-- انسخ فولدر `public\uploads` لو موجود.
+**الملفات اللي بتتحط على السيرفر**: كل ملفات المشروع، ما عدا `vendor` (بتتولد بأمر `composer install`) و`node_modules` (مش محتاجينها على السيرفر خالص). فولدر `public/build` موجود جوه المشروع جاهز، فمش محتاج Node على السيرفر إلا لو هتعدّل التصميم.
 
-## 2) التركيب: لصق فوق القديم (نفس اللي بنعمله من v45)
-- فك ضغط `clinic-v66.zip` في أي مكان مؤقت.
-- افتح الفولدر اللي فكيته، اضغط `Ctrl+A` بعدين `Ctrl+C`.
-- افتح `C:\laragon\www\clinic-booking`، اضغط `Ctrl+V`، واختار **استبدال الملفات** (Replace files).
-- **متمسحش أي فولدر قبل اللصق.** الزيب مفلطح (`artisan` و`app` و`public` على طول في الجذر)، والملفات اللي مش في الزيب (`.env`، `vendor`، `node_modules`، `storage`، `public\uploads`) بتفضل زي ما هي.
+---
 
-## 3) الأوامر بالترتيب (Laragon Terminal أو CMD)
+## 0) قبل ما تبدأ — المتطلبات
 
+| الحاجة | المطلوب |
+|---|---|
+| PHP | **8.3 أو 8.4** |
+| إضافات PHP | `pdo_mysql` · `mbstring` · `openssl` · `fileinfo` · `curl` · `zip` · `gd` (بـjpeg/freetype) · `bcmath` · `tokenizer` · `xml` · `json` |
+| قاعدة البيانات | MySQL 8 أو MariaDB 10.6+ (SQLite للتجربة المحلية بس) |
+| Composer | الإصدار 2 (على السيرفر، أو ترفع فولدر `vendor` جاهز من جهازك) |
+| صلاحيات كتابة | على `storage/` و`bootstrap/cache/` |
+| الدومين | دومين أو سب-دومين موجّه على فولدر `public` |
+
+**تنبيه مهم**: `composer.json` مش بيطلب الإضافات دي بشكل صريح، فلو `gd` أو `zip` ناقصين على السيرفر مش هتلاقي رسالة واضحة — هتلاقي رفع الصور أو النسخ الاحتياطي بيفشل. اتأكد منهم من `phpinfo` أو من لوحة الاستضافة قبل ما تبدأ.
+
+---
+
+## 1) تركيب على Laragon (ويندوز) — للتجربة على جهازك
+
+1. فك ملفات المشروع في `C:\laragon\www\clinic-booking` (فولدر جديد، من غير أي نسخة قديمة جواه).
+2. من Laragon: `MySQL` → `Create database` واعمل قاعدة اسمها `clinic`.
+3. انسخ `.env.example` وسمّيه `.env`.
+4. افتح `.env` وعدّل الأسطر دي:
+   `APP_ENV=local` · `APP_DEBUG=true` · `APP_URL=http://localhost:8000` · `DB_DATABASE=clinic` · `DB_USERNAME=root` · `DB_PASSWORD=` (سيبه فاضي في Laragon الافتراضي).
+5. من Terminal جوه فولدر المشروع، أمر واحد في كل مرة:
+   `composer install`
+   `php artisan key:generate`
+   `php artisan migrate --force`
+   `php artisan clinic:owner omar`
+   (الأمر الأخير بيسألك على كلمة سر — 12 حرف على الأقل وفيها حروف وأرقام.)
+6. `php artisan serve` وبعدها افتح `http://localhost:8000` واللوحة على `http://localhost:8000/admin`.
+
+**ملاحظة**: `php artisan storage:link` مش شرط في النظام ده — الصور بتتقدم من راوت `/media` مباشرة. لو حبيت تعمله مش هيضر، ولو ويندوز رفض يعمل symlink كمّل عادي.
+
+---
+
+## 2) تركيب على استضافة cPanel
+
+### 2.1 ارفع الملفات
+- من File Manager: اعمل فولدر برّه `public_html`، مثلاً `/home/USER/clinic`.
+- ارفع ملفات المشروع جواه (تقدر ترفع zip وتفكّه من File Manager).
+- **متفتحش** المشروع من المتصفح قبل الخطوة 2.2.
+
+### 2.2 وجّه الدومين على فولدر `public`
+- من `Domains` في cPanel، غيّر **Document Root** للدومين لـ`/home/USER/clinic/public`.
+- ده أهم خطوة أمنية: لو الـdocument root فضل على جذر المشروع، أي حد يقدر يفتح `.env` من المتصفح.
+
+**لو الاستضافة مش بتسمح بتغيير Document Root**: خلي `public_html` هو الـdocument root، وارفع محتوى فولدر `public` جواه، وارفع باقي المشروع (من `app` لـ`vendor`) في فولدر جنبه، وبعدين عدّل مسارات `require` و`$app` في `public_html/index.php` و`public_html/.htaccess` عشان تشاور على الفولدر التاني. الطريقة دي شغالة بس بتحتاج تعديل يدوي، والأسهل إنك تختار استضافة بتسمح بتغيير Document Root.
+
+### 2.3 قاعدة البيانات و`.env`
+- من `MySQL Databases`: اعمل قاعدة ومستخدم، وادّي المستخدم كل صلاحيات القاعدة.
+- انسخ `.env.example` لـ`.env` وعدّل:
+  `APP_ENV=production` · `APP_DEBUG=false` · `APP_URL=https://your-domain.com`
+  `DB_DATABASE=` · `DB_USERNAME=` · `DB_PASSWORD=`
+  `SESSION_SECURE_COOKIE=true` (لو الموقع https)
+- `MAIL_MAILER=log` معناها مفيش إيميل بيتبعت. لو عندك SMTP من الاستضافة، ظبّط `MAIL_HOST` و`MAIL_PORT` و`MAIL_USERNAME` و`MAIL_PASSWORD` و`MAIL_FROM_ADDRESS`.
+- `DEMO_MODE=false` و`CLINIC_BUILD` سيبها زي ما هي.
+
+### 2.4 Composer
+- من `Terminal` في cPanel، جوه فولدر المشروع: `composer install --no-dev --optimize-autoloader`
+- لو الاستضافة مش بتوفر Terminal: شغّل نفس الأمر على جهازك، وارفع فولدر `vendor` كامل بعدين.
+
+### 2.5 المفتاح والجداول
+- `php artisan key:generate`
+- `php artisan migrate --force`
+  **إلزامي**: من غيرها مفيش جداول والنظام مش هيشتغل. `--force` مطلوبة لأن `APP_ENV=production`. تشغيلها أكتر من مرة آمن — اللي اتشغّل مش بيتشغّل تاني.
+
+### 2.6 حساب صاحب العيادة
+- `php artisan clinic:owner omar`
+  بيسألك على كلمة سر (12 حرف على الأقل، حروف وأرقام). مفيش تسجيل عام لصاحب العيادة، الحساب ده هو اللي بيدخل `/admin`.
+- باقي الموظفين (استقبال/دكاترة/مدير) بيتعملوا من اللوحة نفسها: `الموظفين` → إضافة.
+
+### 2.7 الصلاحيات
+- من File Manager: `storage` و`bootstrap/cache` صلاحيتهم **775** (أو 755 لو الاستضافة بترفض 775).
+
+### 2.8 الـCron (مهم — من غيره نص النظام بيقف)
+- من `Cron Jobs` في cPanel، ضيف مهمة **كل دقيقة**:
+  `cd /home/USER/clinic && php artisan schedule:run >> /dev/null 2>&1`
+- اللي بيقف لو الكرون مش متظبط: تذكيرات المواعيد، إرسال الإشعارات والإيميلات اللي في الطابور، النسخ الاحتياطي اليومي، مسح المرفوعات القديمة، وقفل صلاحية الروشتات المنتهية.
+
+### 2.9 (اختياري) تسريع
+`php artisan config:cache` و`php artisan route:cache` و`php artisan view:cache`.
+لو عملتهم، أي تعديل بعد كده في `.env` لازم يتقاله `php artisan config:clear` ويرجع يعمل cache تاني.
+
+---
+
+## 3) تركيب على سيرفر VPS (Ubuntu + nginx)
+
+```bash
+sudo apt update
+sudo apt install -y nginx mysql-server php8.3-fpm php8.3-mysql php8.3-mbstring php8.3-xml php8.3-curl php8.3-zip php8.3-gd php8.3-bcmath unzip
 ```
-cd C:\laragon\www\clinic-booking
-composer install
-npm install
-npm run build
-php artisan optimize:clear
-php artisan migrate --force
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
+
+- حط المشروع في `/var/www/clinic`.
+- `composer install --no-dev --optimize-autoloader`
+- `cp .env.example .env` وظبّط `APP_ENV=production` و`APP_DEBUG=false` و`APP_URL` وبيانات القاعدة.
+- `php artisan key:generate` ثم `php artisan migrate --force` ثم `php artisan clinic:owner omar`
+- `sudo chown -R www-data:www-data storage bootstrap/cache`
+
+ملف nginx (`/etc/nginx/sites-available/clinic`):
+
+```nginx
+server {
+    listen 80;
+    server_name your-domain.com;
+    root /var/www/clinic/public;
+
+    index index.php;
+    charset utf-8;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        include snippets/fastcgi-php.conf;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    }
+
+    location ~ /\.(?!well-known).* { deny all; }
+}
 ```
 
-`php artisan migrate --force` **إلزامي**: فيها ترحيل v53 (`2026_12_22_000100_v53_services_providers_logic`) اللي بيضيف أعمدة وجداول الخدمات/التخصصات/مقدمي الخدمة وبيعبي الحجوزات القديمة بنسخة تاريخية (اسم الخدمة والدكتور والتخصص والسعر والمدة). الترقية آمنة ومفيش أي مسح بيانات، ولو شغّلتها مرتين مش هتتكرر — فلو كنت ركّبت v53 خلاص، تشغيلها تاني مش بيضر.
+- `sudo ln -s /etc/nginx/sites-available/clinic /etc/nginx/sites-enabled/` ثم `sudo nginx -t` ثم `sudo systemctl reload nginx`
+- الكرون: `sudo crontab -e -u www-data` وضيف
+  `* * * * * cd /var/www/clinic && php artisan schedule:run >> /dev/null 2>&1`
+- شهادة SSL: `sudo apt install certbot python3-certbot-nginx && sudo certbot --nginx -d your-domain.com`
 
-`php artisan db:seed --force` مش مطلوب عندك — ده لقاعدة بيانات جديدة/فاضية بس.
+---
 
-## 4) تشغيل
-- في Laragon: Stop ثم Start (أو Apache → Restart).
-- افتح `http://clinic-booking.test` (أو الدومين اللي عندك).
+## 4) بعد التركيب — قايمة تأكيد سريعة
 
-## اللي اتغير في v59 (من غير أي تغيير في التصميم)
-- **«السعر المستحق» زي الكارت**: في «كشف جديد» الصندوق كان بياخد سعر كشف الدكتور بس، فلو للدكتور سعر مخصوص على الخدمة كان الكارت والصندوق يختلفوا (كارت 300 وصندوق «—»). دلوقتي الاتنين بيمشوا على نفس القاعدة: سعر المقدم المخصوص أول، وبعده سعر الكشف/الخدمة.
-- مفيش migration جديدة، والترتيب والفلترة زي v58 بالظبط.
+- [ ] `APP_ENV=production` و`APP_DEBUG=false` (لو `APP_DEBUG=true` على سيرفر حقيقي أي خطأ بيظهر تفاصيل داخلية للزوار).
+- [ ] `DEMO_MODE=false` (لو `true` البيانات التجريبية بتتحط والبانر الأصفر بيظهر، والنظام بيعيد بناء قاعدة البيانات كل يوم الساعة 2 صباحًا).
+- [ ] `APP_URL` بالدومين الصح وبـ`https` لو عليه شهادة.
+- [ ] الـcron شغال — أسهل تأكيد: افتح `/admin` → صفحة حالة النظام، أو استنى 15 دقيقة وشوف التذكيرات في اللوج.
+- [ ] دخلت بحساب المالك وغيّرت كلمة السر.
+- [ ] ظبّطت الإعدادات من اللوحة: اسم العيادة، التليفون، الواتساب، العنوان، ساعات العمل، نسبة العيادة.
+- [ ] ضفت الدكاترة والتخصصات والخدمات وأسعارها.
+- [ ] ظبّطت جدول عمل كل دكتور (الساعات والاستراحات) — من غيره مفيش مواعيد متاحة للحجز.
+- [ ] عملت نسخة احتياطية أولى: `php artisan clinic:backup` وشوفت الملف في `storage/app/private/backups`.
 
-## اللي اتغير في v58 (من غير أي تغيير في التصميم)
-- **«كشف جديد» بقى أول خدمة في قايمة الحجز** (الموقع والاستقبال)، وبعده «إعادة كشف» وباقي الخدمات بترتيب ثابت (تصنيف ثم اسم).
-- **الصفحة أول ما تفتح مفيش فيها دكاترة**: «كشف جديد» بيطلب تخصص، فمفيش أي كارت دكتور لحد ما تختار التخصص. الخدمة اللي مش بتطلب تخصص (زي «سونار») دكاترتها بتظهر على طول.
-- سعر المقدم على الكارت لسه = سعر الخدمة المختارة عنده (فيكس v57 زي ما هو).
-- مفيش migration جديدة.
+---
 
-## اللي اتغير في v57 (من غير أي تغيير في التصميم)
-- **تصليح سعر المقدم**: الكارت في صفحة الحجز وقايمة الدكاترة في حجز الاستقبال كانوا بيعرضوا سعر كشف الدكتور (fee) بدل سعر الخدمة المختارة. خدمة زي «سونار» (300) كانت بتظهر على كارت أ. هدى كمال «0 جنيه». دلوقتي السعر = سعر الخدمة عند المقدم ده: سعر مخصوص للمقدم لو موجود، وإلا سعر الخدمة، و«كشف جديد» = سعر كشف الدكتور.
-- الخدمة المجانية بتظهر «مجاني» (مش «0 جنيه»)، والسعر بيتحدّث فورًا لما تغيّر الخدمة أو التخصص — في الموقع وفي الاستقبال.
-- مفيش migration جديدة ومفيش أي تغيير في الشكل. شغّل `php artisan migrate --force` زي كل مرة (مش هيعمل حاجة جديدة).
+## 5) لو حصلت مشكلة
 
-## اللي اتغير في v56 (من غير أي تغيير في التصميم)
-- **تصليح**: خدمة زي «سونار» و«أشعة عادية» مقدمها الوحيد (أ. هدى كمال) كان بيختفي خالص من صفحة الحجز، فماكانش ينفع تتحجز. السبب قاعدة قديمة كانت بتخفي آخر مقدمين في القايمة. دلوقتي أي مقدم بيقدّم الخدمة المختارة بيظهر.
-- **الدكاترة مش بتظهر غير لما تختار التخصص**: لو الخدمة بتطلب تخصص، قايمة الدكاترة بتفضل فاضية وخانة التخصص بتقول «اختار التخصص» لحد ما تختار تخصص فعلي، وبعدها بتظهر دكاترة التخصص ده بس. الخدمة اللي مش بتطلب تخصص (زي سونار أو تحاليل) الدكاترة بتظهر على طول. ونفس القاعدة بالظبط في حجز الاستقبال.
-- **التراجع (rollback) ما بقاش يمسح جداول الربط** (كان في v54)
-- **التراجع (rollback) ما بقاش يمسح جداول الربط**: قبل كده `migrate:rollback` كان بيمسح `doctor_service` و`doctor_specialty` و`service_specialty` (يعني تضيع أسعار ومدد كل مقدم خدمة وربط الخدمات بالتخصصات). دلوقتي بيرجّع الأعمدة الجديدة بس، والجداول وبياناتها بتفضل زي ما هي.
-- **خانات الاختيار في فورم الخدمة بقت بتتقفل**: «ظاهرة في الموقع» و«بتطلب اختيار تخصص» و«بتطلب اختيار دكتور» و«إعادة كشف» و«السعر محدد» كانوا بيتفعّلوا بس ماكانوش بيتقفلوا (المتصفح مش بيبعت الخانة لو العلامة اتشالت). بقى الإلغاء بيتحفظ عادي، فتقدر تخفي خدمة من الموقع.
+| المشكلة | السبب المتوقع والحل |
+|---|---|
+| صفحة 500 بعد الرفع | صلاحيات `storage`/`bootstrap/cache`، أو `.env` مش موجود، أو `APP_KEY` فاضي → `php artisan key:generate` |
+| الصفحة بتفتح من غير تنسيق | الـdocument root مش على `public`، أو `public/build` مش مرفوع |
+| «Class not found» أو مكتبات ناقصة | `composer install` مش اتشغّل على السيرفر |
+| التواريخ أو المواعيد بفرق ساعات | `APP_TIMEZONE` لازم تكون `Africa/Cairo` |
+| مفيش إيميل بيوصل | `MAIL_MAILER=log` معناها الرسالة بتتسجل في اللوج بس. ظبّط SMTP |
+| التذكيرات مش بتتبعت | الكرون مش متظبط، أو مفيش قناة إرسال (SMTP أو تليجرام) متظبطة |
+| `migrate` بيرفض | على `APP_ENV=production` لازم `--force` |
+| الصور مش بتظهر | صلاحيات `storage/app/private`، أو `gd` مش متسطّب |
 
-## ملاحظات
-- لو ظهر خطأ `Vite manifest not found`: معناها `npm run build` ما اشتغلتش — شغّلها تاني.
-- بعد الترقية: افتح صفحة الدكتور وامسح علامة «ربط تلقائي — راجعه» من أي خدمة الدكتور مش بيقدّمها فعلاً. الربط ده اتعمل تلقائيًا وقت الترقية كجسر توافق عشان مفيش حجز قديم يتأثر.
-- لو الصفحة «بتفضل تحمّل»: افتح `storage\logs\laravel.log` وابعتلي آخر سطرين.
-- لو الخط شكله مختلف: افتح `http://clinic-booking.test/fonts/cairo-0.woff2` — لازم ينزّل ملف. لو 404 ابعتلي.
-- مش محتاج `php artisan storage:link`.
+---
+
+## 6) التحديث لنسخة أحدث
+
+1. خد نسخة احتياطية: `php artisan clinic:backup` وانسخ `.env` في مكان آمن.
+2. استبدل ملفات المشروع بالنسخة الجديدة، **ما عدا** `.env` و`vendor` و`storage`.
+3. `composer install --no-dev --optimize-autoloader`
+4. `php artisan migrate --force`
+5. `php artisan config:clear` و`php artisan view:clear` (ولو كنت عامل cache، أعد عمله).

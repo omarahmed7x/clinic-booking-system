@@ -64,5 +64,5 @@
         'follow_up' => $p->follow_up_date?->format('Y/m/d'),
         'status' => 'منشورة',
         'items' => $p->items->map(fn ($i) => ['name' => $i->drug_name, 'dose' => $i->dose, 'frequency' => $i->frequency, 'duration' => $i->duration, 'instructions' => $i->instructions])->values()->all(),
-    ]) !!}</script>
+    ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}</script>
 </div>

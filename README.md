@@ -1,6 +1,6 @@
 # نظام إدارة حجوزات العيادة | Clinic Booking
 
-> **المصدر الوحيد للحالة الحالية**: الملف ده + `CHANGELOG.md`. أي توثيق تاني قديم اتحرك لـ`docs/archive/`.
+> **المصدر الوحيد للحالة الحالية**: الملف ده + `CHANGELOG.md`.
 
 عربي RTL بالكامل · Laravel 13 · Blade + Tailwind 4 · بدون مكتبات JS ثقيلة · كل الأدوات مجانية.
 
@@ -41,6 +41,8 @@
 
 ## 4) التثبيت
 
+> **الدليل التفصيلي بالعربي** (ويندوز + Laragon، والرفع على استضافة أو cPanel): `INSTALL-AR.md`. القسم ده ملخص سريع بس.
+
 ```bash
 composer install
 cp .env.example .env
@@ -73,7 +75,7 @@ php artisan serve
 ## 5) الاختبارات والجودة
 
 ```bash
-php artisan test          # 362 اختبار
+php artisan test          # 64 اختبار
 ./vendor/bin/pint --test  # تنسيق
 ./vendor/bin/phpstan analyse --memory-limit=1G
 npm run build
@@ -113,18 +115,24 @@ npm run build
 
 ## 10) التوثيق
 
-- `CHANGELOG.md` — آخر إصدارين. الكامل في `docs/CHANGELOG-full.md`.
+- `INSTALL-AR.md` — **الدليل التفصيلي للتركيب** على ويندوز/Laragon وعلى الاستضافة.
+- `CHANGELOG.md` — آخر إصدارين.
 - `docs/deploy-checklist.md` — خطوات النشر.
 - `docs/rx-reception-guide.md` — دليل الاستقبال في الروشتات.
 - `docs/DEPRECATED.md` — المهمَل.
-- `docs/archive/` — توثيق قديم (مش مصدر حقيقة).
 
 ## 11) النشر على GitHub
 
-المستودع جاهز للنشر: `.env` و`database/*.sqlite` و`vendor` و`node_modules` و`public/build` و`storage/*` كلها مستثناة في `.gitignore`، ومفيش أي مفاتيح أو كلمات سر حقيقية في الملفات (كلمة سر السيدر `password123` للديمو/الاختبارات بس، والسيدر بيولّد كلمة سر عشوائية في أي تشغيل حقيقي).
+المستودع جاهز للنشر. `.gitignore` مستثني منه: `.env`، `vendor/`، `node_modules/`، `public/build`، `database/*.sqlite`، وكل اللي بيتكتب وقت التشغيل تحت `storage` (سيشن، كاش، فيوهات مترجمة، لوجات، مرفوعات المرضى، نسخ احتياطية). اللي بيترفع هو الكود والاختبارات والأصول فقط.
+
+مفيش أي مفتاح أو كلمة سر حقيقية في الملفات المتتبعة: `.env.example` كله فاضي (`APP_KEY=` و`DB_PASSWORD=` و`MAIL_PASSWORD=` و`TELEGRAM_BOT_TOKEN=` من غير قيم)، وكلمة سر السيدر `password123` للديمو والاختبارات بس — والسيدر بيولّد كلمة سر عشوائية في أي تشغيل حقيقي.
 
 ```bash
-git remote add origin git@github.com:<USER>/<REPO>.git
+git init
+git add .
+git commit -m "Initial commit"
+git branch -M main
+git remote add origin https://github.com/<USER>/<REPO>.git
 git push -u origin main
 ```
 
