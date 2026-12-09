@@ -1,148 +1,215 @@
-# نظام إدارة حجوزات العيادة | Clinic Booking
+# Clinic Booking & Appointment System
 
-نظام حجز وإدارة مواعيد كامل لعيادة فيها أكتر من دكتور ومستقبلين — عربي بالكامل (RTL)، مبني بـLaravel، وبيشتغل على استضافة PHP عادية.
+![Laravel 13](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
+![PHP 8.3+](https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white)
+![MySQL 8 / MariaDB 10.6](https://img.shields.io/badge/MySQL%208%20%7C%20MariaDB%2010.6-4479A1?logo=mysql&logoColor=white)
+![Interface: Arabic RTL](https://img.shields.io/badge/interface-Arabic%20RTL-0e7490)
+![Licence: proprietary](https://img.shields.io/badge/licence-proprietary-lightgrey)
 
-**مش نظام مستشفى، ومش SaaS.** نظام لعيادة واحدة، والدفع **كاش عند الزيارة** — مفيش أي بوابة دفع ولا تتبّع مدفوع/متبقي.
+An Arabic-first (RTL) appointment booking and clinic management system for a single clinic with several doctors and receptionists. Patients book online without an account, the clinic runs the day from one staff panel, and doctors write prescriptions without ever seeing patient contact details. Built with Laravel, Blade and Tailwind CSS, and sized to run on ordinary shared PHP hosting.
 
-![الصفحة الرئيسية](docs/screenshots/home.png)
+Payments are cash at the visit. There is no payment gateway, no online collection, and no tracking of paid or outstanding amounts.
 
----
+![Home page](docs/screenshots/home.png)
 
-## 1) التقنيات
+## Features
 
-| الطبقة | التقنية |
+### Public website
+
+- Four-step booking: service, specialty, doctor, time slot. The page starts empty and shows doctors only after a specialty is chosen.
+- Optional one-time code step to verify the patient's phone number before the booking is created.
+- A booking code the patient uses to follow the appointment status, and a re-examination flow for patients who visited before.
+- Public doctor pages with specialties, services and prices, a privacy policy page, `sitemap.xml` and `robots.txt`.
+
+### Patient account
+
+- Registration, sign-in and password reset by email.
+- Upcoming and past appointments, cancellation and rescheduling within the clinic's own time rules.
+- Published prescriptions, in-site notifications and profile management.
+
+### Staff panel (`/admin`)
+
+| Area | What it does |
 |---|---|
-| الإطار | Laravel 13 · PHP **8.3+** |
-| قاعدة البيانات | MySQL 8 / MariaDB 10.6+ (أو SQLite للتجربة) |
-| الواجهة | Blade + Tailwind 4، عربي RTL، فاتح/داكن، بدون أي مكتبة JS ثقيلة |
-| الأصول | Vite (بيتبني مرة واحدة، السيرفر مش محتاج Node) |
-| الحماية | CSP بـnonce لكل طلب، 2FA للموظفين، rate-limit على كل الفورمات، سجل نشاط، صلاحيات في `app/Policies` |
-| الاعتماديات الخارجية | **مفيش** — لا CDN، لا خطوط جوجل، لا أناليتكس. الخطوط والصور كلها محلية |
-| الإشعارات | إيميل (SMTP اختياري) · تليجرام (اختياري) · واتساب بروابط `wa.me` جاهزة (مش إرسال آلي) |
+| Bookings | Status counters, instant search, filters, CSV export, and the actions confirm, reject, cancel, complete, no-show, reschedule |
+| Calendar | Month view, appointments coloured per doctor |
+| Reception booking | Book on a patient's behalf with the same slot rules as the public site |
+| Prescription desk | Hand a published prescription to the patient, or request one from the doctor, without seeing its content |
+| Appointment slip | Printable booking slip for the patient |
+| Registry | Deleted and closed cases, with restore |
+| Reports | Revenue, clinic share and per-doctor revenue, with CSV export |
+| Settings | Clinic details and logo, the reminder message template, booking rules, reception permissions, prescription mode |
 
----
+### Doctor panel
 
-## 2) مين بيعمل إيه
+Doctors see their own appointments and their own schedule only. They mark a visit as examined and write prescriptions. Patient phone numbers and email addresses are not shown to them.
 
-| الدور | بيعمل إيه |
+### Prescription workflow
+
+A doctor writes a prescription as a draft and publishes it. The patient reads the published version with the booking code. Prescriptions can carry an uploaded paper image, and the whole module has three modes the owner controls: on, frozen and off. Links to a prescription image are signed and expire in ten minutes.
+
+### Owner account
+
+The owner has everything above plus staff management, two-factor reset for staff, the prescription mode switch, the activity log, and backups. Permissions are enforced server-side: a role that may not see a record gets a 404, a role that may see it but not act gets a 403.
+
+### Security and privacy
+
+- Content Security Policy with a per-request nonce, so every inline script and style has to carry it. No third-party CDN, no analytics. Fonts and images are served from the repository.
+- Two-factor authentication (TOTP with recovery codes) for staff, and login throttling.
+- Rate limits on every form and lookup, signed URLs for booking confirmations and private files, and private uploads served through a controller that checks permission.
+- Security-relevant actions are written to an activity log table with the actor, the action and the IP address, and no passwords, phone numbers or medical notes.
+- The service worker caches static assets only. Patient and staff pages are never cached.
+
+## Tech stack
+
+| Layer | Choice |
 |---|---|
-| **زائر (بدون حساب)** | يحجز في 4 خطوات: خدمة ← تخصص ← دكتور ← ميعاد، وياخد كود حجز يتابع بيه حالته. صفحة أطباء عامة، إعادة كشف للي عنده كشف قديم، وسياسة خصوصية. |
-| **مريض مسجّل** | مواعيده، إلغاء/تغيير الميعاد ضمن قواعد العيادة، سجله، إشعاراته، وروشتاته المنشورة. |
-| **استقبال** | لوحة الحجوزات (بحث وفلاتر وتصدير CSV)، تقويم شهري، حجز مباشر لمريض، تأكيد/رفض/إلغاء/«لم يحضر»/تغيير ميعاد، كشف حجز مطبوع، أرشيف مع استرجاع، ومكتب الروشتات. |
-| **دكتور** | مواعيده هو بس، «تم الكشف» لحالاته، وكتابة الروشتات. **مش بيشوف** موبايل المريض ولا إيميله. |
-| **مدير** | التشغيل اليومي: أطباء، تخصصات، خدمات وأسعارها، موظفين، إعدادات، تقارير. |
-| **صاحب العيادة** | كل حاجة، بما فيها سجل النشاط، النسخ الاحتياطي، ونسبة العيادة في التقارير. |
+| Framework | Laravel 13, PHP 8.3 or 8.4 |
+| Database | MySQL 8 or MariaDB 10.6+, SQLite for local work |
+| Views | Blade with Tailwind CSS 4, RTL, light and dark themes |
+| Assets | Vite, built once at deploy time. No Node on the server |
+| Queue | `sync` by default, so no worker is required. The scheduler drives the queue when it is set to `database` |
+| Outbound messages | SMTP email (optional), Telegram staff alerts (optional), ready-made `wa.me` WhatsApp links (no automated sending) |
+| External dependencies | None at runtime. No CDN, no hosted fonts, no analytics |
 
-الصلاحيات متجمّعة في `app/Policies` والفحص في السيرفر: **404** لو الحجز مش من حق الدور يشوفه، و**403** لو شايفه بس الإجراء ممنوع.
+## Requirements
 
----
-
-## 3) لقطات من النظام
-
-| الحجز من الموقع | كارت الدكتور |
-|---|---|
-| ![الحجز](docs/screenshots/book.png) | ![الدكتور](docs/screenshots/doctor.png) |
-
-| لوحة الحجوزات | التقويم |
-|---|---|
-| ![الحجوزات](docs/screenshots/admin-dashboard.png) | ![التقويم](docs/screenshots/calendar.png) |
-
-| حجز من الاستقبال | التقارير |
-|---|---|
-| ![حجز الاستقبال](docs/screenshots/reception-booking.png) | ![التقارير](docs/screenshots/reports.png) |
-
-| الخدمات والأسعار | الإعدادات |
-|---|---|
-| ![الخدمات](docs/screenshots/services.png) | ![الإعدادات](docs/screenshots/settings.png) |
-
----
-
-## 4) المتطلبات
-
-- PHP **8.3 أو 8.4**
-- إضافات PHP: `pdo_mysql` · `mbstring` · `openssl` · `fileinfo` · `curl` · `zip` · `gd` (بـjpeg/freetype) · `bcmath` · `tokenizer` · `xml` · `json`
-- MySQL 8 أو MariaDB 10.6+ (SQLite للتجربة المحلية)
+- PHP 8.3 or 8.4 with `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `curl`, `zip`, `gd` (with jpeg and freetype), `bcmath`, `tokenizer`, `xml`
+- MySQL 8 or MariaDB 10.6+, or SQLite for a local run
 - Composer 2
-- Node 18+ **بس** لو هتبني الواجهة (الأصول مش مرفوعة في المستودع)
+- Node 18 or newer, only to build the assets
 
----
-
-## 5) التثبيت السريع
+## Installation
 
 ```bash
 composer install
 cp .env.example .env
 php artisan key:generate
+# set the database credentials in .env
 php artisan migrate --force
-php artisan clinic:owner <username>
+php artisan clinic:owner owner --name="Clinic Owner"
 npm ci && npm run build
 php artisan serve
 ```
 
-- `php artisan clinic:owner <username>` بيسألك على كلمة سر (12 حرف على الأقل، حروف وأرقام) — مفيش تسجيل عام لصاحب العيادة، والحساب ده هو اللي بيدخل `/admin`.
-- `npm ci && npm run build` **إلزامي** بعد أول تنزيل، لأن فولدر `public/build` مش مرفوع في المستودع.
-- الدليل التفصيلي (cPanel، VPS، Laragon، الكرون، الصلاحيات، وأعطال شائعة) في **[INSTALL-AR.md](INSTALL-AR.md)**.
+- `php artisan clinic:owner <username>` creates or updates the owner account and asks for a password of at least 12 characters with letters and numbers. There is no public sign-up for the owner, and this is the account that opens `/admin`.
+- `npm ci && npm run build` is required after the first download, because `public/build` is not committed.
+- `composer run setup` runs the same steps except the owner account.
 
-### تجربة سريعة بدون MySQL
+### Demo mode
 
-في `.env`: `APP_ENV=local` · `APP_DEBUG=true` · `DB_CONNECTION=sqlite` (وامسح باقي أسطر `DB_`)، وبعدين:
+Demo mode fills the database with sample doctors, specialties, services and appointments, shows a banner on every page, and resets the data every day.
 
 ```bash
+# in .env
+APP_ENV=local
+APP_DEBUG=true
+DEMO_MODE=true
+DB_CONNECTION=sqlite
+# remove the other DB_ lines
+
 touch database/database.sqlite
 php artisan migrate --seed --force
 ```
 
-بيانات تجريبية جاهزة: دكاترة، تخصصات، خدمات، وحجوزات. **مفيش كلمة سر ثابتة** — السيدر بيولّد كلمة سر عشوائية ويطبعها مرة واحدة في الكونسول.
+Sign in at `/admin` as `owner`, `secretary` or `doctor` with the password shown in the banner (`password123`). Without demo mode the seeder generates a random password and prints it once. Never enable demo mode on a clinic with real data.
 
----
+### Scheduler
 
-## 6) إعدادات مهمة
+One cron entry drives reminders, backups, retention and the queue:
 
-| المفتاح | يعني إيه |
+```
+* * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1
+```
+
+| Task | When |
 |---|---|
-| `APP_URL` | لازم يكون الدومين الصح وبـ`https` لو عليه شهادة — عليه بتبني روابط الحجز والروشتة |
-| `APP_ENV` / `APP_DEBUG` | على سيرفر حقيقي: `production` و`false` |
-| `DEMO_MODE` | بيانات تجريبية + بانر + إعادة بناء قاعدة البيانات كل يوم 2 صباحًا. **ممنوع على سيرفر حقيقي** |
-| `QUEUE_CONNECTION` | الافتراضي `sync` — مفيش worker مطلوب |
-| `MAIL_MAILER` | `log` معناها مفيش إيميل بيتبعت. ظبّط SMTP لو عايز تأكيدات وتذكيرات بالإيميل |
-| `SESSION_SECURE_COOKIE` | `true` لو الموقع https |
-| `clinic_share_percent` | نسبة العيادة الافتراضية في التقارير |
+| `clinic:send-reminders` | every 15 minutes |
+| `clinic:backup --prune` | daily at 03:00 |
+| `clinic:retention` | daily at 03:30, disabled until the owner turns retention on |
+| `clinic:rx-expire` | daily at 04:00 |
+| `queue:work --stop-when-empty` | every minute |
+| `clinic:demo-reset` | daily at 02:00, demo mode only |
 
-**الكرون مطلوب**: `php artisan schedule:run` كل دقيقة. من غيره التذكيرات والنسخ الاحتياطي ومسح المرفوعات القديمة وانتهاء صلاحية الروشتات بيقفوا.
+Other commands: `clinic:prescriptions status|on|frozen|off`, `clinic:backup --uploads --verify`, `clinic:retention --dry-run`.
 
----
+## Configuration
 
-## 7) حدود النظام (بصراحة)
+All of it lives in `.env`. Nothing below needs a code change.
 
-- **مفيش بوابة دفع** ولا تحصيل ولا فواتير — الدفع كاش برّه النظام، والمبلغ بيظهر كـ«مستحق» في الحجز والكشف المطبوع بس.
-- **مفيش تأمين طبي** ولا مطالبات، ولا معمل/أشعة بنتائج تحاليل.
-- **مفيش تطبيق موبايل** — الموقع متجاوب على الموبايل.
-- **مفيش SMS** ولا إرسال واتساب آلي (روابط جاهزة بس).
-- **عيادة واحدة** — مفيش فروع ولا multi-clinic.
-- **مفيش مخزون/صيدلية** ولا محاسبة/رواتب.
-- الواجهة **عربي بس**.
-- متجرّب على SQLite وMySQL 8. **ويندوز/Laragon الحقيقي مش متجرّب** من ناحية البناء.
-- النصوص القانونية (الموافقة/الخصوصية) مسودات محتاجة مراجعة محامي، ووحدة الروشتات محتاجة مراجعة قانونية قبل مرضى حقيقيين.
+| Key | Meaning |
+|---|---|
+| `APP_URL` | Must be the real domain, with `https` when the site has a certificate. Signed links and the sitemap are built from it |
+| `APP_ENV`, `APP_DEBUG` | `production` and `false` on a live server |
+| `APP_TIMEZONE` | `Africa/Cairo` by default, used for slots, reminders and reports |
+| `DEMO_MODE` | Sample data, banner and a daily reset. Never on a real clinic |
+| `CLINIC_NAME`, `CLINIC_TAGLINE`, `CLINIC_PHONE`, `CLINIC_WHATSAPP`, `CLINIC_ADDRESS`, `CLINIC_HOURS_TEXT` | Clinic details shown on the site |
+| `CLINIC_BUILD` | Build stamp shown in the footer |
+| `MAIL_MAILER` | `log` sends nothing. Set SMTP for confirmations and reminders by email |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Optional staff alerts, without patient data |
+| `PRESCRIPTIONS_ENABLED` | Master switch for the prescription module |
+| `BACKUP_REMOTE_DISK` | Optional S3-compatible disk for a second copy of the backups |
+| `QUEUE_CONNECTION` | `sync` needs no worker |
+| `SESSION_SECURE_COOKIE` | `true` when the site runs on https |
 
----
+## Project structure
 
-## 8) التوثيق
+```
+app/Console/Commands/   clinic:* artisan commands
+app/Http/Controllers/   public, account and admin controllers
+app/Models/             appointments, doctors, services, prescriptions, settings
+app/Policies/           appointment and prescription authorization
+app/Services/           slot generation, reminders, messaging channels
+app/Support/            booking rules, prescriptions, backups, OTP, TOTP, audit log
+config/clinic.php       clinic details, demo flag, build stamp
+database/migrations/    schema
+resources/views/        Blade templates, RTL
+routes/web.php          every HTTP route
+public/                 front controller, local fonts, manifest, service worker
+docs/                   deployment, reception and prescription notes
+```
 
-- `INSTALL-AR.md` — دليل التركيب التفصيلي (cPanel / VPS / Laragon).
-- `CHANGELOG.md` — آخر إصدارين.
-- `docs/deploy-checklist.md` — خطوات النشر.
-- `docs/rx-reception-guide.md` — دليل الاستقبال في الروشتات.
-- `docs/DEPRECATED.md` — المهمَل.
-- `docs/templates/` — مسودات الموافقة وسياسة الخصوصية ودليل السكرتير.
+## Screenshots
 
----
+| Booking | Doctor page |
+|---|---|
+| ![Booking](docs/screenshots/book.png) | ![Doctor](docs/screenshots/doctor.png) |
 
-## 9) الترخيص
+| Bookings | Calendar |
+|---|---|
+| ![Bookings](docs/screenshots/admin-dashboard.png) | ![Calendar](docs/screenshots/calendar.png) |
 
-ترخيص استخدام خاص (proprietary) — عيادة واحدة، وممنوع إعادة البيع أو التوزيع أو تقديمه كخدمة من غير إذن كتابي. التفاصيل في [LICENSE](LICENSE).
+| Reception booking | Reports |
+|---|---|
+| ![Reception booking](docs/screenshots/reception-booking.png) | ![Reports](docs/screenshots/reports.png) |
 
----
+| Services and prices | Settings |
+|---|---|
+| ![Services](docs/screenshots/services.png) | ![Settings](docs/screenshots/settings.png) |
 
-## 10) English summary
+## Documentation
 
-A complete, Arabic-first (RTL) clinic appointment system built with Laravel 13, Blade and Tailwind 4. Public booking without an account, patient accounts, a staff panel (appointments, calendar, reception booking, doctors, specialties, services with per-provider pricing, schedules, reports with CSV export, settings, activity log, backups), doctor-scoped access that hides patient contact details, and a full prescription workflow. Runs on ordinary shared PHP hosting (PHP 8.3+, MySQL 8/MariaDB) with a one-minute cron for the scheduler. No payment gateway, no SMS, no multi-clinic support. Proprietary licence, single clinic.
+- `VERSIONS.md`: the full version history, one entry per package, in English.
+- `CHANGELOG.md`: the latest changes in detail, in English.
+- `INSTALL-AR.md`: step-by-step installation on cPanel, a VPS and Laragon (Arabic).
+- `docs/deploy-checklist.md`: pre-launch checklist (Arabic).
+- `docs/rx-reception-guide.md`: reception guide for the prescription desk (Arabic).
+- `docs/DEPRECATED.md`: schema kept on purpose and how to remove it later (Arabic).
+- `docs/templates/`: consent, privacy policy and secretary guide drafts (Arabic).
+- `docs/clinic-showcase-AR.pdf`: 11-page project showcase (Arabic).
+
+## Scope and limits
+
+- No payment gateway, no invoicing and no online collection. The amount due is shown on the appointment and on the printed slip only.
+- No insurance, claims, lab or radiology results.
+- No native mobile app. The site is responsive and can be added to a phone home screen.
+- No SMS gateway and no automated WhatsApp sending. WhatsApp is a prepared link the staff sends by hand.
+- One clinic. No branches and no multi-tenant mode.
+- No inventory, pharmacy, accounting or payroll.
+- The interface is Arabic only.
+- Tested on SQLite and MySQL 8.
+- The consent and privacy texts are drafts and need a lawyer's review before real patients use the system.
+
+## Licence
+
+Proprietary. One clinic, one server. Resale, redistribution, sublicensing and offering the system as a service are not allowed without written permission. The full text is in [LICENSE](LICENSE).
