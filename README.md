@@ -96,6 +96,8 @@ php artisan serve
 - `npm ci && npm run build` is required after the first download, because `public/build` is not committed.
 - `composer run setup` runs the same steps except the owner account.
 
+The full server guide is in [INSTALL.md](INSTALL.md): cPanel, a VPS and Laragon, with the cron entry, permissions and a post-install checklist. An Arabic version is in [INSTALL-AR.md](INSTALL-AR.md).
+
 ### Demo mode
 
 Demo mode fills the database with sample doctors, specialties, services and appointments, shows a banner on every page, and resets the data every day.
@@ -191,7 +193,8 @@ docs/                   deployment, reception and prescription notes
 
 - `VERSIONS.md`: the full version history, one entry per package, in English.
 - `CHANGELOG.md`: the latest changes in detail, in English.
-- `INSTALL-AR.md`: step-by-step installation on cPanel, a VPS and Laragon (Arabic).
+- `INSTALL.md`: step-by-step installation on cPanel, a VPS and Laragon, in English.
+- `INSTALL-AR.md`: the same installation guide in Arabic.
 - `docs/deploy-checklist.md`: pre-launch checklist (Arabic).
 - `docs/rx-reception-guide.md`: reception guide for the prescription desk (Arabic).
 - `docs/DEPRECATED.md`: schema kept on purpose and how to remove it later (Arabic).
