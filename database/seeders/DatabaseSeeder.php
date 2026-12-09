@@ -35,6 +35,12 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
+        // v61: قرار الديمو بيتحسب الأول، لأن فرع production تحت كان بيولّد كلمة سر عشوائية
+        // من غير أي شرط — يعني ديمو شغال على APP_ENV=production كان هياخد كلمة سر عشوائية
+        // والباقي زي ما هو: البانر يقول password123 ومحدش يقدر يدخل.
+        // env() بترجّع true بوليانية، فمقارنة `env('DEMO_MODE') === 'true'` القديمة كانت بتفشل دايمًا.
+        $demoMode = (bool) config('clinic.demo');
+
         // أمان: في production ممنوع السيدر إلا بـ --force صريح، وكلمة السر بتتولّد
         // عشوائي وتتطبع في الكونسول مرة واحدة بدل الثابتة المعروفة.
         if (app()->environment('production')) {
@@ -49,14 +55,17 @@ class DatabaseSeeder extends Seeder
 
                 return;
             }
-            $this->seedPassword = Str::random(12);
-            $this->command?->warn('تحذير: بيانات تجريبية في production! كلمة السر المؤقتة للحسابات: '.$this->seedPassword);
-            $this->command?->warn('سجّلها دلوقتي (مش هتتعرض تاني) وغيّرها فورًا بعد أول دخول.');
+            if ($demoMode) {
+                $this->command?->warn('تحذير: ديمو مفتوح في production — كلمة السر المعروفة (password123) شغالة. اقفل DEMO_MODE قبل أي بيانات حقيقية.');
+            } else {
+                $this->seedPassword = Str::random(12);
+                $this->command?->warn('تحذير: بيانات تجريبية في production! كلمة السر المؤقتة للحسابات: '.$this->seedPassword);
+                $this->command?->warn('سجّلها دلوقتي (مش هتتعرض تاني) وغيّرها فورًا بعد أول دخول.');
+            }
         }
 
         // أمان: كلمة السر الثابتة (password123) للديمو المحلي الصريح أو الاختبارات بس.
         // أي تشغيل حقيقي (Docker بدون DEMO_MODE=true، أو سيرفر) بيولّد كلمة سر عشوائية تتطبع مرة واحدة.
-        $demoMode = env('DEMO_MODE') === 'true';
         if (! $demoMode && ! app()->environment('testing')) {
             $this->seedPassword = Str::random(14);
             $this->command?->warn('كلمة السر المؤقتة للحسابات التجريبية: '.$this->seedPassword);
