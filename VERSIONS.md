@@ -1,130 +1,129 @@
-# سجل الإصدارات — من v1 لـv61
+# Version history, v1 to v61
 
-المشروع ده اتبنى على 61 حزمة متتالية في الفترة من 1 لـ9 ديسمبر 2026. كل حزمة بقت **كوميت لوحده** في الريبو ده ومعاها **tag** برقم متسلسل من غير فجوات ولا أرقام فرعية. الملف ده بيوثّق القوس كامل: المراحل، وإيه اللي كل إصدار غيّره والمشكلة اللي حلّها، وجدول يحوّل أي اسم قديم لرقمه الجديد.
+This project was built as 61 consecutive packages between 1 and 9 December 2026. Each package is **one commit** in this repository with a **tag** carrying a sequential number, with no gaps and no sub-versions. This file records the whole arc: the phases, what each version changed, and the problem it solved.
 
-## إزاي تقرا الملف ده
+## How to read this file
 
-- **كل إصدار = كوميت + tag:** `git checkout v40` يرجّع المشروع زي ما كان بالظبط في اللحظة دي. `git log --oneline` بيعرض الإصدارات بالترتيب.
-- **الملاحظات مبنية على فرق الكود:** كل سطر هنا مستخرج من `git diff` بين الإصدار واللي قبله، ومن سجل التغييرات اللي كان جوه الحزمة نفسها (`CHANGELOG.md`)، ومن أسماء الـmigrations. مفيش ملاحظة مش مدعومة بتغيير ظاهر في الشجرة.
-- **قواعد النشر على كل كوميت:** مفيش `tests/`، ولا `.github/`، ولا `phpunit*.xml`، ولا `phpstan.neon`، ولا `public/build` (ملفات بناء)، ولا ملاحظات تطوير داخلية (`docs/CHANGELOG-full.md`، `docs/archive/`، تقارير Lighthouse والأوديت).
-- **الحزمة** مرفقة بكل Release على الـtag بتاعها بنفس رقم الإصدار.
-- **الترقيم متسلسل:** كل حزمة واخدة رقم من v1 لـv61 بالترتيب اللي اتبنت بيه فعلًا، من غير فجوات ولا أرقام فرعية.
-- **بصمة النسخة:** من **v45** وطالع فيه `config/clinic.php` وجواه `CLINIC_BUILD`، والفوتر بيعرضه في `layouts/admin` و`layouts/app`. البصمة في كل نسخة بقت رقمها الجديد (`v45 · 2026-12-05` … `v61 · 2026-12-09`). قبل v45 الملف مش موجود أصلًا والفوتر مش بيعرض رقم، فمفيش بصمة قديمة تتصلح.
-- **أرقام النسخ جوه الكود:** تعليقات الكود وسجل التغييرات والـREADME في كل حزمة اتعدّلت لنفس الترقيم المتسلسل. الكود نفسه ما اتغيّرش، وبصمة `CLINIC_BUILD` هي الاستثناء الوحيد (رقم النسخة).
-- **تواريخ الكوميتات:** v45–v51 من بصمة `CLINIC_BUILD` في الحزمة (يوم بس)، وv52–v61 من تاريخ ملف الحزمة نفسه. **v1–v44 مفيش جواهم أي طابع زمني** (كل مدخلات الـzip مطبّعة على نفس الوقت)، فتواريخهم موزّعة بين 1 و5 ديسمبر بترتيب الإصدار. الترتيب نفسه مؤكد من محتوى الكود، أما الساعة فتقريبية.
+- **Each version is a commit plus a tag.** `git checkout v40` restores the project exactly as it was at that point. `git log --oneline` lists the versions in order.
+- **The notes come from the code diffs.** Every line here comes from the `git diff` between a version and the one before it, from the changelog that shipped inside the package (`CHANGELOG.md`), and from migration names. No note is stated without a visible change in the tree.
+- **Publishing rules on every commit.** No `tests/`, no `.github/`, no `phpunit*.xml`, no `phpstan.neon`, no `public/build` (build output), and no internal development notes (`docs/CHANGELOG-full.md`, `docs/archive/`, Lighthouse and audit reports).
+- **The package** for each version is attached to the Release on its tag, with the same version number.
+- **Numbering is sequential.** Every package has one number from v1 to v61, in the order it was actually built, with no gaps and no sub-versions.
+- **Build stamp.** From **v45** on there is a `config/clinic.php` with `CLINIC_BUILD`, and the footer shows it in `layouts/admin` and `layouts/app`. In every version the stamp carries that version's number (`v45 · 2026-12-05` through `v61 · 2026-12-09`). Before v45 the file does not exist and the footer shows no number, so there is no stamp to fix.
+- **Version numbers inside the code.** Code comments, changelogs and READMEs in every package use the same sequential numbering. The code itself was not changed; the `CLINIC_BUILD` stamp (the version number only) is the one code line that differs.
+- **Commit dates.** v45 to v51 come from the `CLINIC_BUILD` stamp inside the package (day only). v52 to v61 come from the package file's own date. **v1 to v44 carry no timestamp at all** (every zip entry is normalised to the same time), so their dates are spread between 1 and 5 December in version order. The order is confirmed by the code; the hour of day is approximate.
 
-## التغطية
+## Coverage
 
-| المدى | الكود في الريبو | ملاحظة |
+| Range | Code in the repo | Note |
 |---|---|---|
-| v1 – v61 | ✅ كوميت + tag | كل إصدار بكوده، والبصمة (من v45) مصلّحة لرقمه |
-| أرقام ناقصة | — | مفيش: الترقيم متصل من v1 لـv61 |
+| v1 to v61 | Commit + tag | Every version with its own code; the stamp (from v45) matches its number |
 
 ---
 
-## المرحلة 1 — التأسيس (v1 – v3)
+## Phase 1: Foundation (v1 to v3)
 
-| الإصدار | إيه اللي اتغيّر والمشكلة اللي حلّها |
+| Version | What changed and the problem it solved |
 |---|---|
-| **v1** | الأساس: حجز أونلاين (نموذج الحجز + صفحة تأكيد)، ولوحة إدارة بأربع شاشات (الداشبورد، الدخول، الأطباء، الخدمات)، و5 migrations، و11 view. مفيش `config/clinic.php` ولا بصمة نسخة. الحزمة وصلت باسم `clinic-booking.zip` من غير رقم. |
-| **v2** | حسابات المرضى + صلاحيات + إشعارات: 3 migrations (أدوار على `users`، ربط الحجز بمستخدم، جدول إشعارات)، وكنترولرات دخول/تسجيل/استعادة كلمة سر، وميدلوير `EnsureOwner`/`EnsureStaff`/`EnsurePatient` بدل `EnsureAdmin`، وترجمة عربية كاملة (`lang/ar`)، وشاشات حساب المريض وإدارة المستخدمين. `README-V2-AR` فيه جدول الصلاحيات: السكرتير مش بيشوف حسابات المرضى (403) ولا إيميلاتهم. |
-| **v3** | أول نسخة قابلة للترقية: migration `v3_security_and_staff` + `status_history_and_activity_log` (سجل حالات الحجز وسجل نشاط)، ومسار ترقية موثّق من v2 مع نسخة احتياطية قبل أي خطوة. أوسع تغيير في المرحلة: 84 ملف اتغيّر. |
+| **v1** | The base: online booking (booking form and confirmation page) and an admin area with four screens (dashboard, login, doctors, services), 5 migrations and 11 views. No `config/clinic.php` and no build stamp. |
+| **v2** | Patient accounts, roles and notifications: 3 migrations (roles on `users`, appointment linked to a user, notifications table), login, registration and password-reset controllers, `EnsureOwner`/`EnsureStaff`/`EnsurePatient` middleware replacing `EnsureAdmin`, full Arabic translation (`lang/ar`), and screens for patient accounts and user management. `README-V2-AR` holds the permission table: the secretary cannot see patient accounts (403) or their emails. |
+| **v3** | The first upgradeable version: the `v3_security_and_staff` migration plus `status_history_and_activity_log` (appointment status history and an activity log), and a documented upgrade path from v2 with a backup before any step. The widest change of the phase: 84 files changed. |
 
-## المرحلة 2 — الأدوار والبيانات (v4 – v7)
+## Phase 2: Roles and data (v4 to v7)
 
-| الإصدار | إيه اللي اتغيّر والمشكلة اللي حلّها |
+| Version | What changed and the problem it solved |
 |---|---|
-| **v4** | migration واحدة كبيرة: أدوار `admin`/`doctor`، جدول `specialties`، جدول الدكتور (استراحات/إجازات/أيام استثنائية)، `settings`، مدفوعات كاش، و2FA للموظفين — مع تحويل بيانات v3 تلقائيًا. ومعاها 28 ملف جديد (`StaffController`, `TwoFactorController`, `ScheduleController`, `ReportController`, `AuthController`…). |
-| **v5** | صورة شخصية للموظفين، ترتيب وتمييز الأطباء في الصفحة الرئيسية، وفهارس للأداء بتتضاف بس لو مش موجودة (آمنة على قاعدة فيها فهارس قديمة)، مع مودالات مشتركة وتحديث CSS/JS. |
-| **v6** | المريض يختار طريقة الدفع وقت الحجز ويسيب رقم مرجع أو إيصال (بوابات Cash/InstaPay/Wallet/Manual)، والميجريشن idempotent: كل خطوة بتتحقق قبل التنفيذ، فإعادة تشغيله بعد توقف في النص بتكمل من غير أخطاء. |
-| **v7** | توسيع عمود أيقونة الخدمة، وحالات الأيام في صفحة الحجز بقت تيجي من السيرفر (مفتوح / مقفول بإجازة أو يوم عيادة مقفول) بدل ما الصفحة تحسبها بنفسها، وتعديلات على المودالات والإجراءات. سجل التغييرات بيسجّلها كـ«كاش فقط»: تعطيل طرق الدفع الإلكتروني والدفع كاش عند الزيارة. |
+| **v4** | One large migration: `admin`/`doctor` roles, a `specialties` table, the doctor schedule (breaks, vacations, exception days), `settings`, cash payments and staff 2FA, converting v3 data automatically. Plus 28 new files (`StaffController`, `TwoFactorController`, `ScheduleController`, `ReportController`, `AuthController` and others). |
+| **v5** | Staff avatars, doctor ordering and featuring on the home page, and performance indexes that are added only when missing (safe on a database that already has older indexes), with shared modals and CSS/JS updates. |
+| **v6** | Patients choose a payment method when booking and leave a reference number or receipt (Cash/InstaPay/Wallet/Manual gateways). The migration is idempotent: every step checks before it runs, so re-running it after an interruption continues without errors. |
+| **v7** | Wider service icon column. The day states on the booking page now come from the server (open, or closed for a vacation or a closed clinic day) instead of being computed in the page, plus changes to modals and actions. The changelog records it as cash-only: online payment methods switched off and payment taken at the clinic. |
 
-## المرحلة 3 — الأمان والتذكيرات (v8 – v10)
+## Phase 3: Security and reminders (v8 to v10)
 
-| الإصدار | إيه اللي اتغيّر والمشكلة اللي حلّها |
+| Version | What changed and the problem it solved |
 |---|---|
-| **v8** | إيصال حجز للطباعة (صفحة `slip` مستقلة بأنماط طباعة)، ورسالة تذكير قابلة للتعديل من الإعدادات ببدائل {اسم} {دكتور} {يوم} {ساعة} {كود}، وتحسينات تصدير CSV، وتعديلات على جدول الحجز. |
-| **v9** | 3 migrations (`phase1`، تشفير `staff_notes` مع ترحيل القيم القديمة، ربط عنصر الانتظار بالحجز)، عزل قائمة الانتظار (الدكتور يشوف قائمته بس)، صفحة تتبع بكود الحجز، إشعارات للموظفين، تقويم، حجز الاستقبال، ونسخ احتياطي من داخل التطبيق (`DatabaseBackup`). |
-| **v10** | إعادة كتابة صفحة التتبع وكنترولرها: بيانات أقل، وحد للمحاولات، ورسالة عامة واحدة، مع تعديلات على النسخ الاحتياطي وقائمة الانتظار. |
+| **v8** | A printable booking slip (a standalone `slip` page with print styles), a reminder message editable from settings with placeholders for name, doctor, day, time and code, better CSV export, and changes to the booking table. |
+| **v9** | 3 migrations (`phase1`, encryption of `staff_notes` with the old values migrated, and linking a waitlist entry to its appointment). Waitlist isolation (a doctor sees only their own list), a tracking page by booking code, staff notifications, a calendar, reception booking, and an in-app backup (`DatabaseBackup`). |
+| **v10** | A rewrite of the tracking page and its controller: less data exposed, an attempt limit and one generic message, with changes to backup and the waitlist. |
 
-## المرحلة 4 — الروشتات وصلاحيات الدكتور (v11 – v20)
+## Phase 4: Prescriptions and doctor permissions (v11 to v20)
 
-| الإصدار | إيه اللي اتغيّر والمشكلة اللي حلّها |
+| Version | What changed and the problem it solved |
 |---|---|
-| **v11** | الروشتة للدكتور على حجوزاته (مسودة ثم نشر، ومشفّرة)، منع الدكتور من إنشاء الحجوزات، OTP اختياري، تذكيرات تلقائية كل 15 دقيقة، صفحة خصوصية بموافقة إجبارية، نسخ احتياطي يومي، ورفض السيدر في الإنتاج إلا بتأكيد صريح. migrations: `prescriptions`, `phase3_otp_reminders_privacy`. |
-| **v12** | مفتاح إيقاف طارئ للروشتات بطبقتين (`PRESCRIPTIONS_ENABLED` للمطوّر + `prescriptions_mode` للمالك)، ومصدر قرار واحد `App\Support\Prescriptions`، وmiddleware على كل مسارات الروشتات، وصفحة 503 للمريض، وأوامر `clinic:prescriptions`. migrations: `prescription_attachments` (صورة روشتة ورقية)، `patient_email`، `indexes_and_login_tracking`. |
-| **v13** | جدولين `prescription_requests` و`prescription_deliveries`، ومكتب الروشتات للاستقبال (حالة بس + تحقق كود واسم)، وطلب الروشتة من الدكتور، وأمر `clinic:rx-expire`؛ ومعاها نافذة `#m-page` بتحفظ الفورمات في نفس الصفحة، وتوست للأخطاء. |
-| **v14** | تصليح سلوك الحفظ في نفس الصفحة: الفورم جوه النافذة بيفضل مفتوح بمدخلاته لو فيه أخطاء فاليديشن، والصفحة بتتحدّث بعد الحفظ بدل ما النافذة تقفل على الفاضي. |
-| **v15** | `doctors.can_prescribe` وزرار «سحب/السماح بالروشتات» في قائمة الأطباء، والكتابة والنشر بيتطلبوا التصريح ده كطبقة تالتة. migration: `rx3_doctor_can_prescribe`. |
-| **v16** | بوابة `can_prescribe` اتشالت تاني من `Prescriptions::canWrite` والزرار اتشال من صفحة الأطباء (اتأجلت لمرحلة تانية)، مع ضبط صفحة حجز الاستقبال وقايمة الأطباء. |
-| **v17** | دفعة UI: نظام زرار موحّد، ولوحة تفاصيل الحجز بتتحمّل عند الفتح بدل ما تتحقن في كل صف، وتنضيف المودالات ومكتب الروشتات، وتحسين استعلامات `SlotService`. |
-| **v18** | شاشة «اليوم» (`/admin/today`) بزرار «وصل» وعدّاد المستنيين وطباعة جدول اليوم، وقايمة جانبية مجمّعة، و`/book/days` نزل من 79 استعلام لـ6، وأقرب ميعاد على كروت الأطباء، وصفحة عامة لكل دكتور، وSEO وsitemap. |
-| **v19** | `DEMO_MODE` وتصفير يومي للديمو، وواجهة إنجليزية للموقع العام ورحلة الحجز (`lang/en.json` + LTR)، وREADME إنجليزي، و`Dockerfile`/`docker-compose.yml`، و`docs/deploy-checklist.md`. |
-| **v20** | إجازات الأطباء (migrations `w4_leave_origin`, `w4_archived_flags`, `doctor_schedule_lock`, `doctor_closed_case`)، والاحتفاظ بالبيانات وأرشفتها، وأزرار الروشتة بعد «تم الكشف»، وحجب بيانات تواصل المريض عن الدكتور من الموديل نفسه، وإزالة شاشات بطلب صاحب العيادة (اليوم/تذكيرات/قائمة انتظار/نسخ احتياطي/حالة النظام/سجل النشاط). |
+| **v11** | Prescriptions for the doctor on their own appointments (draft then publish, encrypted), doctors blocked from creating appointments, optional OTP, automatic reminders every 15 minutes, a privacy page with mandatory consent, a daily backup, and the seeder refused in production without explicit confirmation. Migrations: `prescriptions`, `phase3_otp_reminders_privacy`. |
+| **v12** | A two-layer emergency kill switch for prescriptions (`PRESCRIPTIONS_ENABLED` for the developer plus `prescriptions_mode` for the owner), one decision point in `App\Support\Prescriptions`, middleware on every prescription route, a 503 page for patients, and `clinic:prescriptions` commands. Migrations: `prescription_attachments` (paper prescription image), `patient_email`, `indexes_and_login_tracking`. |
+| **v13** | Two tables, `prescription_requests` and `prescription_deliveries`, the reception prescription desk (status only, verified by code and name), prescription requests from the doctor, and a `clinic:rx-expire` command. Also an `#m-page` panel that saves forms in the same page, and an error toast. |
+| **v14** | A fix to same-page saving: the form inside the panel stays open with its input when validation fails, and the page refreshes after saving instead of the panel closing empty. |
+| **v15** | `doctors.can_prescribe` and an allow/revoke prescriptions button in the doctors list; writing and publishing now require this permission as a third layer. Migration: `rx3_doctor_can_prescribe`. |
+| **v16** | The `can_prescribe` gate was removed again from `Prescriptions::canWrite` and the button from the doctors page (deferred to a later phase), with adjustments to the reception booking page and the doctors list. |
+| **v17** | A UI pass: one button system, the appointment detail panel loaded on open instead of injected into every row, modal and prescription-desk cleanup, and faster `SlotService` queries. |
+| **v18** | A Today screen (`/admin/today`) with an arrived button, a waiting counter and a printable day sheet, a grouped sidebar, `/book/days` cut from 79 queries to 6, next-available times on doctor cards, a public page per doctor, and SEO with a sitemap. |
+| **v19** | `DEMO_MODE` with a daily reset, an English public site and booking flow (`lang/en.json` plus LTR), an English README, `Dockerfile` and `docker-compose.yml`, and `docs/deploy-checklist.md`. |
+| **v20** | Doctor vacations (migrations `w4_leave_origin`, `w4_archived_flags`, `doctor_schedule_lock`, `doctor_closed_case`), data retention and archiving, prescription buttons after a visit is marked done, patient contact details hidden from the doctor at the model level, and screens removed at the clinic owner's request (today, reminders, waitlist, backups, system status, activity log). |
 
-## المرحلة 5 — التقارير والتحليلات (v21 – v25)
+## Phase 5: Reports and analytics (v21 to v25)
 
-| الإصدار | إيه اللي اتغيّر والمشكلة اللي حلّها |
+| Version | What changed and the problem it solved |
 |---|---|
-| **v21** | تقارير إيراد للمالك (نصيب العيادة ونصيب الأطباء) بتتحسب لحظة فتح التقرير من النسبة الحالية مش من أرقام محفوظة، ونسبة العيادة في الإعدادات + نسبة خاصة لكل دكتور، وجرس إشعارات بلوحة جوه الصفحة، وأيام إجازة أسبوعية ثابتة للدكتور، ومفتاحين للمالك لساعات العمل والإجازات. migration: `doctor_clinic_percent`. |
-| **v22** | كارت الدكتور بقى يقول سبب عدم الإتاحة بدل «مفيش مواعيد متاحة»، وحجز الاستقبال بتصميم أوسط بكارتين، وشيل البحث العام من الهيدر، وصفحة تقارير بفلتر بار بيطبّق لوحده و4 كارتات KPI، وطبقات المودالات اتظبطت، وإعادة بناء «جدولي» للدكتور. |
-| **v23** | فلتر التقارير بقى شبكة 5 أعمدة مع `min-w-0` فمفيش overflow على 390/820/1180، وسعر الخدمة بقى يغلب سعر كشف الدكتور في `Revenue::amountOf` لو أكبر من صفر. |
-| **v24** | قوائم منسدلة مخصّصة (`.sel`) ومنتقي تاريخ/شهر/وقت عربي (`.dp`) بيشتغلوا بالكيبورد وبيرجعوا `select`/`input` الأصلي لو الجافاسكريبت مقفول، وصيغة 12/24 ساعة (`App\Support\TimeFmt`)، وتنضيف الفواصل والأيقونات. migration: `service_is_checkup`. |
-| **v25** | إشعارات الدكتور بقت إشعار واحد بس لما حالة تتسجل له شخصيًا، و`BellText` بيمنع ظهور أي بيانات مريض في الجرس، و«تم الكشف» للمالك أو الدكتور صاحب الحالة بس (403 للاستقبال)، وبانر الخطأ الأحمر اتشال وبقى خطأ جوه الكارت + توست. |
+| **v21** | Owner revenue reports (clinic share and doctors' share) computed when the report opens from the current percentage rather than stored figures, a clinic percentage in settings with an optional per-doctor override, an in-page notification bell panel, fixed weekly days off for a doctor, and two owner switches for working hours and vacations. Migration: `doctor_clinic_percent`. |
+| **v22** | The doctor card says why a doctor is unavailable instead of "no slots available", reception booking has a centred two-card layout, the global search was removed from the header, the reports page has a self-applying filter bar and 4 KPI cards, modal layering was fixed, and the doctor's "my schedule" was rebuilt. |
+| **v23** | The reports filters became a five-column grid with `min-w-0`, so nothing overflows at 390, 820 or 1180, and the service price now wins over the doctor's fee in `Revenue::amountOf` when it is above zero. |
+| **v24** | Custom select controls (`.sel`) and an Arabic date/month/time picker (`.dp`) that work from the keyboard and fall back to the native `select`/`input` when JavaScript is off, a 12/24-hour format (`App\Support\TimeFmt`), and separator and icon cleanup. Migration: `service_is_checkup`. |
+| **v25** | A doctor gets a single notification when a case is assigned to them personally, `BellText` keeps patient data out of the bell, "done" is limited to the owner or the doctor who owns the case (403 for reception), and the red error banner became an error inside the card plus a toast. |
 
-## المرحلة 6 — تلميع وضبط (v26 – v35)
+## Phase 6: Polish and tuning (v26 to v35)
 
-| الإصدار | إيه اللي اتغيّر والمشكلة اللي حلّها |
+| Version | What changed and the problem it solved |
 |---|---|
-| **v26** | أمان النشر: الـentrypoint بيسيد بس لو `DEMO_MODE=true` صريح، وبانر تحذير للمالك طول ما الإيميل على `log`، وسقف حجوزات يومي لكل IP + مصيدة بوتات؛ ومعاها إصلاح تذبذب اختبارات الإجازات والتوفر. |
-| **v27** | تنظيم الحزمة (README واحد، `CHANGELOG` مختصر، `docs/archive`)، وتعليم جداول الدفع `@deprecated`، و`AppointmentPolicy`/`PrescriptionPolicy` بدل شروط متفرقة في الكنترولر، و`PermissionMatrixTest` (4 أدوار × 11 شاشة). |
-| **v28** | عدّاد الهيرو بقى العدد الفعلي بدل «X+»، وأبعاد لكل `<img>` فمفيش قفزة في التصميم، و`/media` بـETag/304 ونسخة مصغّرة، وCSP من غير `unsafe-inline`. |
-| **v29** | توثيق وإعداد بس: `.env.example` بقى `QUEUE_CONNECTION=sync` مع تعليق إن `database` محتاج worker، وتحديث README. |
-| **v30** | السعر بقى يتبع الخدمة (`Service::priceFor`)، ولوحة الحجوزات بشكل تحليلي، والدكتور على شرائح التقويم، ومنتقي وقت بشبكة ساعات ودقايق. |
-| **v31** | اللوحة اتعادت هيكليًا: شريط «النهاردة» بأرقام مفصولة، وكارت «أقرب حجز»، و«أسبوعك» و«الحالات» كأشرطة، ومنتقي الوقت اتصغّر (244px، ساعة ← دقيقة ← «تم»)، و`DashboardController` بقى يجهّز أقرب حجز. |
-| **v32** | ترتيب الحجز بقى خدمة ← تخصص ← دكتور في الموقع والاستقبال، والتقارير بقت بالسعر المتفق عليه وقت الحجز (`amount_due`) فمبقاش تغيير السعر بيحرّك شهور قديمة، وحارس أداء بيثبت إن صفحة الحجز ≤8 استعلامات. |
-| **v33** | بانر «الإيميل مش متظبط» اتشال من الموقع كله (كان بيغطي عناوين النماذج)، ومفيش طلب `/book/days` من غير دكتور، ومهلة 8 ثواني للطلبات، و`LogSlowRequests` بيسجل أي طلب فوق 1.5 ثانية. |
-| **v34** | باج «الصفحة طلعت لفوق» في تعديل الدكتور: مراقب المودالات كان بيتعامل مع «مودال مفتوح» كـboolean، ولما المودال يتستبدل بـinnerHTML الـboolean بيفضل غلط. |
-| **v35** | رجوع أحجام الخط زي ما كانت: مفيش تغيير في الخط من v28 لـv34، اللي اتغيّر إن مكوّنات جديدة استخدمت مقاسات مختلفة. |
+| **v26** | Deployment safety: the entrypoint seeds only when `DEMO_MODE=true` is explicit, the owner sees a warning banner while mail is still on the `log` driver, guest bookings get a per-IP daily cap and a bot trap, and flaky vacation and availability tests were fixed. |
+| **v27** | Package cleanup (one README, a short `CHANGELOG`, `docs/archive`), payment tables marked `@deprecated`, `AppointmentPolicy` and `PrescriptionPolicy` replacing scattered controller conditions, and `PermissionMatrixTest` (4 roles by 11 screens). |
+| **v28** | The hero counter shows the real count instead of "X+", every `<img>` has dimensions so the layout does not jump, `/media` uses ETag/304 and a thumbnail, and the CSP no longer needs `unsafe-inline`. |
+| **v29** | Documentation and configuration only: `.env.example` now has `QUEUE_CONNECTION=sync` with a note that `database` needs a worker, and the README was updated. |
+| **v30** | Price follows the service (`Service::priceFor`), the bookings board has an analytics layout, the doctor shows on calendar chips, and the time picker is an hour grid plus a minute grid. |
+| **v31** | The dashboard was restructured rather than recoloured: one today strip with separated figures, a next-appointment card, week and status bars, a smaller time picker (244px, hour then minute then done), and `DashboardController` prepares the next appointment. |
+| **v32** | Booking order is service, then specialty, then doctor, on the public site and at reception. Reports use the price agreed at booking time (`amount_due`), so a price change no longer moves old months, and a guard test pins the booking page at 8 queries or fewer. |
+| **v33** | The "mail is not configured" banner was removed from the whole site (it covered form titles), no `/book/days` request is made without a doctor, requests time out after 8 seconds, and `LogSlowRequests` logs any request over 1.5 seconds. |
+| **v34** | Fixes the page jumping to the top when editing a doctor: the modal observer treated "a modal is open" as a boolean, and when the modal was replaced through `innerHTML` the boolean stayed wrong. |
+| **v35** | Restores the original font sizes. Nothing about the typeface changed between v28 and v34; newer components had used different sizes. |
 
-## المرحلة 7 — لوحة الحجوزات والقوايم (v36 – v48)
+## Phase 7: Bookings board and menus (v36 to v48)
 
-| الإصدار | إيه اللي اتغيّر والمشكلة اللي حلّها |
+| Version | What changed and the problem it solved |
 |---|---|
-| **v36** | قسم الحجوزات اتبنى من جديد كخط زمني مجمّع باليوم بدل الشرايط التقيلة، والأرقام بقت سطر ميتاداتا صغير، والفلاتر في شريط واحد لاصق. migration: soft deletes على الحجوزات. |
-| **v37** | تعديل الخدمة/التخصص بقى يطلب بس الحقول اللي في الفورم (قبل كده تعديل السعر لوحده كان بيرفض «الحقل ده مطلوب»)، ورسائل الفاليديشن بقت بأسماء الحقول. |
-| **v38** | الحجز بيقرأ لايف (مفيش كاش على التخصصات)، وفلتر التخصص بقى يفلتر فعلاً في الاستقبال، وصفحة الأطباء اتبنت من جديد، والحالات بقت حسب الدور. |
-| **v39** | القوايم المنسدلة بقت تتنقل لـ`body` وقت الفتح (portal) عشان متتحبسش جوه أي sticky أو stacking context. |
-| **v40** | سهم القايمة المنسدلة: مسافة وحجم ولون واحد، ومش بيتزحزح مع نص طويل ولا مع الفوكس. |
-| **v41** | «مسح الفلاتر» بقى مايظهرش لما مفيش فلتر (اتشال من الداشبورد والسجل). |
-| **v42** | متحكم واحد لكل القوايم والپوپ-أوفر: قايمة واحدة مفتوحة بس، وبتقفل بالضغط بره أو Esc أو السكرول، والفوكس بيرجع للزرار اللي فتحها. |
-| **v43** | `App\Support\ArabicPlural` لصيغ العدد («حجز واحد / حجزان / حجوزات»)، واتطبّق على العدادات في الداشبورد والسجل وحجز الاستقبال وصفحة الحجز. |
-| **v44** | ارتفاع شريط فلاتر الحجوزات بقى بيتقاس في متغيّر CSS، فأي scroll-to بيقف تحت الشريط بالظبط لما بيلف على سطرين. |
-| **v45** | سعر الكشف بقى `min:1`، والموقع بيرفض دكتور سابع في «يظهر في الموقع» من السيرفر (الحد 6)، مع ضبط ألوان الأطباء. |
-| **v46** | بصمة النسخة `v46` + تعديل CSS. |
-| **v47** | تعديلات على شاشة السجل وقائمة الإجراءات والهيدر العام، وتحديث `CHANGELOG`/`INSTALL-AR`. |
-| **v48** | عنقود إجراءات صف الحجز ثابت مكانه: الخانة بقت `minmax(0,1fr) 1.9rem 1.9rem 4.375rem` فطول الزرار مبقاش بيزحزح أيقونات الاتصال والواتساب و«المزيد». |
+| **v36** | The bookings section was rebuilt as a day-grouped timeline instead of heavy banners, the figures became a small metadata line, and the filters sit in one sticky bar. Migration: soft deletes on appointments. |
+| **v37** | Editing a service or specialty now requires only the fields in the form (before, editing the price alone was rejected with "this field is required"), and validation messages use field names. |
+| **v38** | Booking reads live data (no cache on specialties), the specialty filter really filters at reception, the doctors page was rebuilt, and statuses depend on the role. |
+| **v39** | Dropdown menus are moved to `body` when opened (a portal) so they are not trapped inside any sticky or stacking context. |
+| **v40** | Styling only: one spacing, size and colour for the dropdown caret, so it no longer shifts with long labels or on focus. |
+| **v41** | The "clear filters" control is hidden when no filter is active (removed from the dashboard and the registry). |
+| **v42** | One controller for every menu and popover: only one menu open at a time, closed by an outside click, Esc or scroll, with focus returning to the button that opened it. |
+| **v43** | `App\Support\ArabicPlural` for correct Arabic plural forms (one booking, two, several), applied to the counters on the dashboard, the registry, reception booking and the booking page. |
+| **v44** | The bookings filter bar height is measured into a CSS variable, so any scroll-to stops exactly under the bar when it wraps to two lines. |
+| **v45** | The consultation fee is now `min:1`, the server rejects a seventh doctor marked "show on site" (the limit is 6), and doctor colours were adjusted. |
+| **v46** | A build stamp bump with a CSS adjustment. |
+| **v47** | Changes to the registry screen, the row action menu and the public header, with `CHANGELOG` and `INSTALL-AR` updates. |
+| **v48** | The booking-row action cluster stays in place: the column is now `minmax(0,1fr) 1.9rem 1.9rem 4.375rem`, so a long button no longer pushes the call, WhatsApp and "more" icons. |
 
-## المرحلة 8 — نسخة البيع (v49 – v61)
+## Phase 8: The sale build (v49 to v61)
 
-| الإصدار | إيه اللي اتغيّر والمشكلة اللي حلّها |
+| Version | What changed and the problem it solved |
 |---|---|
-| **v49** | «الروشتة» في «المزيد» بقت تفتح نفس اللي المريض بيشوفه (نفس الـpartial، مفيش نسختين)، وصلاحية مشاهدة الاستقبال بقت بإعداد من المالك (افتراضيًا مقفول = 403)، والتواصل المكرر اتشال من «المزيد». |
-| **v50** | صفحة «كل الأطباء» اتشالت من الكود بالكامل (`/doctors` بقى 404 نضيف)، وهيدر الإدارة بقى لاصق، وشريط البحث والفلاتر بقى سطح واحد، والقايمة المنسدلة فوق الاتنين وتحت المودال. |
-| **v51** | حدود الشريط اللاصق بقت واحدة في الفاتح والغامق (الغامق بيغيّر ألوان بس)، ومفيش حاجة بتطلع فوقه. |
-| **v52** | أوديت هندسي على 28 صفحة (20 إدارة + 8 عامة) في الوضعين، وإزالة «مكتب الروشتات» من الاستقبال نهائيًا مع رفض 403 من السيرفر. |
-| **v53** | فصل الخدمات والتخصصات ومقدمي الخدمة، وأنواع مقدمين (دكتور/تحاليل/أشعة/علاج طبيعي/وحدة)، وأوضاع حجز وسعر ومدة لكل مقدم لكل خدمة، وإعادة كشف من تاريخ إتمام الكشف، والحجز بقى نسخة تاريخية، ومنع التداخل بالنطاق الزمني. |
-| **v54** | تراجع الـmigration ما بقاش يمسح جداول الربط (`doctor_service`/`doctor_specialty`/`service_specialty`)، وخانات الاختيار في فورم الخدمة بقت بتتقفل (hidden `value=0` قبل كل خانة). |
-| **v55** | الدكاترة مش بيظهروا غير لما يتختار التخصص فعليًا (الموقع والاستقبال)، وتغيير الخدمة بيرجّع التخصص فاضي. |
-| **v56** | تصليح اختفاء مقدم الخدمة اللي بعد أول 6 (`data-extra`/`is-shown`)، فخدمات زي السونار والأشعة بقى ليها مقدم ظاهر. |
-| **v57** | سعر الكارت والقايمة بقى سعر الخدمة عند المقدم نفسه (نفس `BookingRules::price`)، مش سعر كشف الدكتور. |
-| **v58** | «كشف جديد» بقى أول خدمة في القايمة دايمًا، والصفحة بتبدأ من غير أي دكاترة لحد ما يتختار تخصص. |
-| **v59** | صندوق «السعر المستحق» بقى بيحسب بنفس قاعدة الكارت، فمستحيل الرقمين يختلفوا. |
-| **v60** | تصليح روابط https خلف بروكسي (`trustProxies`)، وحذف ملفات اختبار من `storage`، وترخيص خاص، وإعادة كتابة دليل التركيب العربي، وتوحيد أسماء الـmigrations اللي كان تاريخها في المستقبل. |
-| **v61** | تصليح دخول الديمو: السيدر بقى بيقرا `config('clinic.demo')` بدل `env('DEMO_MODE') === 'true'` (لارافيل بترجّع بوليان فالمقارنة كانت بتفشل)، وكلمة السر المعلنة في البانر بقت هي اللي شغالة فعلًا. |
+| **v49** | "Prescription" in "More" opens the same view the patient sees (the same partial, not two copies), reception viewing is now an owner setting (off by default, 403), and the duplicate contact entry was removed from "More". |
+| **v50** | The "all doctors" page was removed from the code entirely (`/doctors` is a clean 404), the admin header is sticky, the search and filter bar is one surface, and the dropdown sits above both and below the modal. |
+| **v51** | One border geometry for the sticky bar in light and dark mode (dark only changes colours), and nothing overlaps it. |
+| **v52** | A geometry audit across 28 pages (20 admin, 8 public) in both themes, and the prescription desk removed from reception entirely with a server-side 403. |
+| **v53** | Services, specialties and providers separated: provider types (doctor, lab, radiology, physiotherapy, unit), booking mode, price and duration per provider per service, re-examination counted from the completion date, appointments stored as a historical snapshot, and overlap prevention by time range. |
+| **v54** | Rolling back the migration no longer drops the pivot tables (`doctor_service`, `doctor_specialty`, `service_specialty`), and the service form checkboxes can be turned off again (a hidden `value=0` before each box). |
+| **v55** | Doctors appear only after a specialty is actually chosen (site and reception), and changing the service resets the specialty to empty. |
+| **v56** | Fixes the provider after the sixth disappearing (`data-extra`/`is-shown`), so services such as ultrasound and radiology show a provider again. |
+| **v57** | The price on the card and in the list is the service price at that provider (the same `BookingRules::price`), not the doctor's consultation fee. |
+| **v58** | "New consultation" is always the first service in the list, and the page starts with no doctors until a specialty is chosen. |
+| **v59** | The "amount due" box uses the same rule as the card, so the two numbers cannot differ. |
+| **v60** | Fixes https links behind a proxy (`trustProxies`), removes test files from `storage`, adds a proprietary licence, rewrites the Arabic install guide, and puts the migrations whose dates were in the future into a normal sequence. |
+| **v61** | Fixes demo login: the seeder now reads `config('clinic.demo')` instead of `env('DEMO_MODE') === 'true'` (Laravel returns a boolean, so the comparison failed), and the password shown in the banner is now the one that actually works. |
 
 ---
 
-## الأرقام
+## Numbering
 
-الترقيم متصل من **v1** لـ**v61** من غير فجوة واحدة: كل رقم في السلسلة عنده كوميت وtag وحزمة.
+The numbering runs from **v1** to **v61** with no gaps: every number has a commit, a tag and a package.
