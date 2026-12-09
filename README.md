@@ -77,7 +77,7 @@ The owner has everything above plus staff management, two-factor reset for staff
 - PHP 8.3 or 8.4 with `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `curl`, `zip`, `gd` (with jpeg and freetype), `bcmath`, `tokenizer`, `xml`
 - MySQL 8 or MariaDB 10.6+, or SQLite for a local run
 - Composer 2
-- Node 18 or newer, only to build the assets
+- Node 20.19 or newer, only to build the assets (Vite 8 requires it)
 
 ## Installation
 
