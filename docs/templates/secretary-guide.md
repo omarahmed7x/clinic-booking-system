@@ -1,23 +1,23 @@
-# دليل الاستقبال (صفحتين)
+# Reception guide (two pages)
 
-## صباح اليوم
-1. ادخل على `/admin`، هتفتح شاشة **اليوم** (حجوزات اليوم بالترتيب).
-2. راجع «قيد الانتظار» وأكّد الحجوزات من زرار «تأكيد الحجز».
+## Start of the day
+1. Sign in at `/admin` and the **Today** screen opens (the day's bookings in order).
+2. Review "waiting" and confirm bookings with the "Confirm booking" button.
 
-## وصول المريض
-- اضغط **وصل** جنب اسمه. عدّاد «مستنيين دلوقتي» بيتحدث لوحده.
-- بعد الكشف الدكتور بيضغط «تم الكشف». لو المريض ماجاش: «المزيد ← لم يحضر».
-- لو ظهرت علامة «غاب N مرات» اتصل بالمريض قبل ما تثبّت ميعاده (للمعلومة بس).
+## A patient arrives
+- Press **Arrived** next to their name. The "waiting now" counter updates by itself.
+- After the examination the doctor presses "Examination recorded". If the patient did not come: "More, then No-show".
+- If a "missed N times" badge appears, call the patient before fixing their appointment (informational only).
 
-## حجز جديد
-- «حجز جديد» بيفتح نافذة: اختار الدكتور واليوم والميعاد واكتب الاسم والموبايل. بيتأكد فورًا.
-- قايمة الانتظار: لو اتفضّى ميعاد، حوّل العنصر لحجز بضغطة.
+## A new booking
+- "New booking" opens a window: choose the doctor, the day and the time, then type the name and mobile. It is confirmed immediately.
+- Waitlist: when a slot frees up, turn the entry into a booking in one click.
 
-## بحث سريع
-- من الشريط فوق: كود الحجز أو الاسم أو رقم الموبايل **كامل**.
+## Quick search
+- From the top bar: the booking code, the name, or the **full** mobile number.
 
-## الروشتات (لو الوحدة شغّالة)
-- شوف حالة الروشتة بس (مفيش محتوى). «تجهيز تعليمات الاستلام» بيجهّز رسالة واتساب للرقم المسجّل. اتبع docs/rx-reception-guide.md.
+## Prescriptions (when the module is on)
+- You see the status only (never the content). "Prepare collection instructions" prepares a WhatsApp message to the number on the booking. Follow docs/rx-reception-guide.md.
 
-## ممنوع
-- ما تبعتش كلمة سرك لحد، وما تسيبش الشاشة مفتوحة. اخرج من «حسابي ← خروج».
+## Never
+- Never give your password to anyone, and never leave the screen open. Sign out from "My account, then Sign out".

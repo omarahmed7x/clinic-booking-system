@@ -1,4 +1,4 @@
-# PHP 8.3 + Apache. للتجربة والعرض (للإنتاج الحقيقي شوف docs/deploy-checklist.md)
+# PHP 8.3 + Apache. For trying it out and for demos (for real production see docs/deploy-checklist.md)
 FROM php:8.3-apache
 RUN apt-get update && apt-get install -y --no-install-recommends libzip-dev libpng-dev libjpeg-dev libfreetype6-dev unzip git \
     && docker-php-ext-configure gd --with-jpeg --with-freetype \

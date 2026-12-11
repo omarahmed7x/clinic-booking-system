@@ -29,7 +29,7 @@ Thumbs.db
 /database/*.sqlite
 /database/*.sqlite-journal
 
-# ملفات التشغيل والبيانات: أي حاجة بتتولد أو بتتكتب وقت التشغيل مش بتترفع
+# Runtime and data files: anything generated or written while the app runs is never committed
 /storage/app/private/*
 !/storage/app/private/.gitkeep
 /storage/app/public/*
@@ -43,7 +43,7 @@ Thumbs.db
 /storage/logs/*
 !/storage/logs/.gitkeep
 
-# نسخ احتياطية ومرفوعات لو اتحطت في مكان تاني بالغلط
+# Backups and uploads, in case they land in another folder by mistake
 *.gz
 *.sql
 *.zip

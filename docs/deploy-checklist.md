@@ -1,40 +1,40 @@
-# Deploy checklist (استضافة حقيقية)
+# Deploy checklist (live hosting)
 
-مرجع سريع قبل ما تفتح النظام لمرضى حقيقيين. الأوامر على السيرفر داخل مجلد المشروع.
+A quick reference to run through before the system opens to real patients. Commands run on the server, inside the project folder.
 
-## 1. الأساسيات
-- [ ] PHP 8.3+ مع pdo_mysql, mbstring, gd, zip, bcmath. قاعدة MariaDB 10.6+ أو MySQL 8.
+## 1. The basics
+- [ ] PHP 8.3+ with pdo_mysql, mbstring, gd, zip, bcmath. A MariaDB 10.6+ or MySQL 8 database.
 - [ ] `composer install --no-dev --optimize-autoloader`
-- [ ] `cp .env.example .env` ثم `php artisan key:generate`
-- [ ] في `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://دومينك`, بيانات القاعدة، `DEMO_MODE=false`
-- [ ] `php artisan migrate --force` ثم `php artisan clinic:owner اسم_المستخدم --name="اسمك"` (حساب المالك الحقيقي، مش seeders التجريبية)
+- [ ] `cp .env.example .env` then `php artisan key:generate`
+- [ ] In `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://your-domain`, the database details, `DEMO_MODE=false`
+- [ ] `php artisan migrate --force` then `php artisan clinic:owner your_username --name="Your name"` (the real owner account, not the demo seeders)
 - [ ] `php artisan config:cache && php artisan route:cache && php artisan view:cache`
-- [ ] الـ document root = مجلد `public/` (مش جذر المشروع)
+- [ ] The document root is the `public/` folder, not the project root
 
-## 2. الصلاحيات
-- [ ] `storage/` و`bootstrap/cache/` قابلين للكتابة لمستخدم الويب فقط.
-- [ ] `.env` بصلاحية 600 ومش داخل الـ document root.
-- [ ] مفيش `storage:link` للروشتات: الصور الخاصة بتتخدم من الكنترولر بتحقق صلاحيات.
+## 2. Permissions
+- [ ] `storage/` and `bootstrap/cache/` writable by the web user only.
+- [ ] `.env` at mode 600 and outside the document root.
+- [ ] No `storage:link` for prescriptions: private images are served by a controller that checks permissions.
 
-## 3. Cron (مهم: التذكيرات والنسخ الاحتياطي والـ queue)
+## 3. Cron (reminders, backups and the queue depend on it)
 ```
 * * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1
 ```
-- [ ] صفحة «حالة النظام» (للمالك) بتوريك نبضة الـ scheduler: لازم تبقى حديثة.
+- [ ] The "system status" page (owner only) shows the scheduler heartbeat: it has to be recent.
 
 ## 4. HTTPS
-- [ ] شهادة (Let's Encrypt مجانية) وتحويل http إلى https. الـ HSTS بيتفعّل تلقائيًا على الاتصال الآمن.
-- [ ] تأكد إن `APP_URL` بـ https (الروابط الموقّعة والـ sitemap).
+- [ ] A certificate (Let's Encrypt is free) and a redirect from http to https. HSTS turns on by itself on a secure connection.
+- [ ] Make sure `APP_URL` uses https (signed links and the sitemap are built from it).
 
-## 5. الرسائل والإشعارات (مجانية)
-- [ ] SMTP مجاني (مثلاً حساب Gmail بكلمة مرور تطبيق) في `.env`. تيليجرام اختياري: توكن البوت + chat id (التنبيهات من غير بيانات مرضى).
-- [ ] واتساب: روابط wa.me يدوية بس. مفيش إرسال تلقائي.
+## 5. Messages and notifications (all free)
+- [ ] Free SMTP (a Gmail account with an app password, for example) in `.env`. Telegram is optional: bot token plus chat id (alerts carry no patient data).
+- [ ] WhatsApp: manual wa.me links only. There is no automated sending.
 
-## 6. النسخ الاحتياطي
-- [ ] `php artisan clinic:backup` يدويًا مرة وتأكد من وجود الملف، وجرّب الاستعادة على نسخة تجريبية.
-- [ ] انسخ ملفات النسخ لمكان تاني بره السيرفر (أو اضبط `BACKUP_REMOTE_DISK`).
+## 6. Backups
+- [ ] Run `php artisan clinic:backup` once by hand, confirm the file exists, and test the restore on a throwaway copy.
+- [ ] Copy the backup files somewhere off the server, or set `BACKUP_REMOTE_DISK`.
 
-## 7. قبل أول مريض
-- [ ] غيّر كلمات سر الحسابات، فعّل التحقق بخطوتين للمالك.
-- [ ] راجع سياسة الخصوصية والموافقة مع محامٍ (النماذج في docs/templates مسودات فقط).
-- [ ] وضع الروشتات: ابدأ بـ `frozen` أو `off` لحد ما يتدرّب الاستقبال (docs/rx-reception-guide.md).
+## 7. Before the first patient
+- [ ] Change the account passwords and turn on two-factor authentication for the owner.
+- [ ] Have a lawyer review the privacy policy and the consent form (the templates in docs/templates are drafts only).
+- [ ] Prescriptions: start with `frozen` or `off` until reception is trained (docs/rx-reception-guide.md).

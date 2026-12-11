@@ -26,16 +26,16 @@ return Application::configure(basePath: dirname(__DIR__))
             'patient' => EnsurePatient::class,
             'prescriptions' => EnsurePrescriptions::class,
         ]);
-        // خلف Cloudflare Tunnel أو أي reverse proxy بيفك TLS: لازم نثق في هيدرات الـproxy
-        // (X-Forwarded-Proto / X-Forwarded-Host) وإلا لارافيل بيولّد روابط الأصول والفورمات
-        // والـredirects بـhttp والمتصفح يحجبها mixed content على صفحة https.
-        // cloudflared و nginx بيوصلوا من loopback، فالثقة فيهم مش بتفتح الباب لحد برّه.
-        // لو بقيت خلف Cloudflare Proxied DNS (الطلب بييجي من عناوين خارجية) خليها '*'.
+        // Behind Cloudflare Tunnel or any reverse proxy that terminates TLS, the proxy headers have to be trusted
+        // (X-Forwarded-Proto / X-Forwarded-Host). Otherwise Laravel builds asset, form
+        // and redirect URLs over http and the browser blocks them as mixed content on an https page.
+        // cloudflared and nginx connect from loopback, so trusting them does not open the door to anyone outside.
+        // Behind Cloudflare proxied DNS (requests arrive from external addresses) change it to '*'.
         $middleware->trustProxies(at: ['127.0.0.1', '::1']);
         $middleware->appendToGroup('web', SecurityHeaders::class);
-        // تشخيص البطء: أي طلب فوق 1.5 ثانية بيتسجل في storage/logs/laravel.log
+        // Slow-request diagnostics: any request over 1.5 seconds is written to storage/logs/laravel.log
         $middleware->append(LogSlowRequests::class);
-        // لو غير مسجّل دخول: الإدارة لصفحة دخولها والمرضى لصفحة دخولهم
+        // When signed out: staff go to the staff login and patients to the patient login
         $middleware->redirectGuestsTo(fn (Request $r) => $r->is('admin*') ? route('admin.login') : route('login'));
         $middleware->redirectUsersTo(fn (Request $r) => $r->is('admin*') ? route('admin.dashboard') : route('account.index'));
     })

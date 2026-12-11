@@ -1,5 +1,5 @@
-# تشغيل بأمر واحد: docker compose up --build  ثم افتح http://localhost:8080
-# كلمات السر هنا للتجربة المحلية فقط. غيّرها لو هتعرض الخدمة على الإنترنت.
+# One command to run: docker compose up --build, then open http://localhost:8080
+# The passwords here are for local testing only. Change them if you expose the service to the internet.
 services:
   app:
     build: .
@@ -14,7 +14,7 @@ services:
       DB_DATABASE: clinic
       DB_USERNAME: clinic
       DB_PASSWORD: clinic_local_pw
-      # للديمو المحلي بس. على سيرفر حقيقي خليها "false" وأنشئ المالك: php artisan clinic:owner <username>
+      # Local demo only. On a real server set it to "false" and create the owner: php artisan clinic:owner <username>
       DEMO_MODE: "true"
     depends_on: [db]
     volumes: [storage:/var/www/html/storage]

@@ -34,12 +34,12 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
-    // مزوّد الرسائل للـ OTP والتذكيرات: log (الافتراضي — تسجيل بس) لحد ما يتضاف مزوّد حقيقي
+    // Message provider for OTP codes and reminders: log (the default, records only) until a real provider is added
     'messages' => [
         'driver' => env('MESSAGE_PROVIDER', 'log'),
     ],
 
-    // تنبيهات الموظفين على Telegram (اختياري، Bot API مجاني)
+    // Staff alerts on Telegram (optional, free Bot API)
     'telegram' => [
         'token' => env('TELEGRAM_BOT_TOKEN'),
         'chat_id' => env('TELEGRAM_CHAT_ID'),

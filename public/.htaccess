@@ -24,8 +24,8 @@
     RewriteRule ^ index.php [L]
 </IfModule>
 
-# كاش للملفات العامة الثابتة بس (أصول البناء بأسماء فيها hash + الخطوط + الأيقونات).
-# مفيش كاش لأي صفحة PHP أو صورة روشتة: دي بتتخدم من Laravel بـ no-store.
+# Cache the static public files only (hashed build assets, fonts and icons).
+# No caching for any PHP page or prescription image: those are served by Laravel with no-store.
 <IfModule mod_headers.c>
     <FilesMatch "\.(css|js|woff2|svg|png|ico)$">
         Header set Cache-Control "public, max-age=31536000, immutable"

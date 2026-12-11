@@ -1,11 +1,11 @@
-# نموذج موافقة المريض (مسودة للمراجعة القانونية)
+# Patient consent form (draft for legal review)
 
-> مسودة فقط. لازم يراجعها محامٍ مختص بقوانين حماية البيانات والمهن الطبية في بلدك قبل الاستخدام.
+> Draft only. A lawyer familiar with data protection and medical practice law in your country has to review it before use.
 
-أنا الموقّع أدناه أوافق على:
-1. تخزين اسمي ورقم موبايلي (وبريدي لو كتبته) عند العيادة لغرض إدارة الحجز والتواصل معي بخصوصه فقط.
-2. إن العيادة تتواصل معي برسائل أو مكالمات عن موعدي.
-3. إن بياناتي لا تُشارَك مع أي جهة خارجية إلا بطلب قانوني.
-4. إن من حقي أطلب نسخة من بياناتي أو تعديلها أو حذفها بالتواصل مع العيادة.
+I, the undersigned, agree that:
+1. The clinic may store my name and mobile number (and my email if I give it) for the purpose of managing my booking and contacting me about it only.
+2. The clinic may contact me by message or call about my appointment.
+3. My data is not shared with any third party except on a legal request.
+4. I may ask for a copy of my data, or for it to be corrected or deleted, by contacting the clinic.
 
-الاسم: ____________  الموبايل: ____________  التاريخ: ____________  التوقيع: ____________
+Name: ____________  Mobile: ____________  Date: ____________  Signature: ____________

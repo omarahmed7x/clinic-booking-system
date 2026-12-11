@@ -5,9 +5,9 @@ use App\Models\User;
 return [
 
     /*
-    | الافتراضي: حارس "web" للمرضى (الموقع العام).
-    | الإدارة (سكرتير / صاحب عيادة) ليها حارس مستقل "staff" بنفس جدول المستخدمين
-    | لكن بجلسة منفصلة: تسجيل دخول مريض لا يفتح لوحة التحكم أبدًا.
+    | Default: the "web" guard for patients (the public site).
+    | Staff (secretary / clinic owner) have their own "staff" guard over the same users table
+    | but with a separate session: a patient sign-in never opens the staff panel.
     */
 
     'defaults' => [

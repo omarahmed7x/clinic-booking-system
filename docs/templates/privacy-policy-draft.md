@@ -1,10 +1,10 @@
-# سياسة الخصوصية (مسودة للمراجعة القانونية)
+# Privacy policy (draft for legal review)
 
-> مسودة فقط. لازم تتراجع قانونيًا قبل النشر، وتتعدّل بأسماء وبيانات عيادتك.
+> Draft only. It has to be reviewed legally before publication, and edited with your clinic's name and details.
 
-**البيانات اللي بنجمعها:** الاسم، رقم الموبايل، البريد (اختياري)، تفاصيل الحجز، وملاحظات تكتبها بنفسك.
-**ليه:** إدارة حجزك والتواصل معاك بخصوصه.
-**التخزين:** الموبايل والبريد مشفّرين في قاعدة البيانات. مفيش بيانات طبية في السجلات ولا في أي خدمة خارجية.
-**المشاركة:** مش بنشارك بياناتك مع حد إلا بطلب قانوني.
-**الاحتفاظ:** حسب مدة تحددها العيادة (غيّرها هنا): __ شهر.
-**حقوقك:** طلب نسخة أو تعديل أو حذف بالتواصل مع العيادة على: ____________.
+**What we collect:** name, mobile number, email (optional), booking details, and any notes you write yourself.
+**Why:** to manage your booking and contact you about it.
+**Storage:** the mobile number and email are encrypted in the database. There is no medical data in the logs or in any external service.
+**Sharing:** we do not share your data with anyone except on a legal request.
+**Retention:** for the period the clinic sets (change it here): __ months.
+**Your rights:** ask for a copy, a correction or a deletion by contacting the clinic at: ____________.

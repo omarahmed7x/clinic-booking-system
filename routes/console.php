@@ -10,19 +10,19 @@ Artisan::command('inspire', function () {
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
-// تذكير المواعيد المؤكدة (نافذة قابلة للتعديل من الإعدادات، الافتراضي قبل 24 ساعة)
+// Reminders for confirmed appointments (window adjustable in settings, 24 hours ahead by default)
 Schedule::command('clinic:send-reminders')->everyFifteenMinutes()->withoutOverlapping();
-// نسخة احتياطية يومية + تنضيف القديم حسب مدة الاحتفاظ في الإعدادات
+// Daily backup plus pruning of old ones by the retention period in settings
 Schedule::command('clinic:rx-expire')->dailyAt('04:00')->withoutOverlapping();
 Schedule::command('clinic:backup --prune')->dailyAt('03:00')->withoutOverlapping();
-// سياسة الاحتفاظ بالبيانات: بعد النسخة الاحتياطية، ومقفولة لحد ما المالك يفعّلها
+// Data retention policy: after the backup, and off until the owner enables it
 Schedule::command('clinic:retention')->dailyAt('03:30')->withoutOverlapping();
-// الـ queue: بيشتغل من الـ scheduler كل دقيقة من غير daemon (مناسب للاستضافة الرخيصة). الإيميل وTelegram بيتبعتوا منه.
+// Queue: driven by the scheduler every minute with no daemon (fits cheap hosting). Email and Telegram are sent from it.
 Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping();
-// نبضة الـ scheduler: صفحة حالة النظام بتقرأها عشان تقولك لو الـ cron واقف
+// Scheduler heartbeat: the system status page reads it to tell you when cron is down
 Schedule::call(fn () => Cache::put('scheduler:heartbeat', now()->timestamp, 3600))->everyMinute()->name('heartbeat');
 
-// وضع العرض بس: تصفير يومي للبيانات التجريبية
+// Demo mode only: daily reset of the sample data
 if (config('clinic.demo')) {
     Schedule::command('clinic:demo-reset')->dailyAt('02:00')->withoutOverlapping();
 }

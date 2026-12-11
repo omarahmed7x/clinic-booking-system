@@ -1,6 +1,6 @@
 * text=auto eol=lf
 
-# مش محتاجينهم في أي تصدير/أرشيف
+# Not needed in any export or archive
 /.phpunit.result.cache export-ignore
 /.phpunit.cache export-ignore
 /.github export-ignore

@@ -1,6 +1,6 @@
 # Installation
 
-This guide takes a fresh copy of the project to a running clinic, on shared hosting with cPanel, on a VPS, or on a local machine for testing. For what the system does, see [README.md](README.md). An Arabic version of this guide is kept in [INSTALL-AR.md](INSTALL-AR.md).
+This guide takes a fresh copy of the project to a running clinic, on shared hosting with cPanel, on a VPS, or on a local machine for testing. For what the system does, see [README.md](README.md).
 
 ## What the repository does not contain
 

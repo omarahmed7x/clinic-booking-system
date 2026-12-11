@@ -1,7 +1,5 @@
 # Clinic Booking & Appointment System
 
-**English** | [العربية](README-AR.md)
-
 ![Laravel 13](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![PHP 8.3+](https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white)
 ![MySQL 8 / MariaDB 10.6](https://img.shields.io/badge/MySQL%208%20%7C%20MariaDB%2010.6-4479A1?logo=mysql&logoColor=white)
@@ -98,7 +96,7 @@ php artisan serve
 - `npm ci && npm run build` is required after the first download, because `public/build` is not committed.
 - `composer run setup` runs the same steps except the owner account.
 
-The full server guide is in [INSTALL.md](INSTALL.md): cPanel, a VPS and Laragon, with the cron entry, permissions and a post-install checklist. An Arabic version is in [INSTALL-AR.md](INSTALL-AR.md).
+The full server guide is in [INSTALL.md](INSTALL.md): cPanel, a VPS and Laragon, with the cron entry, permissions and a post-install checklist.
 
 The steps above were run against a clean clone on PHP 8.3, Node 22 and SQLite with no code changes.
 
@@ -199,13 +197,11 @@ Every screenshot comes from demo mode with sample data.
 
 - `VERSIONS.md`: the full version history, one entry per package, in English.
 - `CHANGELOG.md`: the latest changes in detail, in English.
-- `INSTALL.md`: step-by-step installation on cPanel, a VPS and Laragon, in English.
-- `INSTALL-AR.md`: the same installation guide in Arabic.
-- `docs/deploy-checklist.md`: pre-launch checklist (Arabic).
-- `docs/rx-reception-guide.md`: reception guide for the prescription desk (Arabic).
-- `docs/DEPRECATED.md`: schema kept on purpose and how to remove it later (Arabic).
-- `docs/templates/`: consent, privacy policy and secretary guide drafts (Arabic).
-- `docs/clinic-showcase-AR.pdf`: 11-page project showcase (Arabic).
+- `INSTALL.md`: step-by-step installation on cPanel, a VPS and Laragon.
+- `docs/deploy-checklist.md`: pre-launch checklist.
+- `docs/rx-reception-guide.md`: reception guide for the prescription desk.
+- `docs/DEPRECATED.md`: schema kept on purpose and how to remove it later.
+- `docs/templates/`: consent, privacy policy and secretary guide drafts.
 
 ## Scope and limits
 
