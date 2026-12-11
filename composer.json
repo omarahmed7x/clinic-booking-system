@@ -1,9 +1,9 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "omarahmed7x/clinic-booking",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "Arabic-first (RTL) clinic booking and management system: online booking without an account, patient accounts, a staff panel, doctor-scoped access, prescriptions and reports.",
+    "keywords": ["laravel", "clinic", "booking", "appointments", "arabic", "rtl", "healthcare", "blade", "tailwind"],
     "license": "proprietary",
     "require": {
         "php": "^8.3",

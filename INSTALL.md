@@ -35,7 +35,7 @@ Then, from the project folder, one command at a time:
 composer install
 php artisan key:generate
 php artisan migrate --force
-php artisan clinic:owner omar
+php artisan clinic:owner owner
 npm ci && npm run build
 php artisan serve
 ```
@@ -101,7 +101,7 @@ php artisan migrate --force
 ### 2.6 Owner account
 
 ```bash
-php artisan clinic:owner omar
+php artisan clinic:owner owner
 ```
 
 The command asks for the password. Reception, doctors and managers are added from the panel under Staff.
@@ -140,7 +140,7 @@ sudo apt install -y nginx mysql-server php8.3-fpm php8.3-mysql php8.3-mbstring p
 - Put the project in `/var/www/clinic`.
 - `composer install --no-dev --optimize-autoloader`
 - `cp .env.example .env`, then set `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` and the database details.
-- `php artisan key:generate`, then `php artisan migrate --force`, then `php artisan clinic:owner omar`.
+- `php artisan key:generate`, then `php artisan migrate --force`, then `php artisan clinic:owner owner`.
 - `npm ci && npm run build`
 - `sudo chown -R www-data:www-data storage bootstrap/cache`
 

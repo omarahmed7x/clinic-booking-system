@@ -33,7 +33,7 @@
    `composer install`
    `php artisan key:generate`
    `php artisan migrate --force`
-   `php artisan clinic:owner omar`
+   `php artisan clinic:owner owner`
    (الأمر الأخير بيسألك على كلمة سر — 12 حرف على الأقل وفيها حروف وأرقام.)
 6. `php artisan serve` وبعدها افتح `http://localhost:8000` واللوحة على `http://localhost:8000/admin`.
 
@@ -73,7 +73,7 @@
   **إلزامي**: من غيرها مفيش جداول والنظام مش هيشتغل. `--force` مطلوبة لأن `APP_ENV=production`. تشغيلها أكتر من مرة آمن — اللي اتشغّل مش بيتشغّل تاني.
 
 ### 2.6 حساب صاحب العيادة
-- `php artisan clinic:owner omar`
+- `php artisan clinic:owner owner`
   بيسألك على كلمة سر (12 حرف على الأقل، حروف وأرقام). مفيش تسجيل عام لصاحب العيادة، الحساب ده هو اللي بيدخل `/admin`.
 - باقي الموظفين (استقبال/دكاترة/مدير) بيتعملوا من اللوحة نفسها: `الموظفين` → إضافة.
 
@@ -101,7 +101,7 @@ sudo apt install -y nginx mysql-server php8.3-fpm php8.3-mysql php8.3-mbstring p
 - حط المشروع في `/var/www/clinic`.
 - `composer install --no-dev --optimize-autoloader`
 - `cp .env.example .env` وظبّط `APP_ENV=production` و`APP_DEBUG=false` و`APP_URL` وبيانات القاعدة.
-- `php artisan key:generate` ثم `php artisan migrate --force` ثم `php artisan clinic:owner omar`
+- `php artisan key:generate` ثم `php artisan migrate --force` ثم `php artisan clinic:owner owner`
 - `sudo chown -R www-data:www-data storage bootstrap/cache`
 
 ملف nginx (`/etc/nginx/sites-available/clinic`):
