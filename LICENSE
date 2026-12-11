@@ -1,35 +1,40 @@
-ترخيص استخدام خاص (Proprietary License)
-نظام حجز العيادة
+PROPRIETARY LICENSE
+Clinic Booking and Management System
 
-حقوق النشر (c) 2026 [ اسم المالك ]. كل الحقوق محفوظة.
+Copyright (c) 2026 Omar Ahmed Abbas Ibrahim. All rights reserved.
 
-هذا الترخيص اتفاق بين المالك [ اسم المالك ] (ويُشار إليه فيما بعد بـ«المالك») والمشتري
-[ اسم المشتري ] (ويُشار إليه فيما بعد بـ«المشتري») بخصوص الكود المصدري والتصميم وقاعدة
-البيانات والملفات المرافقة لنظام حجز العيادة (ويُشار إليه فيما بعد بـ«النظام»).
+This licence is an agreement between the Owner, Omar Ahmed Abbas Ibrahim ("the Owner"),
+and the clinic that buys a licence to use the system ("the Licensee"), identified in the
+written sale agreement between the Owner and that clinic. It covers the source code, the
+design, the database and the accompanying files of the Clinic Booking and Management
+System ("the System").
 
-1. الملكية: النظام وكل حقوق الملكية الفكرية الخاصة به ملك للمالك، ولا ينتقل للمشتري أي حق
-   غير الحقوق الممنوحة صراحة في هذا الترخيص.
+1. Ownership: the System and all intellectual property rights in it belong to the Owner.
+   No right passes to the Licensee other than the rights granted explicitly in this licence.
 
-2. الترخيص: يمنح المالك المشتري ترخيصًا غير حصري وغير قابل للنقل لاستخدام النظام وتشغيله
-   في عيادة واحدة فقط (فرع واحد)، على سيرفر واحد يملكه المشتري أو يستأجره.
+2. Grant: the Owner grants the Licensee a non-exclusive, non-transferable licence to use
+   and run the System in one clinic only (a single branch), on one server that the
+   Licensee owns or rents.
 
-3. ممنوعات: لا يجوز للمشتري إعادة بيع النظام أو توزيعه أو مشاركته أو نشره أو تأجيره أو
-   الترخيص من الباطن، كليًا أو جزئيًا، ولا استخدامه في أكثر من عيادة، ولا تقديمه للغير
-   كخدمة (SaaS) أو كمنتج، من غير إذن كتابي مسبق من المالك.
+3. Prohibitions: the Licensee may not resell, distribute, share, publish, rent or
+   sublicense the System, in whole or in part, may not use it in more than one clinic, and
+   may not offer it to others as a service (SaaS) or as a product, without the Owner's
+   prior written permission.
 
-4. لا يجوز إزالة أو تعديل إشعارات حقوق النشر أو هذا الملف من النظام.
+4. The copyright notices and this file may not be removed from the System or altered.
 
-5. التعديل: يجوز للمشتري تعديل الكود لاستخدامه في عيادته، وتبقى التعديلات خاضعة لنفس
-   شروط هذا الترخيص.
+5. Modification: the Licensee may modify the code for use in their own clinic, and those
+   modifications stay subject to the same terms as this licence.
 
-6. النسخ الاحتياطية: يجوز للمشتري الاحتفاظ بنسخ احتياطية من النظام لاستخدامه الشخصي فقط.
+6. Backups: the Licensee may keep backup copies of the System for their own use only.
 
-7. الضمان: يُقدَّم النظام «كما هو» من غير أي ضمان صريح أو ضمني، والمالك غير مسؤول عن أي
-   أضرار مباشرة أو غير مباشرة تنتج عن استخدام النظام.
+7. Warranty: the System is provided "as is", without any express or implied warranty, and
+   the Owner is not liable for any direct or indirect damages arising from its use.
 
-8. الإنهاء: ينتهي هذا الترخيص تلقائيًا عند إخلال المشتري بأي بند من بنوده، ويلتزم المشتري
-   حينها بوقف استخدام النظام وحذف نسخه.
+8. Termination: this licence ends automatically if the Licensee breaches any of its terms,
+   and the Licensee must then stop using the System and delete all copies.
 
-9. القانون الواجب التطبيق: تخضع أحكام هذا الترخيص لقوانين جمهورية مصر العربية.
+9. Governing law: this licence is governed by the laws of the Arab Republic of Egypt.
 
-للتواصل بخصوص الترخيص: [ بيانات التواصل ]
+For licensing enquiries, contact the Owner through the GitHub account that hosts this
+repository.
