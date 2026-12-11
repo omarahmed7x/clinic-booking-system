@@ -1,5 +1,7 @@
 # Clinic Booking & Appointment System
 
+**English** | [العربية](README-AR.md)
+
 ![Laravel 13](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![PHP 8.3+](https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white)
 ![MySQL 8 / MariaDB 10.6](https://img.shields.io/badge/MySQL%208%20%7C%20MariaDB%2010.6-4479A1?logo=mysql&logoColor=white)
@@ -98,6 +100,8 @@ php artisan serve
 
 The full server guide is in [INSTALL.md](INSTALL.md): cPanel, a VPS and Laragon, with the cron entry, permissions and a post-install checklist. An Arabic version is in [INSTALL-AR.md](INSTALL-AR.md).
 
+The steps above were run against a clean clone on PHP 8.3, Node 22 and SQLite with no code changes.
+
 ### Demo mode
 
 Demo mode fills the database with sample doctors, specialties, services and appointments, shows a banner on every page, and resets the data every day.
@@ -172,6 +176,8 @@ docs/                   deployment, reception and prescription notes
 ```
 
 ## Screenshots
+
+Every screenshot comes from demo mode with sample data.
 
 | Booking | Doctor page |
 |---|---|
