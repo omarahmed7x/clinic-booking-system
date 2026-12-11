@@ -5,8 +5,8 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
 /**
- * تشفير ملاحظات الموظفين الموجودة بالفعل (كانت نص صريح قبل كده).
- * بتشتغل idempotent: القيمة اللي تتفك بتتساب، والصريحة بتتشفر.
+ * Encrypting the staff notes that already exist (they were plain text before).
+ * It runs idempotently: a value that decrypts is left alone, and a plain one is encrypted.
  */
 return new class extends Migration
 {
@@ -16,9 +16,9 @@ return new class extends Migration
             try {
                 Crypt::decryptString($row->staff_notes);
 
-                return; // متشفرة أصلًا
+                return; // already encrypted
             } catch (Throwable) {
-                // نص صريح — نشفره
+                // plain text, so it is encrypted
             }
             DB::table('appointments')->where('id', $row->id)->update(['staff_notes' => Crypt::encryptString($row->staff_notes)]);
         });
@@ -30,7 +30,7 @@ return new class extends Migration
             try {
                 $plain = Crypt::decryptString($row->staff_notes);
             } catch (Throwable) {
-                return; // صريحة أصلًا
+                return; // already plain
             }
             DB::table('appointments')->where('id', $row->id)->update(['staff_notes' => $plain]);
         });

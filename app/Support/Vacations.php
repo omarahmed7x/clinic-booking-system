@@ -8,7 +8,7 @@ use App\Models\Setting;
 use App\Models\User;
 use Carbon\Carbon;
 
-/** قواعد إجازات الأطباء (مسار 4). مصدر القرار الوحيد: الدكتور بيتقيّد، المالك/المدير لا. */
+/** Doctor leave rules (path 4). The single source of the decision: a doctor is restricted, the owner and manager are not. */
 class Vacations
 {
     public static function selfEnabled(): bool
@@ -16,8 +16,8 @@ class Vacations
         return Setting::get('vacation_self_enabled', '1') === '1';
     }
 
-    /** قفل جدول الدكتور: لكل دكتور، أو قفل عام من الإعدادات (المالك/المدير بس بيعدّل) */
-    /** الدكتور يعدّل ساعات عمله بنفسه؟ (مفتاح منفصل في الإعدادات) */
+    /** The doctor's schedule lock: per doctor, or a general lock from the settings (only the owner or manager changes it) */
+    /** Does the doctor edit their own working hours? (a separate switch in the settings) */
     public static function hoursSelfEnabled(): bool
     {
         return Setting::get('doctors_edit_hours', '1') === '1';
@@ -33,13 +33,13 @@ class Vacations
         return max(1, (int) Setting::get('vacation_max_days', '3'));
     }
 
-    /** 0 = من غير سقف شهري */
+    /** 0 means no monthly cap */
     public static function monthlyCap(): int
     {
         return max(0, (int) Setting::get('vacation_monthly_cap', '0'));
     }
 
-    /** same_specialty (الافتراضي) | all | off */
+    /** same_specialty (the default) | all | off */
     public static function overlapScope(): string
     {
         $v = Setting::get('vacation_overlap_scope', 'same_specialty');
@@ -49,7 +49,7 @@ class Vacations
 
     /**
      * @param  list<string>  $dates  Y-m-d
-     * @return string|null رسالة الرفض أو null لو مسموح (الإدارة دايمًا null)
+     * @return string|null the refusal message, or null when it is allowed (management always gets null)
      */
     public static function violation(Doctor $doctor, array $dates, User $by): ?string
     {

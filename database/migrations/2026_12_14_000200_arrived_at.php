@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    // شاشة «اليوم»: وقت وصول المريض للعيادة (للعدّاد بس، مش حالة حجز)
+    // The Today screen: the time the patient arrived at the clinic (for the counter only, not an appointment status)
     public function up(): void
     {
         if (! Schema::hasColumn('appointments', 'arrived_at')) {

@@ -9,25 +9,25 @@ use Carbon\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /**
- * قواعد إعادة الكشف (v53): مدة صلاحية، لازم الكشف السابق يكون «تم الكشف»،
- * والحجز السابق لازم يكون بتاع نفس المريض (بالحساب أو بنفس الموبايل)،
- * وممكن نربط الإعادة بالدكتور اللي عمل الكشف الأول حسب سياسة العيادة.
+ * Re-examination rules (v53): a validity period, the earlier examination has to be recorded as done,
+ * and the earlier appointment has to belong to the same patient (by account or by the same mobile),
+ * and the re-examination can be tied to the doctor who did the first examination, according to the clinic's policy.
  */
 class Reexam
 {
-    /** مدة الصلاحية بالأيام (0 = مقفولة) */
+    /** The validity period in days (0 means switched off) */
     public static function validityDays(): int
     {
         return max(0, min(365, (int) Setting::get('reexam_validity_days', '14')));
     }
 
-    /** الإعادة تروح لنفس الدكتور اللي عمل الكشف؟ */
+    /** Does the re-examination go to the same doctor who did the examination? */
     public static function linksPreviousDoctor(): bool
     {
         return (string) Setting::get('reexam_link_previous_doctor', '1') === '1';
     }
 
-    /** لازم الكشف السابق يكون مكتمل («تم الكشف»)؟ */
+    /** Does the earlier examination have to be completed (recorded as done)? */
     public static function requiresCompleted(): bool
     {
         return (string) Setting::get('reexam_require_completed', '1') === '1';
@@ -39,7 +39,7 @@ class Reexam
     }
 
     /**
-     * التحقق من كود الحجز السابق. بيرجّع ['ok'=>bool, 'appointment'=>?Appointment, 'reason'=>string]
+     * Checking the earlier booking code. Returns ['ok'=>bool, 'appointment'=>?Appointment, 'reason'=>string]
      */
     public static function lookup(string $code, ?User $user, string $phone): array
     {
@@ -56,7 +56,7 @@ class Reexam
             return ['ok' => false, 'appointment' => null, 'reason' => 'مفيش حجز بالكود ده. راجع الكود اللي في رسالة التأكيد.'];
         }
 
-        // الحجز لازم يكون بتاع نفس المريض: بحسابه أو بنفس رقم الموبايل
+        // The appointment has to belong to the same patient: by their account or by the same mobile number
         $sameUser = $user && (int) $previous->user_id === (int) $user->id;
         $samePhone = $phone !== '' && $previous->patient_phone_hmac === PhoneHash::hash($phone);
         if (! $sameUser && ! $samePhone) {
@@ -75,7 +75,7 @@ class Reexam
             return ['ok' => false, 'appointment' => null, 'reason' => 'الكشف السابق ده لسه مجاش. الإعادة بتتاح بعد الكشف.'];
         }
 
-        // الصلاحية بتحسب من تاريخ إتمام الكشف (مش من تاريخ الحجز)
+        // The validity is counted from the date the examination was completed, not from the booking date
         $done = $previous->completedAt() ?: $day;
         $days = self::validityDays();
         $lastDay = $done->copy()->startOfDay()->addDays($days);
@@ -86,7 +86,7 @@ class Reexam
         return ['ok' => true, 'appointment' => $previous, 'reason' => ''];
     }
 
-    /** نفس التحقق لكن بيرمي ValidationException برسالة عربية */
+    /** The same check, but it throws a ValidationException with an Arabic message */
     public static function require(string $code, ?User $user, string $phone): Appointment
     {
         $result = self::lookup($code, $user, $phone);

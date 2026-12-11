@@ -5,7 +5,7 @@ namespace App\Console\Commands;
 use App\Support\Prescriptions;
 use Illuminate\Console\Command;
 
-/** مفتاح الإيقاف الطارئ للروشتات من الـ CLI (شغّال حتى لو واجهة الويب واقعة). */
+/** Emergency kill switch for prescriptions from the CLI (it works even when the web interface is down). */
 class PrescriptionsMode extends Command
 {
     protected $signature = 'clinic:prescriptions {action : status|on|frozen|off} {--reason= : سبب قصير بدون أي معلومة طبية}';

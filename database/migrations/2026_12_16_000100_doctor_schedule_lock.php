@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    // مسار 4: قفل جدول الدكتور — المالك/المدير يقدر يقفل تعديل الدكتور لجدوله (ساعاته وإجازاته)
+    // Path 4: the doctor schedule lock, letting the owner or manager stop a doctor editing their own schedule (hours and leave)
     public function up(): void
     {
         if (Schema::hasTable('doctors') && ! Schema::hasColumn('doctors', 'schedule_locked')) {

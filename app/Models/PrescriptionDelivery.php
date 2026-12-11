@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-/** سجل إرسال تعليمات الاستلام (من غير أي محتوى طبي). */
+/** A record of collection instructions being sent (with no medical content). */
 class PrescriptionDelivery extends Model
 {
     public const UPDATED_AT = null;

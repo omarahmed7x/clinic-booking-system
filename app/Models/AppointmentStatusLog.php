@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** سجل تغيير حالة الحجز (مين عمل إيه وإمتى) — بيظهر في مودال التفاصيل */
+/** The appointment status log (who did what and when), shown in the details panel */
 class AppointmentStatusLog extends Model
 {
     protected $table = 'appointment_status_logs';

@@ -6,7 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-/** المريض لازم يكون مسجّل دخول وحسابه مفعّل. موظفي العيادة ليهم لوحتهم. */
+/** The patient has to be signed in and the account active. Clinic staff have their own panel. */
 class EnsurePatient
 {
     public function handle(Request $request, Closure $next)

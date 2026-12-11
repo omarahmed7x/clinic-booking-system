@@ -5,8 +5,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * v7: عمود services.icon كان طوله 10 (للإيموجي). أسماء أيقونات SVG زي "stethoscope" أطول،
- * فكان الإدخال بيفشل على MySQL/MariaDB في الوضع الصارم. نوسّعه لـ 30 (آمن لو اتنفذ تاني).
+ * v7: the services.icon column was 10 characters long (for an emoji). SVG icon names like stethoscope are longer,
+ * so the insert failed on MySQL/MariaDB in strict mode. It is widened to 30 (safe to run again).
  */
 return new class extends Migration
 {
@@ -19,11 +19,11 @@ return new class extends Migration
         if (in_array($driver, ['mysql', 'mariadb'], true)) {
             DB::statement("ALTER TABLE `services` MODIFY `icon` VARCHAR(30) NOT NULL DEFAULT 'stethoscope'");
         }
-        // sqlite مش بيفرض الطول فمفيش حاجة تتعمل
+        // sqlite does not enforce the length, so there is nothing to do
     }
 
     public function down(): void
     {
-        // مفيش رجوع: التضييق ممكن يقطع بيانات
+        // No rollback: narrowing the column could truncate data
     }
 };

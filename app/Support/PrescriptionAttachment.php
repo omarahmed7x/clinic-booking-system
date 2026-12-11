@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * صورة الروشتة المرفوعة: متخزنة مشفرة (مفتاح التطبيق) في storage/app/private — مش عامة أبدًا.
- * الوصول ليها بس من روتات بتتحقق من الصلاحية (دكتور الحجز / مالك بإعداد / المريض صاحب الحجز / ضيف بكود+موبايل عبر رابط موقّع).
- * الملف بيتسمى بـ id الروشتة (النسخة)، فكل نسخة بتحتفظ بصورتها.
+ * The uploaded prescription image: stored encrypted (with the application key) in storage/app/private, never public.
+ * It is reached only through routes that check permission (the appointment's doctor, the owner depending on settings, the patient who owns the booking, or a guest with the code and mobile through a signed link).
+ * The file is named after the prescription (version) id, so every version keeps its own image.
  */
 class PrescriptionAttachment
 {
@@ -20,7 +20,7 @@ class PrescriptionAttachment
 
     public const MIMES = 'jpeg,png,jpg,webp';
 
-    /** تخزين/استبدال صورة لنسخة روشتة — بيرجع المسار الجديد */
+    /** Storing or replacing an image for a prescription version. Returns the new path */
     public static function store(Prescription $p, UploadedFile $file): string
     {
         self::deleteOwn($p);
@@ -30,7 +30,7 @@ class PrescriptionAttachment
         return $path;
     }
 
-    /** فك التشفير وإرجاع [المحتوى, mime, الاسم] أو null */
+    /** Decrypting and returning [content, mime, name], or null */
     public static function fetch(Prescription $p): ?array
     {
         if (! $p->attachment_path || ! Storage::disk('local')->exists($p->attachment_path)) {
@@ -44,7 +44,7 @@ class PrescriptionAttachment
         ];
     }
 
-    /** مسح ملف النسخة دي بس — لو المسار موروث من نسخة أقدم منمسحوش (النسخة القديمة لسه محتاجاه) */
+    /** Deleting this version's file only: when the path is inherited from an older version it is not deleted (the old version still needs it) */
     public static function deleteOwn(Prescription $p): void
     {
         if ($p->attachment_path === self::DIR.'/rx'.$p->id.'.enc' && Storage::disk('local')->exists($p->attachment_path)) {
@@ -52,7 +52,7 @@ class PrescriptionAttachment
         }
     }
 
-    /** مسح بيانات المرفق من السجل (مع ملفه لو بتاع النسخة دي) */
+    /** Clearing the attachment data from the record (with its file when it belongs to this version) */
     public static function clear(Prescription $p): void
     {
         self::deleteOwn($p);

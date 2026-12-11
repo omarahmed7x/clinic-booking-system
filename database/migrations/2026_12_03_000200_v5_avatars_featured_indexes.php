@@ -7,17 +7,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * v5: صور شخصية للموظفين (avatar)، ترتيب وتمييز الأطباء في الصفحة الرئيسية،
- * وفهارس لتسريع الاستعلامات المتكررة (لوحة الحجوزات والتقارير وحساب المواعيد).
+ * v5: profile photos for staff (avatar), ordering and featuring doctors on the home page,
+ * and indexes to speed up the repeated queries (the appointments panel, the reports and the slot calculation).
  *
- * كل خطوة متكررة بأمان (idempotent): الأعمدة بتتضاف بس لو مش موجودة،
- * والفهارس بتتضاف بس لو العمود موجود والفهرس مش موجود — لأن MySQL مش بيرجع
- * (rollback) أوامر التعديل على الجداول، فلو الميجريشن وقف في النص لأي سبب،
- * إعادة تشغيله بتكمل من غير أخطاء.
+ * Every step is safely repeatable (idempotent): columns are added only when missing,
+ * and indexes are added only when the column exists and the index does not, because MySQL does not roll back
+ * table alteration commands, so if a migration stopped halfway for any reason,
+ * running it again carries on without errors.
  */
 return new class extends Migration
 {
-    /** أسماء الفهارس الموجودة على جدول (sqlite + mysql) */
+    /** The names of the indexes on a table (sqlite and mysql) */
     private function existingIndexes(string $table): array
     {
         $driver = DB::getDriverName();
@@ -28,13 +28,13 @@ return new class extends Migration
         return array_map(fn ($r) => $r->Key_name, DB::select("SHOW INDEX FROM `{$table}`"));
     }
 
-    /** اسم الفهرس زي ما لارافيل بيسميه */
+    /** The index name as Laravel names it */
     private function indexName(string $table, array $cols): string
     {
         return $table.'_'.implode('_', $cols).'_index';
     }
 
-    /** ضيف فهرس بس لو الجدول والأعمدة موجودين والفهرس مش موجود (بأي اسم على نفس الأعمدة) */
+    /** Add an index only when the table and the columns exist and the index does not (under any name on the same columns) */
     private function addIndex(string $table, array $cols): void
     {
         if (! Schema::hasTable($table)) {
@@ -42,7 +42,7 @@ return new class extends Migration
         }
         foreach ($cols as $c) {
             if (! Schema::hasColumn($table, $c)) {
-                return; // العمود مش موجود (زي paid_at اللي مش في جدول payments أصلاً) — متضيفش فهرس
+                return; // The column does not exist (like paid_at, which is not in the payments table at all), so no index is added
             }
         }
         $existing = $this->existingIndexes($table);
@@ -63,7 +63,7 @@ return new class extends Migration
         });
 
         Schema::table('doctors', function (Blueprint $t) {
-            // ظهور في الصفحة الرئيسية: المميزين بس، والباقي في صفحة "كل الأطباء"
+            // Visibility on the home page: featured doctors only, and the rest on the all doctors page
             if (! Schema::hasColumn('doctors', 'is_featured')) {
                 $t->boolean('is_featured')->default(true)->after('is_active');
             }
@@ -72,13 +72,13 @@ return new class extends Migration
             }
         });
 
-        // فهارس الأداء: الفلاتر والترتيب الأكثر استخدامًا
+        // Performance indexes: the most used filters and orderings
         $this->addIndex('appointments', ['date']);
         $this->addIndex('appointments', ['status']);
         $this->addIndex('appointments', ['doctor_id', 'date']);
         $this->addIndex('payments', ['appointment_id']);
-        // ملحوظة: جدول payments مفيهوش عمود paid_at (بيستخدم created_at وعليه فهرس من v4)،
-        // فمفيش فهرس paid_at هنا — addIndex كانت هتتخطاه بأمان على أي حال.
+        // Note: the payments table has no paid_at column (it uses created_at, which has had an index since v4),
+        // so there is no paid_at index here; addIndex would have skipped it safely in any case.
         $this->addIndex('doctor_breaks', ['doctor_id', 'weekday']);
         $this->addIndex('doctor_leaves', ['doctor_id', 'date']);
         $this->addIndex('doctor_exceptions', ['doctor_id', 'date']);
@@ -97,7 +97,7 @@ return new class extends Migration
                     $t->dropIndex($cols);
                 });
             } catch (QueryException $e) {
-                // MySQL بيرفض حذف فهرس بيخدم مفتاح أجنبي (1553) — نسيبه، مفيش ضرر من وجوده
+                // MySQL refuses to drop an index that serves a foreign key (1553), so it is left in place; having it does no harm
             }
         };
         $drop('appointment_status_logs', ['appointment_id']);

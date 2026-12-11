@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Password;
 
-/** دخول موظفي العيادة (سكرتير / صاحب عيادة) باسم مستخدم + كلمة سر. */
+/** Clinic staff sign-in (secretary / clinic owner) with a username and a password. */
 class AuthController extends Controller
 {
     private const THROTTLE_SCOPE = 'staff';
@@ -25,7 +25,7 @@ class AuthController extends Controller
         return view('admin.login');
     }
 
-    /** بصمة (HMAC) آخر IP دخل منه الموظف. لو اتغيرت بعد أول دخول: سجل تنبيه في سجل النشاط. الـ IP نفسه مش بيتخزن. */
+    /** An HMAC fingerprint of the last IP the staff member signed in from. If it changes after the first sign-in an alert is written to the activity log. The IP itself is never stored. */
     public static function trackLogin($user, Request $request): void
     {
         $hash = hash_hmac('sha256', (string) $request->ip(), (string) config('app.key'));
@@ -47,7 +47,7 @@ class AuthController extends Controller
 
         $key = $credentials['username'].'|'.$request->ip();
 
-        // قفل المحاولات المتكررة
+        // Lock repeated attempts
         if ($locked = $throttle->lockedFor(self::THROTTLE_SCOPE, $key)) {
             return back()->withErrors(['username' => LoginThrottle::lockedMessage($locked)])->onlyInput('username');
         }
@@ -57,14 +57,14 @@ class AuthController extends Controller
             'password' => $credentials['password'],
         ], $request->boolean('remember'));
 
-        // دخول الموظفين بس: أي حاجة تانية (مريض، حساب موقوف) بتترفض
+        // Staff sign-in only: anything else (a patient, a disabled account) is refused
         if ($ok && (! Auth::guard('staff')->user()->isStaff() || ! Auth::guard('staff')->user()->is_active)) {
             Auth::guard('staff')->logout();
             $ok = false;
         }
 
         if ($ok && Auth::guard('staff')->user()->hasTwoFactor()) {
-            // كلمة السر صح لكن الحساب عليه تحقق بخطوتين: نطلع من الحارس ونستنى الكود
+            // The password is right but the account has two-factor on: leave the guard and wait for the code
             $uid = Auth::guard('staff')->id();
             Auth::guard('staff')->logout();
             $throttle->clear(self::THROTTLE_SCOPE, $key);
@@ -83,7 +83,7 @@ class AuthController extends Controller
             return redirect()->intended(route('admin.dashboard'));
         }
 
-        // نسجّل اسم المستخدم بس لو شكله اسم مستخدم (مش كلمة سر اتكتبت غلط في الخانة)
+        // Record the username only if it looks like a username (not a password typed into the wrong field)
         $label = preg_match(StaffController::USERNAME_REGEX, $credentials['username']) ? strtolower($credentials['username']) : '(غير صالح)';
         Audit::log('staff.login_failed', null, null, $label);
 
@@ -111,7 +111,7 @@ class AuthController extends Controller
         return view('admin.password');
     }
 
-    /** رفع/تغيير الصورة الشخصية للموظف الحالي (بتظهر في اللوحة، وللدكتور في الموقع) */
+    /** Upload or change the profile photo of the signed-in staff member (it shows in the panel, and on the site for a doctor) */
     public function avatarUpdate(Request $request)
     {
         $request->validate([
@@ -126,7 +126,7 @@ class AuthController extends Controller
 
         $user = $request->user();
         $old = $user->avatar_path;
-        // قرص خاص (مش public) — الصورة بتتقدم من روت الميديا، فمش محتاجين symlink خالص
+        // A private disk (not public): the image is served by the media route, so no symlink is needed at all
         $path = $request->file('avatar')->store('avatars', 'local');
         $user->forceFill(['avatar_path' => $path])->save();
         if ($old) {
@@ -137,7 +137,7 @@ class AuthController extends Controller
         return back()->with('ok', 'تم تحديث صورتك الشخصية');
     }
 
-    /** حذف الصورة الشخصية */
+    /** Delete the profile photo */
     public function avatarDelete(Request $request)
     {
         $user = $request->user();

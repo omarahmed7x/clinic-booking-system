@@ -13,11 +13,11 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 /**
- * إدارة موظفي العيادة (مدير العيادة أو صاحبها - middleware role:owner,admin).
- * صاحب العيادة يقدر يضيف مدير/استقبال، المدير يضيف استقبال بس.
- * حسابات الدكاترة بتتعمل من صفحة الأطباء (ملف + حساب في فورم واحدة) - v5.
- * المدير ميقدرش يعدّل أو يوقف أو يمسح حساب صاحب العيادة أو مدير تاني.
- * حسابات المرضى لا تظهر هنا ولا في أي مكان في اللوحة.
+ * Clinic staff management (clinic manager or owner; middleware role:owner,admin).
+ * The owner can add a manager or reception, a manager adds reception only.
+ * Doctor accounts are created from the doctors page (profile and account in one form), v5.
+ * A manager cannot edit, disable or delete the owner's account or another manager's.
+ * Patient accounts do not appear here or anywhere else in the panel.
  */
 class StaffController extends Controller
 {
@@ -28,21 +28,21 @@ class StaffController extends Controller
         return User::whereIn('role', [User::OWNER, User::ADMIN, User::SECRETARY, User::DOCTOR]);
     }
 
-    /** الأدوار اللي يقدر المستخدم الحالي ينشئها أو يحوّل لها */
+    /** The roles the signed-in user can create or switch someone to */
     private function allowedRoles(User $actor): array
     {
-        // الدكتور مش بيتضاف من هنا: ملفه وحسابه بيتعملوا مع بعض من صفحة الأطباء
+        // A doctor is not added from here: their profile and account are created together from the doctors page
         return $actor->isOwner() ? [User::ADMIN, User::SECRETARY] : [User::SECRETARY];
     }
 
-    /** هل يقدر الـ actor يعدّل/يوقف/يمسح الحساب ده؟ */
+    /** Can the actor edit, disable or delete this account? */
     private function canManage(User $actor, User $target): bool
     {
         if ($actor->isOwner()) {
             return true;
         }
 
-        // المدير يدير الاستقبال والدكاترة بس
+        // A manager manages reception and doctors only
         return in_array($target->role, [User::SECRETARY, User::DOCTOR], true);
     }
 
@@ -71,7 +71,7 @@ class StaffController extends Controller
         ]);
     }
 
-    /** إضافة موظف جديد باسم مستخدم + كلمة سر + دور */
+    /** Adding a new staff member with a username, a password and a role */
     public function store(Request $request)
     {
         $allowed = $this->allowedRoles($request->user());
@@ -114,7 +114,7 @@ class StaffController extends Controller
         abort_unless($staff->isStaff(), 404);
         abort_unless($this->canManage($request->user(), $staff), 403);
 
-        // صاحب العيادة وحسابات الدكاترة: الاسم واسم المستخدم وكلمة السر بس، الدور ثابت
+        // The clinic owner and doctor accounts: name, username and password only, and the role is fixed
         $fixedRole = $staff->isOwner() || $staff->isDoctor();
         $roleRules = $fixedRole
             ? []
@@ -136,7 +136,7 @@ class StaffController extends Controller
             $staff->username = strtolower($data['username']);
             if (! empty($data['password'])) {
                 $staff->password = $data['password'];
-                // تغيير كلمة السر بيبطّل الجلسات المفتوحة للحساب ده
+                // Changing the password signs out any open sessions for that account
                 $staff->remember_token = null;
             }
             if (! $fixedRole && isset($data['role'])) {
@@ -153,8 +153,8 @@ class StaffController extends Controller
         return redirect()->route('admin.staff.index')->with('ok', 'تم حفظ التعديلات');
     }
 
-    /** إيقاف / تفعيل حساب موظف */
-    /** رفع/تغيير صورة موظف — صاحب العيادة بس (راوت owner)، والملف بيتراجع بصرامة */
+    /** Disabling or enabling a staff account */
+    /** Upload or change a staff photo. Clinic owner only (owner route), and the file is validated strictly */
     public function avatarUpdate(Request $request, User $staff)
     {
         abort_unless($this->staffQuery()->whereKey($staff->id)->exists(), 404);
@@ -179,7 +179,7 @@ class StaffController extends Controller
         return back()->with('ok', 'تم تحديث صورة '.$staff->name);
     }
 
-    /** حذف صورة موظف — صاحب العيادة بس */
+    /** Delete a staff photo. Clinic owner only */
     public function avatarDelete(Request $request, User $staff)
     {
         abort_unless($this->staffQuery()->whereKey($staff->id)->exists(), 404);
@@ -206,7 +206,7 @@ class StaffController extends Controller
         $staff->forceFill(['is_active' => ! $staff->is_active])->save();
         Audit::log('staff.toggled', $staff);
         if (! $staff->is_active) {
-            // يطلّع الحساب من أي جلسة مفتوحة
+            // Sign the account out of any open session
             $staff->forceFill(['remember_token' => null])->save();
             DB::table('sessions')->where('user_id', $staff->id)->delete();
         }
@@ -214,7 +214,7 @@ class StaffController extends Controller
         return back()->with('ok', $staff->is_active ? 'تم تفعيل الحساب' : 'تم إيقاف الحساب');
     }
 
-    /** تصفير التحقق بخطوتين لموظف تاني (لو ضاع منه الموبايل مثلاً) */
+    /** Reset two-factor for another staff member (if their phone is lost, for example) */
     public function resetTwoFactor(Request $request, User $staff)
     {
         abort_unless($staff->isStaff(), 404);

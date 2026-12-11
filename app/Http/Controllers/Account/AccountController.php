@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 
-/** صفحات المريض: حجوزاتي، إشعاراتي، بياناتي. */
+/** Patient pages: my appointments, my notifications, my details. */
 class AccountController extends Controller
 {
     public function index(Request $request)
@@ -32,7 +32,7 @@ class AccountController extends Controller
         ]);
     }
 
-    /** سجل الكشوفات: كل حجوزات المريض (جاية وسابقة وملغية) مع فلتر */
+    /** Examination history: every appointment of the patient (upcoming, past and cancelled) with a filter */
     public function history(Request $request)
     {
         $filter = $request->query('filter', 'all');
@@ -59,7 +59,7 @@ class AccountController extends Controller
         ]);
     }
 
-    /** روشتة منشورة لحجز المريض نفسه (من حسابه) */
+    /** A published prescription for the patient's own appointment (from their account) */
     public function prescription(Request $request, Appointment $appointment)
     {
         abort_unless($appointment->user_id === $request->user()->id, 404);
@@ -74,7 +74,7 @@ class AccountController extends Controller
         return view('account.prescription', ['a' => $appointment->load(['doctor', 'service']), 'p' => $p, 'attachmentUrl' => $attachmentUrl, 'attachmentDims' => Media::dims($p->attachment_path)]);
     }
 
-    /** صورة الروشتة المنشورة لحجز المريض نفسه */
+    /** The published prescription image for the patient's own appointment */
     public function prescriptionAttachment(Request $request, Appointment $appointment)
     {
         abort_unless($appointment->user_id === $request->user()->id, 404);
@@ -91,7 +91,7 @@ class AccountController extends Controller
 
     public function cancel(Request $request, Appointment $appointment)
     {
-        // المريض يلغي حجوزاته هو بس (404 لو حجز حد تاني)
+        // The patient cancels their own appointments only (404 for anyone else's appointment)
         abort_unless($appointment->user_id === $request->user()->id, 404);
 
         if (! in_array($appointment->status, [Appointment::PENDING, Appointment::CONFIRMED], true) || ! $appointment->isUpcoming()) {
@@ -108,7 +108,7 @@ class AccountController extends Controller
         return back()->with('ok', 'تم إلغاء الحجز.');
     }
 
-    /** فورم تغيير الميعاد للمريض (نفس فورم الموظف، لكن بلوك المريض) */
+    /** The reschedule form for the patient (the same form as staff, but scoped to the patient) */
     public function rescheduleForm(Request $request, Appointment $appointment)
     {
         abort_unless($appointment->user_id === $request->user()->id, 404);
@@ -122,7 +122,7 @@ class AccountController extends Controller
         ]);
     }
 
-    /** تنفيذ تغيير الميعاد: الحجز بيرجع «تحت المراجعة» لحد ما العيادة تؤكد */
+    /** Performs the reschedule: the appointment goes back to under review until the clinic confirms it */
     public function rescheduleUpdate(Request $request, Appointment $appointment)
     {
         abort_unless($appointment->user_id === $request->user()->id, 404);
@@ -157,7 +157,7 @@ class AccountController extends Controller
         $user = $request->user();
         $items = $user->notifications()->paginate(15);
         $unreadIds = $user->unreadNotifications()->pluck('id');
-        // نعرض الجديد متعلّم، وبعدين نعلّم الكل مقروء
+        // Show the new ones as unread, then mark everything read
         $view = view('account.notifications', ['items' => $items, 'unreadIds' => $unreadIds]);
         $user->unreadNotifications->markAsRead();
 

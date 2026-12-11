@@ -11,12 +11,12 @@ use App\Support\Prescriptions;
 use Illuminate\Http\Request;
 
 /**
- * v49: عرض الروشتة للطاقم بنفس شكل صفحة المريض العامة — نفس الـpartial بالظبط
- * (partials.prescription-card) اللي «تتبع علاجك» وحساب المريض بيستخدموه، فمفيش نسختين يفرقوا عن بعض.
+ * v49: showing the prescription to staff in exactly the same layout as the patient's public page
+ * (partials.prescription-card), the one track your treatment and the patient account use, so there are not two versions that drift apart.
  *
- * الصلاحية: المالك دايمًا، الدكتور على حجزه هو، والاستقبال/الإدارة بس لو المالك فعّل
- * receptionist_can_view_prescriptions (الافتراضي مقفول). الفحص هنا في السيرفر —
- * إخفاء العنصر من القائمة لوحده مش أمان.
+ * Permission: the owner always, the doctor on their own appointment, and reception or management only when the owner has turned on
+ * receptionist_can_view_prescriptions (off by default). The check is here on the server;
+ * hiding the element from the menu on its own is not security.
  */
 class PrescriptionViewController extends Controller
 {
@@ -24,14 +24,14 @@ class PrescriptionViewController extends Controller
     {
         $user = $request->user();
 
-        abort_unless($user && $user->isStaff(), 403);   // المريض/الزائر ليهم صفحاتهم
-        abort_unless(Prescriptions::canRead(), 403);    // الوحدة متوقفة = مفيش عرض
+        abort_unless($user && $user->isStaff(), 403);   // Patients and guests have their own pages
+        abort_unless(Prescriptions::canRead(), 403);    // The module is switched off, so there is nothing to show
         abort_unless(Appointment::visibleTo($user)->whereKey($appointment->id)->exists(), 404);
-        abort_unless(Prescriptions::canSeeContent($user), 403); // الاستقبال من غير الإعداد = 403
+        abort_unless(Prescriptions::canSeeContent($user), 403); // Reception without the setting gets a 403
 
         $a = $appointment->load(['doctor', 'service']);
 
-        if ($user->isDoctor()) { // دكتور تاني = 404 مش 403 (مايكشفش وجود الحجز)
+        if ($user->isDoctor()) { // Another doctor gets a 404, not a 403 (so the existence of the appointment is not revealed)
             abort_unless($a->doctor && $a->doctor->user_id === $user->id, 404);
         }
 

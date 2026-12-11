@@ -6,7 +6,7 @@ use App\Jobs\SendStaffTelegram;
 use App\Models\Appointment;
 use Illuminate\Support\Facades\Log;
 
-/** تنبيهات الموظفين الخارجية (Telegram). بتتبعت بس لو التوكن وChat ID متظبطين. */
+/** External staff alerts (Telegram). They are sent only when the token and the chat id are set. */
 class StaffAlerts
 {
     public static function newBooking(Appointment $a): void
@@ -16,7 +16,7 @@ class StaffAlerts
         }
         try {
             $a->loadMissing('doctor');
-            // خصوصية: مفيش اسم مريض ولا موبايل ولا ملاحظات، بس تفاصيل الميعاد والكود
+            // Privacy: no patient name, mobile or notes, only the appointment details and the code
             SendStaffTelegram::dispatch("حجز جديد ({$a->code})\nمع {$a->doctor->name}\nيوم {$a->date_label} الساعة {$a->time_label}");
         } catch (\Throwable $e) {
             Log::warning('staff alert failed: '.class_basename($e));

@@ -18,12 +18,12 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 /**
- * إدارة الأطباء: إضافة دكتور = ملف + حساب دخول في فورم واحدة (v5).
- * مفيش مفهوم "ربط حساب بدكتور" منفصل: الحساب بيتعمل مع الملف في نفس الخطوة.
+ * Doctor management: adding a doctor creates the profile and the sign-in account in one form (v5).
+ * There is no separate link-an-account-to-a-doctor step: the account is created with the profile in the same action.
  */
 class DoctorController extends Controller
 {
-    /** إيقاف/استئناف استقبال الحجوزات للدكتور مؤقتًا (الجدول والملف زي ما هما) */
+    /** Temporarily stop or resume bookings for a doctor (the schedule and the profile stay as they are) */
     public function toggleBookings(Request $request, Doctor $doctor)
     {
         $doctor->update(['accepting_bookings' => ! $doctor->accepting_bookings]);
@@ -32,7 +32,7 @@ class DoctorController extends Controller
         return back()->with('ok', $doctor->accepting_bookings ? 'استقبال الحجوزات اتفتح تاني.' : 'استقبال الحجوزات اتوقف مؤقتًا — المرضى مش هيقدروا يحجزوا معاه أونلاين.');
     }
 
-    /** تصريح الكتابة والنشر لدكتور محدد (الطبقة 3). بيسحب ويرجّع من غير ما يمسح أي روشتة. */
+    /** Writing and publishing permission for one doctor (layer 3). It withdraws and restores without deleting any prescription. */
     public function togglePrescribe(Doctor $doctor)
     {
         $doctor->update(['can_prescribe' => ! $doctor->can_prescribe]);
@@ -56,7 +56,7 @@ class DoctorController extends Controller
             'specialties' => Specialty::orderBy('name')->get(['id', 'name', 'is_active']),
             'services' => $allServices = Service::orderBy('name')->get(['id', 'name', 'is_active']),
             'selectedSpecialties' => [],
-            // زي سلوك النظام القديم: الدكتور الجديد بيقدّم كل الخدمات لحد ما المالك يشيل اللي مش بيقدّمه
+            // Like the old system's behaviour: a new doctor offers every service until the owner removes the ones they do not provide
             'selectedServices' => $allServices->mapWithKeys(fn ($s) => [$s->id => ['price' => null, 'duration' => null, 'active' => true]])->all(),
         ]);
     }
@@ -127,7 +127,7 @@ class DoctorController extends Controller
         DB::transaction(function () use ($doctor, $data, $request) {
             $doctor->update($data);
 
-            // دكتور قديم ملوش حساب؟ نقدر ننشئله حساب من نفس الفورم (اختياري)
+            // An existing doctor with no account? An account can be created for them from the same form (optional)
             if (! $doctor->user_id && $request->filled('username')) {
                 $login = $request->validate([
                     'username' => ['required', 'regex:'.self::USERNAME_REGEX, Rule::unique('users', 'username')],
@@ -155,7 +155,7 @@ class DoctorController extends Controller
 
     public function destroy(Doctor $doctor)
     {
-        // v53: ممنوع حذف مقدم خدمة عليه حجوزات (كان الـ cascade بيمسح الحجوزات معاه)
+        // v53: a provider that has appointments cannot be deleted (the cascade used to delete the appointments with it)
         $count = $doctor->appointments()->withTrashed()->count();
         if ($count > 0) {
             return back()->with('info', 'الدكتور ده عليه '.$count.' حجز، فمينفعش يتحذف. اقفل «ظاهر في الموقع» أو وقّف استقبال الحجوزات عشان ملفه وحجوزاته تفضل زي ما هي.');
@@ -163,7 +163,7 @@ class DoctorController extends Controller
 
         DB::transaction(function () use ($doctor) {
             Audit::log('doctor.deleted', $doctor);
-            // حذف حساب الدخول المرتبط بالدكتور مع ملفه
+            // Delete the sign-in account linked to the doctor along with the profile
             $account = $doctor->account;
             $doctor->forceFill(['user_id' => null])->save();
             $account?->delete();
@@ -174,8 +174,8 @@ class DoctorController extends Controller
     }
 
     /**
-     * تغيير مدة الميعاد مع وجود حجوزات جاية: كل حجز هيشغل من بدايته + المدة الجديدة،
-     * فلو ده هيعمل تداخل بالوقت بين حجزين موجودين نمنع التغيير ونقول الأكواد.
+     * Changing the appointment duration while future appointments exist: every appointment keeps its start plus the new duration,
+     * so if that would make two existing appointments overlap the change is refused and the codes are shown.
      */
     private function guardSlotOverlap(Doctor $doctor, int $newSlot): void
     {
@@ -231,12 +231,12 @@ class DoctorController extends Controller
             'clinic_percent' => 'nullable|integer|min:0|max:100',
         ]);
         unset($data['hours']);
-        // نوع الملف: دكتور / فني تحاليل / فني أشعة / أخصائي علاج طبيعي / وحدة داخل العيادة
+        // Provider type: doctor / lab technician / radiology technician / physiotherapist / a unit inside the clinic
         $type = $data['provider_type'] ?? ($doctor->provider_type ?? Doctor::TYPE_DOCTOR);
         $data['provider_type'] = array_key_exists($type, Doctor::TYPES) ? $type : Doctor::TYPE_DOCTOR;
-        // التخصص الأساسي: لازم للدكتور، ومش لازم للفني/الوحدة
+        // Primary specialty: required for a doctor, not for a technician or a unit
         $specialtyIds = array_values(array_unique(array_map('intval', (array) ($data['specialty_ids'] ?? []))));
-        // تعديل مش بيبعت التخصصات خالص (طلب جزئي): منمسحش تخصصات الدكتور
+        // An edit does not send specialties at all (a partial request), so the doctor's specialties are left alone
         if ($doctor && ! array_key_exists('specialty_ids', $data) && ! array_key_exists('specialty_id', $data) && $doctor->specialty_id) {
             $specialtyIds = [(int) $doctor->specialty_id];
         }
@@ -249,14 +249,14 @@ class DoctorController extends Controller
         }
         $data['specialty_id'] = $specialtyIds[0] ?? null;
         unset($data['specialty_ids'], $data['service_ids'], $data['service_price'], $data['service_duration']);
-        // نسبة العيادة: صاحب العيادة بس اللي يعدّلها (والمدير مايلمسهاش)
+        // Clinic percentage: only the clinic owner changes it (a manager cannot touch it)
         if (! $request->user()->isOwner()) {
             unset($data['clinic_percent']);
         }
-        // نسخة نصية للعرض (التخصص الأساسي)
+        // A text copy for display (the primary specialty)
         $data['specialty'] = $data['specialty_id'] ? (Specialty::whereKey($data['specialty_id'])->value('name') ?? '') : '';
         $data['is_active'] = $request->boolean('is_active');
-        // v45: الموقع بيسمح بـ6 دكاترة بس — بنرفض السابع من السيرفر مش من الواجهة بس
+        // v45: the site allows 6 doctors only, so the seventh is refused by the server, not just by the interface
         $wantsFeatured = $request->boolean('is_featured') && $data['provider_type'] === Doctor::TYPE_DOCTOR;
         if ($wantsFeatured && ! $doctor?->is_featured) {
             $featured = Doctor::where('is_featured', true)->where('is_active', true)->doctorsOnly()->count();
@@ -272,7 +272,7 @@ class DoctorController extends Controller
         return $data;
     }
 
-    /** تحديث تخصصات مقدم الخدمة والخدمات اللي بيقدّمها (بسعر ومدة لكل خدمة) */
+    /** Update the provider's specialties and the services they offer (with a price and a duration per service) */
     private function syncLinks(Doctor $doctor, Request $request): void
     {
         $specialtyIds = array_map('intval', (array) $request->input('specialty_ids', []));
@@ -282,7 +282,7 @@ class DoctorController extends Controller
         $doctor->specialties()->sync(array_values(array_unique($specialtyIds)));
 
         if (! $request->has('service_ids')) {
-            return; // الفورم مش باعت الخدمات: منلمسش الربط الحالي
+            return; // The form did not send services: leave the current links alone
         }
 
         $ids = array_map('intval', (array) $request->input('service_ids', []));
@@ -321,7 +321,7 @@ class DoctorController extends Controller
     {
         $h = [];
         foreach (array_keys(WorkingHour::DAYS) as $day) {
-            $off = $day === 5; // الجمعة إجازة
+            $off = $day === 5; // Friday is a day off
             $h[$day] = ['start_time' => $off ? '' : '10:00', 'end_time' => $off ? '' : '18:00', 'is_off' => $off];
         }
 

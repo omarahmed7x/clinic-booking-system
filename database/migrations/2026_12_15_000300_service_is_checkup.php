@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/** عمود «كشف جديد»: الخدمة الوحيدة اللي سعرها لكل دكتور، والباقي سعر واحد للمالك */
+/** The new examination column: the only service priced per doctor; the rest carry one price set by the owner */
 return new class extends Migration
 {
     public function up(): void

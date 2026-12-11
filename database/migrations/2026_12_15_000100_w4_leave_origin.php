@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    // مسار 4: مين أضاف الإجازة (الدكتور بنفسه ولا الإدارة)
+    // Path 4: who added the leave (the doctor themselves or management)
     public function up(): void
     {
         if (! Schema::hasTable('doctor_leaves') || Schema::hasColumn('doctor_leaves', 'created_by_role')) {

@@ -7,7 +7,7 @@ use App\Services\LoginThrottle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-/** دخول المرضى في الموقع العام. موظفو العيادة ليهم بوابتهم الخاصة. */
+/** Patient sign-in on the public site. Clinic staff have their own area. */
 class LoginController extends Controller
 {
     private const THROTTLE_SCOPE = 'patient';

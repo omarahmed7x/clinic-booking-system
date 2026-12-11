@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    // مسار 4: الدكتور يقفل الحالة بعد ما يخلص روشتته، فبتخرج من قائمته (الاستقبال والإدارة لسه بيشوفوها)
+    // Path 4: the doctor closes the case once the prescription is done, so it leaves their list (reception and management still see it)
     public function up(): void
     {
         if (Schema::hasTable('appointments') && ! Schema::hasColumn('appointments', 'closed_by_doctor_at')) {

@@ -6,16 +6,16 @@ use App\Models\Doctor;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * ألوان أفاتار الأطباء كـCSS classes (dcol-<id>) بدل style مضمّن —
- * ده اللي بيسمح لـCSP يقفل style-src من غير 'unsafe-inline'.
- * الألوان محفوظة في قاعدة البيانات، فأي لون مش hex سداسي بيتجاهل (مفيش حقن CSS).
+ * Doctor avatar colours as CSS classes (dcol-<id>) instead of an inline style;
+ * that is what lets the CSP close style-src without 'unsafe-inline'.
+ * The colours are stored in the database, so any colour that is not a six-digit hex is ignored (no CSS injection).
  */
 class DoctorColors
 {
     public static function css(): string
     {
         return Cache::remember('doctor-colors-css', 600, function () {
-            // كل دكتور لازم ياخد لون: لو مفيش لون محفوظ أو اللون مش hex، بناخد لون من الباليت
+            // Every doctor has to get a colour: when none is stored or the value is not hex, one is taken from the palette
             $rules = Doctor::query()->get(['id', 'color'])
                 ->map(function ($d) {
                     $color = (string) $d->color;

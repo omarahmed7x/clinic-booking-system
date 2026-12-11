@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('appointments', function (Blueprint $table) {
-            // الحجوزات القديمة (من غير حساب) بتفضل user_id = null
+            // Older appointments (with no account) keep user_id = null
             $table->foreignId('user_id')->nullable()->after('id')->constrained()->nullOnDelete();
             $table->string('cancelled_by', 20)->nullable();   // patient | staff
             $table->timestamp('confirmed_at')->nullable();

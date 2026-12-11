@@ -6,8 +6,8 @@ use App\Models\Appointment;
 use Illuminate\Notifications\Notification;
 
 /**
- * إشعار داخلي للدكتور لما الاستقبال يطلب منه روشتة.
- * من غير أي بيانات مريض ومن غير كود الحجز: اليوم والوقت واسم الدكتور بس.
+ * An internal notification for the doctor when reception requests a prescription from them.
+ * With no patient data and no booking code: only the day, the time and the doctor's name.
  */
 class PrescriptionRequestedForDoctor extends Notification
 {

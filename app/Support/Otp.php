@@ -10,10 +10,10 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 /**
- * OTP لتأكيد موبايل الزائر وقت الحجز (لما الميزة متفعّلة من الإعدادات).
- * - الكود 6 أرقام، بيتخزن كـ hash في الكاش 10 دقائق (مش نص صريح).
- * - الإرسال عن طريق مزوّد الرسائل الحالي (الافتراضي log — مفيش إرسال حقيقي).
- * - rate limit على الإرسال لكل رقم وكل IP، وحد لمحاولات التخمين.
+ * OTP for confirming a guest's mobile at booking time (when the feature is on in the settings).
+ * - The code is 6 digits, stored as a hash in the cache for 10 minutes (never in plain text).
+ * - Sending goes through the current message provider (log by default, which does not really send).
+ * - Rate limits on sending per number and per IP, plus a limit on guessing attempts.
  */
 class Otp
 {
@@ -21,9 +21,9 @@ class Otp
 
     public const MAX_VERIFY_ATTEMPTS = 5;
 
-    public const MAX_SENDS_PER_PHONE = 3; // في 10 دقائق
+    public const MAX_SENDS_PER_PHONE = 3; // in 10 minutes
 
-    public const MAX_SENDS_PER_IP = 10; // في الساعة
+    public const MAX_SENDS_PER_IP = 10; // per hour
 
     public static function enabled(): bool
     {
@@ -31,8 +31,8 @@ class Otp
     }
 
     /**
-     * قناة توصيل الكود: phone لو فيه مزوّد رسائل حقيقي، email لو الإيميل (SMTP) متظبط،
-     * null لو مفيش أي قناة حقيقية (الكود هيتسجّل في اللوج بس).
+     * The channel that delivers the code: phone when there is a real message provider, email when email (SMTP) is set up,
+     * and null when there is no real channel (the code is only written to the log).
      */
     public static function channel(): ?string
     {
@@ -43,14 +43,14 @@ class Otp
         return EmailChannel::available() ? 'email' : null;
     }
 
-    /** إرسال كود جديد مسموح للرقم/الآي بي ده ولا لأ؟ */
+    /** Is a new code allowed to be sent to this number or IP? */
     public static function sendAllowed(string $phone, string $ip): bool
     {
         return ! RateLimiter::tooManyAttempts('otp-phone:'.sha1($phone), self::MAX_SENDS_PER_PHONE)
             && ! RateLimiter::tooManyAttempts('otp-ip:'.sha1($ip), self::MAX_SENDS_PER_IP);
     }
 
-    /** إنشاء كود جديد وإرساله بالمزوّد. بيرجع التوكن اللي بيتخزن في السيشن. */
+    /** Creating a new code and sending it through the provider. It returns the token stored in the session. */
     public static function issue(array $payload, string $phone, string $ip, ?string $email = null): string
     {
         RateLimiter::hit('otp-phone:'.sha1($phone), self::TTL_MINUTES * 60);
@@ -82,7 +82,7 @@ class Otp
         return is_array($e) ? $e : null;
     }
 
-    /** تحقق من الكود (من غير مسح البيانات — المسح بيتم عند نجاح الحجز) */
+    /** Checking the code (without clearing the data; clearing happens when the booking succeeds) */
     public static function verify(string $token, string $code): bool
     {
         $key = 'booking-otp:'.$token;
@@ -101,7 +101,7 @@ class Otp
         return hash_equals($entry['code_hash'], hash('sha256', $code.'|'.$token));
     }
 
-    /** استخراج بيانات الحجز ومسح الكود (استخدام واحد بس) */
+    /** Taking out the booking data and clearing the code (single use only) */
     public static function pullPayload(string $token): ?array
     {
         $entry = self::entry($token);

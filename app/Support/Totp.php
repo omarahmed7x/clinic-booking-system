@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-/** TOTP (RFC 6238): 6 أرقام، 30 ثانية، HMAC-SHA1. متوافق مع Google/Microsoft Authenticator. */
+/** TOTP (RFC 6238): 6 digits, 30 seconds, HMAC-SHA1. Compatible with Google and Microsoft Authenticator. */
 class Totp
 {
     private const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -51,7 +51,7 @@ class Totp
         return str_pad((string) ($n % 1000000), 6, '0', STR_PAD_LEFT);
     }
 
-    /** @return int|null رقم الـ step لو الكود صح (±30 ثانية)، وإلا null */
+    /** @return int|null the step number when the code is right (within 30 seconds), otherwise null */
     public static function verify(string $secret, string $code, ?int $now = null): ?int
     {
         $code = preg_replace('/\s/', '', $code);

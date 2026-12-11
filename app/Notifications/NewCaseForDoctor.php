@@ -6,8 +6,8 @@ use App\Models\Appointment;
 use Illuminate\Notifications\Notification;
 
 /**
- * إشعار الدكتور لما حالة تتسجل له شخصيًا.
- * من غير اسم المريض ومن غير كود الحجز (خصوصية): اليوم والتاريخ والوقت واسم الدكتور بس.
+ * A notification for the doctor when a case is recorded for them personally.
+ * Without the patient's name and without the booking code (privacy): only the day, date, time and the doctor's name.
  */
 class NewCaseForDoctor extends Notification
 {

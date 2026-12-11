@@ -8,7 +8,7 @@ use App\Support\Prescriptions;
 use Closure;
 use Illuminate\Http\Request;
 
-/** حارس وحدة الروشتات: prescriptions:read أو prescriptions:write. بيسأل App\Support\Prescriptions بس. */
+/** The prescriptions module guard: prescriptions:read or prescriptions:write. It asks App\Support\Prescriptions only. */
 class EnsurePrescriptions
 {
     public function handle(Request $request, Closure $next, string $need = 'read')

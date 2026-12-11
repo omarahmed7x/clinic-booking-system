@@ -12,7 +12,7 @@ class WorkingHour extends Model
 
     protected $casts = ['is_off' => 'boolean'];
 
-    /** المواعيد الافتراضية لما الدكتور لسه مضفش ساعات (نفس اللي بتظهر في صفحة جدوله) */
+    /** The default hours while a doctor has not added their own (the same ones shown on their schedule page) */
     public const DEFAULT_START = '10:00';
 
     public const DEFAULT_END = '18:00';

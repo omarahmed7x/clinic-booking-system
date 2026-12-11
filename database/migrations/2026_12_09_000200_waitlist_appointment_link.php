@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** ربط عنصر قائمة الانتظار بالحجز الفعلي الناتج عنه (لو اتحجز فعلًا من الاستقبال) */
+/** Linking a waitlist entry to the appointment that came out of it (when it was actually booked from reception) */
 return new class extends Migration
 {
     public function up(): void

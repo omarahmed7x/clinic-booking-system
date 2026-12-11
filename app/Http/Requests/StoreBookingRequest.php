@@ -6,7 +6,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** التحقق من فورم الحجز العام (اتفصل من الكنترولر). */
+/** Validation for the public booking form (split out of the controller). */
 class StoreBookingRequest extends FormRequest
 {
     public function authorize(): bool
@@ -17,11 +17,11 @@ class StoreBookingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // v53: مين مطلوب (تخصص/دكتور) بيتحدد من إعدادات الخدمة، والتحقق النهائي في BookingRules
+            // v53: what is required (specialty and doctor) comes from the service settings, and the final check is in BookingRules
             'doctor_id' => 'nullable|exists:doctors,id',
             'specialty_id' => 'nullable|exists:specialties,id',
             'service_id' => 'nullable|exists:services,id',
-            // إعادة الكشف: كود الحجز السابق (التحقق الكامل على السيرفر)
+            // Re-examination: the previous booking code (the full check is on the server)
             'previous_code' => 'nullable|string|max:12',
             'date' => 'required|date_format:Y-m-d',
             'time' => 'required|date_format:H:i',
@@ -29,11 +29,11 @@ class StoreBookingRequest extends FormRequest
             'patient_phone' => ['required', 'regex:'.RegisterController::PHONE_REGEX],
             'notes' => 'nullable|string|max:500',
             'patient_email' => 'nullable|email:rfc|max:120',
-            // v7: طرق الدفع معطّلة، الحجز دايمًا كاش عند الزيارة، وأي قيمة جاية من الفورم بتتجاهل
+            // v7: payment methods are disabled, the booking is always cash at the visit, and any value coming from the form is ignored
             'payment_method' => ['nullable', 'string', Rule::in(['cash'])],
             'payment_reference' => 'nullable|string|max:0',
             'privacy' => ['accepted'],
-            // مصيدة بوتات: الخانة مخفية، ولو اتملت الطلب بيترفض
+            // A bot trap: the field is hidden, and the request is refused if it is filled in
             'website' => ['nullable', 'prohibited'],
         ];
     }

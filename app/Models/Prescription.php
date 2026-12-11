@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** روشتة مريض مربوطة بحجز. التعديل بعد النشر بينشئ نسخة جديدة (version) وبيحافظ على القديم. */
+/** A patient prescription tied to an appointment. Editing after publishing creates a new version and keeps the old one. */
 class Prescription extends Model
 {
     protected static function booted(): void
@@ -46,31 +46,31 @@ class Prescription extends Model
         return $this->status === 'published';
     }
 
-    /** في صورة روشتة مرفوعة (مكتوبة بخط اليد)؟ */
+    /** Does it have an uploaded (handwritten) prescription image? */
     public function hasAttachment(): bool
     {
         return (bool) $this->attachment_path;
     }
 
-    /** أحدث نسخة لحجز معين (أيًا كانت حالتها) */
+    /** The latest version for a given appointment (whatever its status) */
     public static function latestFor(int $appointmentId): ?self
     {
         return static::where('appointment_id', $appointmentId)->orderByDesc('version')->first();
     }
 
-    /** أحدث نسخة منشورة لحجز معين */
+    /** The latest published version for a given appointment */
     public static function publishedFor(int $appointmentId): ?self
     {
         return static::where('appointment_id', $appointmentId)->where('status', 'published')->orderByDesc('version')->first();
     }
 
-    /** نسخة مسودة قابلة للتعديل: لو آخر نسخة منشورة بنعمل نسخة جديدة */
+    /** An editable draft version: when the last version is published a new one is created */
     public function editableDraft(): self
     {
         if (! $this->isPublished()) {
             return $this;
         }
-        // المرفق بيتورث للمسودة الجديدة (الملف القديم بيفضل للنسخة المنشورة؛ الرفع الجديد بينشئ ملف للنسخة الجديدة)
+        // The attachment is inherited by the new draft (the old file stays with the published version, and a new upload creates a file for the new version)
         $draft = $this->replicate(['status', 'version', 'published_at']);
         $draft->status = 'draft';
         $draft->version = $this->version + 1;

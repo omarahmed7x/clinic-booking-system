@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** Rx-2: طلبات الروشتة من الاستقبال للدكتور + سجل تعليمات الاستلام. مفيش أي عمود فيه محتوى طبي. */
+/** Rx-2: prescription requests from reception to the doctor, plus a log of collection instructions. No column here holds medical content. */
 return new class extends Migration
 {
     public function up(): void
@@ -16,7 +16,7 @@ return new class extends Migration
             $t->foreignId('requested_by')->nullable()->constrained('users')->nullOnDelete();
             $t->string('status', 20)->default('pending'); // pending|fulfilled|declined|cancelled|expired
             $t->string('reason_code', 30)->nullable();
-            $t->text('note')->nullable(); // مشفر (200 حرف بحد أقصى)
+            $t->text('note')->nullable(); // encrypted (200 characters at most)
             $t->string('decline_code', 30)->nullable();
             $t->foreignId('resolved_by')->nullable()->constrained('users')->nullOnDelete();
             $t->timestamp('resolved_at')->nullable();
@@ -31,7 +31,7 @@ return new class extends Migration
             $t->foreignId('prescription_id')->nullable()->constrained()->nullOnDelete();
             $t->foreignId('sent_by')->nullable()->constrained('users')->nullOnDelete();
             $t->string('channel', 30)->default('whatsapp_manual');
-            $t->json('verified')->nullable(); // {code,name,phone4} صح/غلط فقط
+            $t->json('verified')->nullable(); // the code, name and last 4 phone digits, right or wrong only
             $t->timestamp('created_at')->nullable();
             $t->index(['appointment_id', 'created_at']);
             $t->index(['sent_by', 'created_at']);

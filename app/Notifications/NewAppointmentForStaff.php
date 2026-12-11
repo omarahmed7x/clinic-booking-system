@@ -5,7 +5,7 @@ namespace App\Notifications;
 use App\Models\Appointment;
 use Illuminate\Notifications\Notification;
 
-/** إشعار داخلي للموظفين لما حجز جديد يتعمل من الموقع. قاعدة بيانات بس (مفيش إرسال خارجي). */
+/** An internal notification for staff when a new appointment is made from the site. Database only (no external sending). */
 class NewAppointmentForStaff extends Notification
 {
     public function __construct(public Appointment $appointment) {}

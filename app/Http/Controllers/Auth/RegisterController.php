@@ -32,7 +32,7 @@ class RegisterController extends Controller
             'password.confirmed' => 'كلمتين السر مش متطابقين',
         ]);
 
-        // الدور بيتحط هنا بالكود: التسجيل العام بيعمل مريض بس
+        // The role is set here in code: public registration creates a patient only
         $user = User::createWithRole([
             'name' => $data['name'],
             'email' => strtolower($data['email']),

@@ -13,9 +13,9 @@ return new class extends Migration
             $table->string('name');
             $table->string('specialty');
             $table->text('bio')->nullable();
-            $table->unsignedInteger('fee')->default(0);            // سعر الكشف بالجنيه
-            $table->unsignedSmallInteger('slot_minutes')->default(30); // مدة الموعد
-            $table->string('color', 20)->default('#0d9488');        // لون الأفاتار
+            $table->unsignedInteger('fee')->default(0);            // The examination fee in pounds
+            $table->unsignedSmallInteger('slot_minutes')->default(30); // The appointment length
+            $table->string('color', 20)->default('#0d9488');        // The avatar colour
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
@@ -30,7 +30,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // ساعات العمل: صف لكل يوم من أيام الأسبوع لكل دكتور (0 = الأحد ... 6 = السبت)
+        // Working hours: one row per weekday per doctor (0 = Sunday ... 6 = Saturday)
         Schema::create('working_hours', function (Blueprint $table) {
             $table->id();
             $table->foreignId('doctor_id')->constrained()->cascadeOnDelete();
@@ -53,8 +53,8 @@ return new class extends Migration
             $table->time('start_time');
             $table->time('end_time');
             $table->string('status', 20)->default('pending'); // pending | confirmed | cancelled
-            // مفتاح فريد يمنع الحجز المزدوج على مستوى قاعدة البيانات.
-            // بيتحول لـ NULL عند الإلغاء فيرجع الميعاد متاح.
+            // A unique key that prevents a double booking at the database level.
+            // It becomes NULL on cancellation, which frees the slot again.
             $table->string('slot_key')->nullable()->unique();
             $table->timestamps();
             $table->index(['date', 'status']);

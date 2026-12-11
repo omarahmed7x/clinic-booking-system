@@ -4,7 +4,7 @@ namespace App\Support;
 
 use App\Models\Setting;
 
-/** صيغة الوقت في كل الموقع: 12 ساعة (افتراضي) أو 24 ساعة — إعداد واحد للمالك */
+/** The time format across the site: 12 hours (the default) or 24 hours, a single owner setting */
 class TimeFmt
 {
     public static function is24(): bool
@@ -12,7 +12,7 @@ class TimeFmt
         return Setting::get('time_format', '12') === '24';
     }
 
-    /** '14:30' => '2:30 م' أو '14:30' حسب الإعداد */
+    /** '14:30' becomes the 12-hour form with the Arabic am/pm marker, or stays '14:30', depending on the setting */
     public static function display(?string $time): string
     {
         if (! $time) {
@@ -29,7 +29,7 @@ class TimeFmt
         return sprintf('%d:%02d %s', $h12, $m, $suffix);
     }
 
-    /** للساعات في الجداول: من - لـ */
+    /** For hours in tables: from and to */
     public static function range(?string $from, ?string $to): string
     {
         return self::display($from).' - '.self::display($to);

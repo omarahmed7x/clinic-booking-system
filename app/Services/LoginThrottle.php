@@ -5,15 +5,15 @@ namespace App\Services;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * حماية تسجيل الدخول من التخمين (brute force):
- * بعد 5 محاولات غلط لنفس الحساب من نفس الجهاز بيتقفل مؤقتًا، ومدة القفل بتزيد تدريجيًا
- * (دقيقة ثم 5 ثم 15 ثم 30 ثم ساعة). مفيش قفل دائم. وبيظهر للمستخدم رسالة "استنى X دقيقة". النجاح بيصفّر العداد.
+ * Protecting sign-in against brute force:
+ * after 5 wrong attempts for the same account from the same device it locks temporarily, and the lock grows
+ * (a minute, then 5, then 15, then 30, then an hour). There is no permanent lock. The user sees a wait X minutes message. A success resets the counter.
  */
 class LoginThrottle
 {
     public const MAX_ATTEMPTS = 5;
 
-    /** مدة القفل بالثواني بتزيد كل مرة: دقيقة، 5، 15، 30، ساعة (والعداد بيتصفّر بعد 24 ساعة من غير قفل) */
+    /** The lock duration in seconds grows each time: a minute, 5, 15, 30, an hour (and the counter resets after 24 hours without a lock) */
     public const LOCK_STEPS = [60, 300, 900, 1800, 3600];
 
     private function attemptsKey(string $scope, string $identifier): string
@@ -31,7 +31,7 @@ class LoginThrottle
         return sha1($scope.'|'.mb_strtolower(trim($identifier)));
     }
 
-    /** ثواني القفل المتبقية، أو null لو مفيش قفل */
+    /** The remaining lock seconds, or null when there is no lock */
     public function lockedFor(string $scope, string $identifier): ?int
     {
         $until = Cache::get($this->lockKey($scope, $identifier));
@@ -43,7 +43,7 @@ class LoginThrottle
         return $remaining > 0 ? $remaining : null;
     }
 
-    /** رسالة جاهزة بالدقايق المتبقية */
+    /** A ready-made message with the remaining minutes */
     public static function lockedMessage(int $seconds): string
     {
         $minutes = max(1, (int) ceil($seconds / 60));
@@ -51,7 +51,7 @@ class LoginThrottle
         return "محاولات دخول كتير غلط. استنى {$minutes} دقيقة وجرب تاني.";
     }
 
-    /** سجّل محاولة غلط وارجع ثواني القفل لو وصلنا للحد */
+    /** Record a wrong attempt and return the lock seconds if the limit was reached */
     public function hit(string $scope, string $identifier): ?int
     {
         $key = $this->attemptsKey($scope, $identifier);

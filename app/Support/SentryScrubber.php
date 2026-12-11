@@ -3,8 +3,8 @@
 namespace App\Support;
 
 /**
- * تنضيف أحداث الأخطاء قبل ما تتبعت لأي خدمة خارجية (Sentry مثلًا): بيشيل أي بيانات مريض.
- * Sentry نفسه اختياري ومش متسطّب (محتاج حساب). التفاصيل في README.
+ * Scrubbing error events before they are sent to any external service (Sentry, for example): it removes any patient data.
+ * Sentry itself is optional and not installed (it needs an account). The details are in the README.
  */
 class SentryScrubber
 {

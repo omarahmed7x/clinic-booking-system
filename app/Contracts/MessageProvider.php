@@ -3,14 +3,14 @@
 namespace App\Contracts;
 
 /**
- * واجهة مزوّد الرسائل (SMS / واتساب). أي مزوّد حقيقي (Twilio، مزوّد محلي، WhatsApp API)
- * بيعمل implement للواجهة دي ويتسجّل في AppServiceProvider + MESSAGE_PROVIDER في .env.
+ * Message provider interface (SMS / WhatsApp). Any real provider (Twilio, a local provider, the WhatsApp API)
+ * implements this interface and is registered in AppServiceProvider plus MESSAGE_PROVIDER in .env.
  */
 interface MessageProvider
 {
-    /** إرسال رسالة نصية لرقم موبايل. بيرجع true لو المزوّد قبل الإرسال. */
+    /** Sends a text message to a mobile number. Returns true when the provider accepted it for sending. */
     public function send(string $to, string $message): bool;
 
-    /** اسم الدرايفر الحالي (log مثلًا) — بيظهر في الواجهة بصراحة */
+    /** Name of the current driver (log, for example), shown plainly in the interface */
     public function driver(): string;
 }

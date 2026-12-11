@@ -5,22 +5,22 @@ namespace App\Support;
 use App\Models\Appointment;
 use App\Models\Setting;
 
-/** تطبيع أرقام الموبايل المصرية وبناء روابط واتساب واتصال. */
+/** Normalising Egyptian mobile numbers and building WhatsApp and call links. */
 class WhatsApp
 {
-    /** رقم بصيغة wa.me الدولية: 20XXXXXXXXXX (يشيل الصفر والمسافات والشرطات و+20) */
+    /** The number in the international wa.me form: 20XXXXXXXXXX (it drops the zero, spaces, dashes and +20) */
     public static function number(string $phone): string
     {
         $digits = preg_replace('/\D+/', '', $phone);
-        // 0020 / +20 / 20 في الأول
+        // 0020, +20 or 20 at the start
         $digits = preg_replace('/^(00)?20/', '', $digits);
-        // صفر محلي في الأول
+        // a local zero at the start
         $digits = preg_replace('/^0+/', '', $digits);
 
         return '20'.$digits;
     }
 
-    /** رابط فتح محادثة واتساب مع رسالة جاهزة */
+    /** A link that opens a WhatsApp conversation with a prepared message */
     public static function chatUrl(Appointment $a, ?string $message = null): string
     {
         if (Appointment::viewerIsDoctor()) {
@@ -38,7 +38,7 @@ class WhatsApp
         return "أهلًا {$a->patient_name}، معاك {$clinic}. بخصوص حجزك رقم {$a->code} يوم {$a->date_label} الساعة {$a->time_label}.";
     }
 
-    /** رسالة تأكيد الحجز — بيبعتها الموظف بنفسه من واتساب (مفيش إرسال تلقائي) */
+    /** The booking confirmation message, which the staff member sends themselves from WhatsApp (there is no automated sending) */
     public static function confirmMessage(Appointment $a): string
     {
         $clinic = Setting::get('clinic_name', config('clinic.name'));
@@ -46,7 +46,7 @@ class WhatsApp
         return "أهلًا {$a->patient_name}، معاك {$clinic}. حجزك رقم {$a->code} مع {$a->doctor->name} يوم {$a->date_label} الساعة {$a->time_label} اتأكد ✅ نستناك في الميعاد، ولو عايز تغيّره رد علينا هنا.";
     }
 
-    /** رسالة تذكير (قالب قابل للتعديل من الإعدادات، مع بدائل {اسم} {دكتور} {يوم} {ساعة} {كود}) */
+    /** The reminder message (a template editable from the settings, with placeholders for the name, doctor, day, time and code) */
     public static function reminderMessage(Appointment $a): string
     {
         $template = (string) Setting::get('reminder_template', '');
@@ -63,7 +63,7 @@ class WhatsApp
         ]);
     }
 
-    /** رابط اتصال tel: بصيغة دولية */
+    /** A tel: call link in international form */
     public static function telUrl(?string $phone): string
     {
         if (Appointment::viewerIsDoctor() || ! filled($phone)) {

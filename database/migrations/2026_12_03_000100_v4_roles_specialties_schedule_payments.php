@@ -6,8 +6,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * النسخة 4: أدوار (admin/doctor)، تخصصات، جدول الدكتور (استراحات/إجازات/أيام استثنائية)،
- * إعدادات، مدفوعات كاش، و2FA للموظفين. بيانات v3 بتتحوّل تلقائيًا.
+ * Version 4: roles (admin/doctor), specialties, the doctor's schedule (breaks, leave, exceptional days),
+ * settings, cash payments, and two-factor for staff. The v3 data is converted automatically.
  */
 return new class extends Migration
 {
@@ -28,7 +28,7 @@ return new class extends Migration
             $table->unsignedSmallInteger('max_per_day')->nullable();
         });
 
-        // التخصصات الموجودة كنص عند الدكاترة تتحوّل لجدول
+        // The specialties stored as text on doctors move into their own table
         foreach (DB::table('doctors')->whereNotNull('specialty')->distinct()->pluck('specialty') as $name) {
             $id = DB::table('specialties')->insertGetId(['name' => $name, 'icon' => 'stethoscope', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
             DB::table('doctors')->where('specialty', $name)->update(['specialty_id' => $id]);
@@ -37,7 +37,7 @@ return new class extends Migration
         Schema::create('doctor_breaks', function (Blueprint $table) {
             $table->id();
             $table->foreignId('doctor_id')->constrained()->cascadeOnDelete();
-            $table->unsignedTinyInteger('weekday'); // 0 = الأحد
+            $table->unsignedTinyInteger('weekday'); // 0 = Sunday
             $table->time('start_time');
             $table->time('end_time');
             $table->index(['doctor_id', 'weekday']);
@@ -51,7 +51,7 @@ return new class extends Migration
             $table->unique(['doctor_id', 'date']);
         });
 
-        // يوم استثنائي: ساعات مختلفة ليوم معين بدل الجدول الأسبوعي
+        // An exceptional day: different hours for one particular day instead of the weekly schedule
         Schema::create('doctor_exceptions', function (Blueprint $table) {
             $table->id();
             $table->foreignId('doctor_id')->constrained()->cascadeOnDelete();
@@ -72,7 +72,7 @@ return new class extends Migration
         });
         DB::statement('UPDATE appointments SET amount_due = COALESCE((SELECT fee FROM doctors WHERE doctors.id = appointments.doctor_id), 0)');
 
-        // دفع كاش بس. مفيش بيانات كروت. التأكيد مش معناه إنه دفع.
+        // Cash payment only. No card data. A confirmation does not mean the appointment was paid.
         Schema::create('payments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('appointment_id')->constrained()->cascadeOnDelete();
@@ -106,7 +106,7 @@ return new class extends Migration
         Schema::dropIfExists('doctor_leaves');
         Schema::dropIfExists('doctor_breaks');
         Schema::table('doctors', function (Blueprint $table) {
-            $table->dropUnique(['user_id']); // لازم قبل حذف العمود في SQLite
+            $table->dropUnique(['user_id']); // Required before dropping the column in SQLite
             $table->dropConstrainedForeignId('user_id');
             $table->dropConstrainedForeignId('specialty_id');
             $table->dropColumn('max_per_day');

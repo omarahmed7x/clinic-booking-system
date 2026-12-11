@@ -8,7 +8,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 
-/** تنبيه Telegram للموظفين في الـ queue (فشله ما يأثرش على الحجز). */
+/** A Telegram alert for staff in the queue (a failure does not affect the booking). */
 class SendStaffTelegram implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable;

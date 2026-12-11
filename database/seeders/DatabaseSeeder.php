@@ -35,18 +35,18 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        // v61: قرار الديمو بيتحسب الأول، لأن فرع production تحت كان بيولّد كلمة سر عشوائية
-        // من غير أي شرط — يعني ديمو شغال على APP_ENV=production كان هياخد كلمة سر عشوائية
-        // والباقي زي ما هو: البانر يقول password123 ومحدش يقدر يدخل.
-        // env() بترجّع true بوليانية، فمقارنة `env('DEMO_MODE') === 'true'` القديمة كانت بتفشل دايمًا.
+        // v61: the demo decision is taken first, because the production branch below used to generate a random password
+        // with no condition at all, meaning a demo running on APP_ENV=production would take a random password
+        // and the rest stayed as it was: the banner said password123 and nobody could sign in.
+        // env() returns a boolean true, so the old `env('DEMO_MODE') === 'true'` comparison always failed.
         $demoMode = (bool) config('clinic.demo');
 
-        // أمان: في production ممنوع السيدر إلا بـ --force صريح، وكلمة السر بتتولّد
-        // عشوائي وتتطبع في الكونسول مرة واحدة بدل الثابتة المعروفة.
+        // Safety: in production the seeder is refused without an explicit --force, and the password is generated
+        // randomly and printed to the console once, instead of the known fixed one.
         if (app()->environment('production')) {
             $forced = false;
             try {
-                $forced = (bool) $this->command?->option('force'); // db:seed ومigrate:fresh الاتنين عندهم --force
+                $forced = (bool) $this->command?->option('force'); // both db:seed and migrate:fresh have --force
             } catch (\Throwable) {
                 $forced = false;
             }
@@ -64,16 +64,16 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        // أمان: كلمة السر الثابتة (password123) للديمو المحلي الصريح أو الاختبارات بس.
-        // أي تشغيل حقيقي (Docker بدون DEMO_MODE=true، أو سيرفر) بيولّد كلمة سر عشوائية تتطبع مرة واحدة.
+        // Safety: the fixed password (password123) is for an explicit local demo or the tests only.
+        // Any real run (Docker without DEMO_MODE=true, or a server) generates a random password printed once.
         if (! $demoMode && ! app()->environment('testing')) {
             $this->seedPassword = Str::random(14);
             $this->command?->warn('كلمة السر المؤقتة للحسابات التجريبية: '.$this->seedPassword);
             $this->command?->warn('سجّلها دلوقتي (مش هتتعرض تاني) وغيّرها فورًا بعد أول دخول.');
         }
 
-        // حسابات تجريبية. لو الحساب موجود منلمسوش.
-        // !! غيّر الباسوردات دي أو احذف الحسابات قبل ما تنشر الموقع لعيادة حقيقية !!
+        // Demo accounts. An account that already exists is left alone.
+        // !! Change these passwords or delete these accounts before putting the site in front of a real clinic !!
         $this->account(['username' => 'owner', 'name' => 'صاحب العيادة'], User::OWNER);
         $this->account(['username' => 'admin', 'name' => 'مدير العيادة'], User::ADMIN);
         $this->account(['username' => 'secretary', 'name' => 'سكرتير العيادة'], User::SECRETARY);
@@ -108,7 +108,7 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        // حساب دكتور تجريبي مربوط بملف أول دكتور
+        // A demo doctor account linked to the first doctor's profile
         $firstDoctor = Doctor::where('name', 'د. أحمد سمير')->first();
         if ($firstDoctor) {
             $docUser = $this->account(['username' => 'doctor', 'name' => 'د. أحمد سمير'], User::DOCTOR);
@@ -118,7 +118,7 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        // v53: مقدمو خدمة مش أطباء (فني تحاليل / فني أشعة / أخصائي علاج طبيعي) — نفس جدول doctors بنوع مختلف
+        // v53: providers who are not doctors (a lab technician, a radiology technician, a physiotherapist) in the same doctors table with a different type
         $extraProviders = [
             ['أ. سارة فتحي', 'علاج طبيعي', 'أخصائي علاج طبيعي وتأهيل بعد الإصابات والعمليات.', 250, 45, '#0f766e', [0, 2, 4], '12:00', '18:00', Doctor::TYPE_PHYSIO],
             ['أ. محمود صبري', '', 'فني تحاليل معملية داخل العيادة.', 0, 15, '#0369a1', [0, 1, 2, 3, 4], '09:00', '15:00', Doctor::TYPE_LAB],
@@ -139,7 +139,7 @@ class DatabaseSeeder extends Seeder
             $provider->specialties()->sync($spec ? [$specIds[$spec]] : []);
         }
 
-        // v53: الخدمات — تصنيف + وضع الحجز (تخصص؟ دكتور؟) + المدة + إعادة الكشف
+        // v53: the services, with a category, a booking mode (specialty? doctor?), a duration and re-examination
         $services = [
             ['كشف جديد', 'كشف وتشخيص كامل مع كتابة العلاج والتوصيات.', 'الكشف', null, 'stethoscope', true, true, true, 30, false],
             ['إعادة كشف', 'متابعة خلال 14 يوم من الكشف الأول بسعر مخفض.', 'الكشف', 150, 'repeat', false, true, true, 15, true],
@@ -161,18 +161,18 @@ class DatabaseSeeder extends Seeder
                 'price' => $price === null ? 0 : $price, 'price_set' => $price !== null,
             ]);
         }
-        // الخدمات الفرعية تحت «تحاليل وأشعة» (اختيارية — العيادة مش مجبرة عليها)
+        // Sub-services under lab tests and radiology (optional; the clinic is not forced to use them)
         $group = $serviceModels['تحاليل وأشعة'];
         foreach (['تحاليل دم', 'تحاليل بول', 'سونار', 'أشعة عادية'] as $child) {
             $serviceModels[$child]->update(['parent_id' => $group->id]);
         }
 
-        // ربط الخدمات بالتخصصات (فاضي = متاحة لكل التخصصات)
+        // Linking services to specialties (empty means available to every specialty)
         $serviceModels['تطعيمات الأطفال']->specialties()->sync([$specIds['أطفال']]);
         $serviceModels['متابعة حمل']->specialties()->sync([$specIds['نساء وتوليد']]);
         $serviceModels['جلسات علاج طبيعي']->specialties()->sync([$specIds['علاج طبيعي']]);
 
-        // مين بيقدّم إيه (سعر ومدة مخصوصين لو مختلفين)
+        // Who offers what (a specific price and duration when they differ)
         $linkProviders = function (string $serviceName, array $providerNames, array $overrides = []) use ($serviceModels) {
             $ids = [];
             foreach ($providerNames as $pName) {
@@ -186,24 +186,24 @@ class DatabaseSeeder extends Seeder
 
         $linkProviders('كشف جديد', Doctor::doctorsOnly()->pluck('name')->all());
         $linkProviders('إعادة كشف', Doctor::doctorsOnly()->pluck('name')->all());
-        // تحاليل الدم/البول بتتعمل في العيادة من غير دكتور، فمش مربوطة بأي مقدم خدمة
+        // Blood and urine tests run in the clinic with no doctor, so they are not linked to any provider
         $linkProviders('تحاليل دم', []);
         $linkProviders('تحاليل بول', []);
         $linkProviders('سونار', ['أ. هدى كمال']);
         $linkProviders('أشعة عادية', ['أ. هدى كمال']);
-        // تطعيمات الأطفال: دكتور الأطفال بس (مش كل دكاترة التخصص)
+        // Child vaccinations: the paediatrician only (not every doctor in the specialty)
         $linkProviders('تطعيمات الأطفال', ['د. كريم فؤاد'], ['د. كريم فؤاد' => ['price' => 120, 'duration_minutes' => 15]]);
         $linkProviders('متابعة حمل', ['د. منى عبد الرحمن'], ['د. منى عبد الرحمن' => ['price' => 320, 'duration_minutes' => 20]]);
         $linkProviders('جلسات علاج طبيعي', ['أ. سارة فتحي', 'د. طارق حسن'], ['أ. سارة فتحي' => ['price' => 250, 'duration_minutes' => 45], 'د. طارق حسن' => ['price' => 200, 'duration_minutes' => 45]]);
 
-        // تخصصات كل دكتور (الأساسي + الإضافي)
+        // Each doctor's specialties (primary and additional)
         foreach (Doctor::all() as $d) {
             if ($d->specialty_id) {
                 $d->specialties()->syncWithoutDetaching([$d->specialty_id]);
             }
         }
 
-        // حجوزات تجريبية (بتتولّد على الأيام الجاية)
+        // Demo appointments (generated over the coming days)
         if (Appointment::count() === 0) {
             $names = ['محمد إبراهيم', 'سارة علي', 'يوسف خالد', 'نورهان أحمد', 'عمر حسين', 'ليلى مصطفى', 'مصطفى عادل', 'آية محمود'];
             $statuses = [Appointment::CONFIRMED, Appointment::PENDING, Appointment::PENDING, Appointment::CONFIRMED, Appointment::CANCELLED];
@@ -219,19 +219,19 @@ class DatabaseSeeder extends Seeder
                     $time = $free[1];
                     $status = $statuses[$i % count($statuses)];
                     $start = Carbon::createFromFormat('H:i', $time);
-                    // خدمة من اللي الدكتور بيقدّمها فعلاً (مش خدمة رئيسية/مجموعة)
+                    // A service the doctor actually offers (not a parent or a group service)
                     $service = $doctor->services()->wherePivot('is_active', true)->where('services.is_active', true)
                         ->whereNotExists(function ($q) {
                             $q->select(\DB::raw(1))->from('services as c')->whereColumn('c.parent_id', 'services.id')->where('c.is_active', true);
                         })->inRandomOrder()->first();
-                    // مقدم خدمة ملوش أي خدمة مربوطة (زي فني التحاليل): مش بنولّد له حجوزات تجريبية
+                    // A provider with no service linked (such as the lab technician) gets no demo appointments generated
                     if (! $service) {
                         continue;
                     }
                     $duration = $service ? $service->durationForProvider($doctor) : $doctor->slot_minutes;
                     Appointment::create([
                         'code' => Appointment::makeCode(),
-                        // كل حجز تالت مربوط بالمريض التجريبي، والباقي حجوزات زائر بدون حساب
+                        // Every third appointment belongs to the demo patient, and the rest are guest appointments with no account
                         'user_id' => $i % 3 === 0 ? $demoPatient->id : null,
                         'doctor_id' => $doctor->id,
                         'service_id' => $service?->id,

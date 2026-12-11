@@ -8,7 +8,7 @@ use App\Notifications\AppointmentStatusChanged;
 use App\Support\Audit;
 use Illuminate\Http\Request;
 
-/** تغيير ميعاد حجز من الموظف (الحالة بتفضل زي ما هي). */
+/** Rescheduling an appointment by a staff member (the status stays as it is). */
 class RescheduleController extends Controller
 {
     public function form(Request $request, Appointment $appointment)

@@ -20,8 +20,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // مزوّد الرسائل: الافتراضي والوحيد حاليًا log (تسجيل بس، مفيش إرسال حقيقي).
-        // مزوّد SMS/واتساب حقيقي يتضاف هنا ويتفعّل بـ MESSAGE_PROVIDER في .env
+        // The message provider: log is the default and currently the only one (it records only, nothing is really sent).
+        // A real SMS or WhatsApp provider is added here and switched on with MESSAGE_PROVIDER in .env
         $this->app->bind(MessageProvider::class, fn () => new LogMessageProvider);
     }
 
@@ -30,14 +30,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // السياسات: الحجز عبر AppointmentPolicy، والروشتة عبر PrescriptionPolicy بأسماء صريحة
+        // Policies: appointments through AppointmentPolicy and prescriptions through PrescriptionPolicy, mapped explicitly
         Gate::policy(Appointment::class, AppointmentPolicy::class);
         Gate::define('prescription.view', [PrescriptionPolicy::class, 'view']);
         Gate::define('prescription.write', [PrescriptionPolicy::class, 'write']);
-        // اكتشاف N+1 أثناء التطوير والاختبار (في الإنتاج مفيش استثناءات)
+        // N+1 detection during development and testing (no exceptions in production)
         Model::preventLazyLoading(! $this->app->isProduction());
 
-        // إعدادات العيادة من صفحة الإعدادات بتغلب قيم .env (لو الجدول موجود)
+        // Clinic settings from the settings page override the .env values (when the table exists)
         try {
             if (Schema::hasTable('settings')) {
                 foreach (['name', 'phone', 'whatsapp', 'address', 'hours_text', 'tagline'] as $k) {
@@ -47,7 +47,7 @@ class AppServiceProvider extends ServiceProvider
                 }
             }
         } catch (\Throwable) {
-            // قبل تشغيل الـ migrations
+            // Before the migrations run
         }
     }
 }

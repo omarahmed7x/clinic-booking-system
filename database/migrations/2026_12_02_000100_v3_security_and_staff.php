@@ -7,11 +7,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * النسخة 3:
- * - حسابات الموظفين باسم مستخدم (username) بدل الإيميل، والإيميل بقى اختياري.
- * - تشفير البيانات الحساسة (موبايل المريض + ملاحظات الحجز + موبايل المستخدم)
- *   وبصمة HMAC للبحث برقم الموبايل الكامل بدون فك التشفير.
- * الموجود عندك من بيانات بيتحوّل تلقائيًا أثناء الترقية.
+ * Version 3:
+ * - Staff accounts with a username instead of an email, and the email becomes optional.
+ * - Encryption of sensitive data (the patient's mobile, the booking notes and the user's mobile)
+ *   plus an HMAC fingerprint for searching by full mobile number without decrypting.
+ * The data already in your database is converted automatically during the upgrade.
  */
 return new class extends Migration
 {
@@ -20,16 +20,16 @@ return new class extends Migration
         Schema::table('users', function (Blueprint $table) {
             $table->string('username', 50)->nullable()->unique()->after('email');
             $table->string('email')->nullable()->change();
-            $table->text('phone')->nullable()->change(); // هيخزّن النص المشفّر
+            $table->text('phone')->nullable()->change(); // it will store the encrypted text
         });
 
         Schema::table('appointments', function (Blueprint $table) {
-            $table->text('patient_phone')->change(); // هيخزّن النص المشفّر
+            $table->text('patient_phone')->change(); // it will store the encrypted text
             $table->string('patient_phone_hmac', 64)->nullable()->index()->after('patient_phone');
         });
 
-        // موظفو v2 (سكرتير/صاحب عيادة) كانوا بيدخلوا بالإيميل: بنديهم username من الجزء اللي قبل @
-        // وبنفس كلمة سرهم. غيّرها بعد أول دخول (أو أنشئ مالك جديد بـ clinic:owner).
+        // Version 2 staff (secretary or owner) signed in with their email, so they get a username from the part before @
+        // with the same password. Change it after the first sign-in (or create a new owner with clinic:owner).
         $taken = [];
         foreach (DB::table('users')->whereIn('role', ['owner', 'secretary'])->whereNull('username')->orderBy('id')->get(['id', 'email']) as $u) {
             $base = strtolower(preg_replace('/[^a-zA-Z0-9_.-]/', '', explode('@', (string) $u->email)[0])) ?: 'staff';
@@ -42,7 +42,7 @@ return new class extends Migration
             DB::table('users')->where('id', $u->id)->update(['username' => $name]);
         }
 
-        // تحويل البيانات الموجودة للتشفير (لو مش متشفّرة أصلًا)
+        // Converting the existing data to encryption (when it is not encrypted already)
         $key = (string) config('app.key');
 
         foreach (DB::table('users')->whereNotNull('phone')->select(['id', 'phone'])->cursor() as $row) {
@@ -65,7 +65,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        // فك التشفير قبل تصغير الأعمدة
+        // Decrypt before shrinking the columns
         foreach (DB::table('users')->whereNotNull('phone')->select(['id', 'phone'])->cursor() as $row) {
             DB::table('users')->where('id', $row->id)->update(['phone' => $this->decryptIfEncrypted($row->phone)]);
         }
@@ -94,7 +94,7 @@ return new class extends Migration
         try {
             Crypt::decryptString($value);
 
-            return $value; // متشفّر أصلًا
+            return $value; // already encrypted
         } catch (Throwable) {
             return Crypt::encryptString($value);
         }
@@ -108,7 +108,7 @@ return new class extends Migration
         try {
             return Crypt::decryptString($value);
         } catch (Throwable) {
-            return $value; // نص عادي لسه
+            return $value; // still plain text
         }
     }
 };

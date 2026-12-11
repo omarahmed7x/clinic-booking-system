@@ -40,9 +40,9 @@ class Appointment extends Model
     ];
 
     /**
-     * الحالة كما تظهر لدور معيّن.
-     * السكرتير مش بتشوف «تم الكشف» خالص (بتلخبطها) — الحجز اللي خلص بيظهرلها «مؤكد».
-     * صاحب العيادة والدكتور بيشوفوا كل الحالات.
+     * The status as it appears to a given role.
+     * A secretary never sees examination recorded at all (it confuses them); a finished appointment shows as confirmed.
+     * The clinic owner and the doctor see every status.
      */
     public static function labelForStatus(string $status, ?User $user): string
     {
@@ -53,7 +53,7 @@ class Appointment extends Model
         return self::STATUS_LABELS[$status] ?? $status;
     }
 
-    /** الحالات اللي الدور ده بيتعامل بيها */
+    /** The statuses this role works with */
     public static function statusesFor(?User $user): array
     {
         if ($user && $user->isSecretary()) {
@@ -63,7 +63,7 @@ class Appointment extends Model
         return array_keys(self::STATUS_LABELS);
     }
 
-    /** جدول الانتقالات المسموحة. أي انتقال تاني بيترفض. */
+    /** The table of allowed transitions. Any other transition is refused. */
     public const TRANSITIONS = [
         self::PENDING => [self::CONFIRMED, self::REJECTED, self::CANCELLED],
         self::CONFIRMED => [self::COMPLETED, self::NO_SHOW, self::CANCELLED],
@@ -73,16 +73,16 @@ class Appointment extends Model
         self::NO_SHOW => [],
     ];
 
-    /** الحالات اللي بتفضّي الميعاد للحجز تاني */
+    /** The statuses that free the slot for booking again */
     public const FREES_SLOT = [self::REJECTED, self::CANCELLED];
 
     protected $fillable = [
         'code', 'doctor_id', 'service_id', 'patient_name', 'patient_phone', 'patient_email', 'notes', 'staff_notes', 'closed_by_doctor_at',
         'date', 'start_time', 'end_time', 'status', 'slot_key',
         'user_id', 'cancelled_by', 'confirmed_at', 'amount_due',
-        // v53: نسخة تاريخية وقت الحجز — تعديل الخدمة أو الدكتور بعد كده مايغيّرش الحجز القديم
+        // v53: a historical copy taken at booking time, so changing the service or the doctor later does not alter the old appointment
         'service_name', 'provider_name', 'specialty_name', 'specialty_id', 'duration_minutes', 'price_state', 'reexam_of_id',
-        // @deprecated: الحقول المرتبطة بالمدفوعات القديمة (شوف docs/DEPRECATED.md). payment_method دايمًا cash ومش بيتحسب عليها أي منطق مالي.
+        // @deprecated: the columns tied to the old payments (see docs/DEPRECATED.md). payment_method is always cash and no financial logic is calculated on it.
         'payment_method', 'payment_reference', 'payment_receipt_path',
         'otp_verified_at', 'reminder_sent_at', 'privacy_consented_at',
     ];
@@ -95,7 +95,7 @@ class Appointment extends Model
         'reminder_sent_at' => 'datetime',
         'privacy_consented_at' => 'datetime',
         'closed_by_doctor_at' => 'datetime',
-        // بيانات حساسة: متشفّرة في قاعدة البيانات، وبتتفك تلقائيًا عند العرض
+        // Sensitive data: encrypted in the database and decrypted automatically when read
         'patient_phone' => 'encrypted',
         'patient_email' => 'encrypted',
         'notes' => 'encrypted',
@@ -104,10 +104,10 @@ class Appointment extends Model
 
     protected static function booted(): void
     {
-        // الأرشفة بتخفي الحجز من كل القوائم (retention)
+        // Archiving hides the appointment from every list (retention)
         static::addGlobalScope('notArchived', fn ($q) => $q->whereNull('appointments.archived_at'));
-        // بصمة البحث بالموبايل بتتحدث مع أي حفظ
-        // (بنحسبها من القيمة الأصلية مش من القيمة المحجوبة عن الدكتور، وبس لما الرقم يتغيّر)
+        // The mobile search fingerprint is updated on every save
+        // (it is computed from the original value, not the value hidden from the doctor, and only when the number changes)
         static::saving(function (Appointment $appointment) {
             if (! $appointment->exists || $appointment->isDirty('patient_phone')) {
                 $appointment->patient_phone_hmac = PhoneHash::hash($appointment->plainPhone());
@@ -115,15 +115,15 @@ class Appointment extends Model
         });
     }
 
-    /** بيانات التواصل اللي الدكتور ممنوع يشوفها نهائيًا (قرار صاحب العيادة): تتحجب من الموديل نفسه، مش من الـ view بس. */
+    /** Contact details the doctor must never see (the clinic owner's decision): hidden in the model itself, not only in the view. */
     public const DOCTOR_HIDDEN = ['patient_phone', 'patient_email', 'patient_phone_hmac'];
 
-    /** بيانات الحجز اللي ممكن الدكتور يكتب فيها أرقام/إيميلات بإيده (ملاحظات) */
+    /** Booking data a doctor can write numbers or emails into by hand (notes) */
     private const DOCTOR_SCRUB = ['notes', 'staff_notes', 'cancel_reason'];
 
     public static function viewerIsDoctor(): bool
     {
-        // بس جوه لوحة الإدارة (صفحات المريض العامة مش بتتأثر لو الدكتور فاتح حسابه في نفس المتصفح)
+        // Inside the admin panel only (public patient pages are unaffected if a doctor has their account open in the same browser)
         if (! request()->is('admin', 'admin/*')) {
             return false;
         }
@@ -132,7 +132,7 @@ class Appointment extends Model
         return $u !== null && $u->isDoctor();
     }
 
-    /** الرقم الحقيقي (للكود الداخلي بس: بصمة البحث، لا تُستخدم في شاشة الدكتور) */
+    /** The real number (for internal code only: the search fingerprint, never used on the doctor's screen) */
     public function plainPhone(): ?string
     {
         return parent::getAttribute('patient_phone');
@@ -169,7 +169,7 @@ class Appointment extends Model
         return $a;
     }
 
-    /** أي رقم موبايل/إيميل مكتوب جوه نص حر بيتشال من على الدكتور */
+    /** Any mobile number or email written inside free text is stripped from the doctor's view */
     public static function scrubContacts(mixed $text): mixed
     {
         if (! is_string($text) || $text === '') {
@@ -180,13 +180,13 @@ class Appointment extends Model
         return preg_replace('/\+?\d[\d\s().-]{6,}\d/u', '[محجوب]', $text);
     }
 
-    /** الدكتور ما بيشوفش وقت الانتظار/الإلغاء/الرفض: حالات الحجز المؤكد وبعده بس. */
+    /** The doctor does not see the waiting, cancelled or rejected time: confirmed appointments and beyond only. */
     public const DOCTOR_VISIBLE = [self::CONFIRMED, self::COMPLETED, self::NO_SHOW];
 
-    /** دقايق الانتظار بعد بداية الميعاد قبل ما الدكتور يقدر يسجّل «تم الكشف» (حماية من الضغط بالغلط). */
+    /** The waiting minutes after the appointment start before the doctor can record the examination (protection against a wrong click). */
     public const DOCTOR_COMPLETE_AFTER_MINUTES = 10;
 
-    /** الدكتور يشوف حجوزاته المؤكدة (وما بعدها: تم الكشف/لم يحضر) بس. باقي الموظفين يشوفوا الكل. */
+    /** The doctor sees their confirmed appointments and beyond (examination recorded, no-show) only. The rest of the staff see everything. */
     public function scopeVisibleTo($query, User $user)
     {
         return $user->isDoctor()
@@ -194,7 +194,7 @@ class Appointment extends Model
             : $query;
     }
 
-    /** أول وقت يقدر فيه الدكتور يسجّل «تم الكشف» (بتوقيت العيادة = توقيت التطبيق). */
+    /** The earliest time at which the doctor can record the examination (clinic time, which is the application time). */
     public function completableAt(): Carbon
     {
         return $this->startsAt()->addMinutes(self::DOCTOR_COMPLETE_AFTER_MINUTES);
@@ -206,9 +206,9 @@ class Appointment extends Model
     }
 
     /**
-     * تغيير الحالة بقفل على الصف + فحص جدول الانتقالات + تسجيل في السجل.
+     * Changing the status under a row lock, checking the transition table and writing to the log.
      *
-     * @return bool false لو الانتقال مش مسموح (والحجز ما اتغيّرش)
+     * @return bool false when the transition is not allowed (and the appointment is left unchanged)
      */
     public function transitionTo(string $to, string $actorType, ?int $actorId = null, ?string $cancelledBy = null): bool
     {
@@ -220,7 +220,7 @@ class Appointment extends Model
             $from = $fresh->status;
             $attrs = ['status' => $to];
             if (in_array($to, self::FREES_SLOT, true)) {
-                $attrs['slot_key'] = null; // الميعاد يتحجز تاني
+                $attrs['slot_key'] = null; // The slot can be booked again
             }
             if ($to === self::CONFIRMED) {
                 $attrs['confirmed_at'] = now();
@@ -240,10 +240,10 @@ class Appointment extends Model
     }
 
     /**
-     * تغيير ميعاد الحجز (pending/confirmed بس). المريض لما يغيّر بنفسه الحجز بيرجع "قيد الانتظار"
-     * عشان العيّادة تأكده تاني. بيتأكد من التوفر جوا transaction والـ unique index هو خط الدفاع الأخير.
+     * Rescheduling an appointment (pending or confirmed only). When a patient moves it themselves the appointment goes back to pending
+     * so the clinic confirms it again. Availability is checked inside a transaction and the unique index is the last line of defence.
      *
-     * @return bool|string true لو نجح، أو رسالة الخطأ
+     * @return bool|string true on success, or the error message
      */
     public function reschedule(string $date, string $time, string $actorType, ?int $actorId = null): bool|string
     {
@@ -265,7 +265,7 @@ class Appointment extends Model
                 $to = $actorType === 'patient' ? self::PENDING : $from;
                 $fresh->update([
                     'date' => $date, 'start_time' => $start->format('H:i:s'),
-                    // v53: المدة المحفوظة على الحجز نفسه (الخدمة ممكن تكون أطول/أقصر من مدة الموعد)
+                    // v53: the duration stored on the appointment itself (the service can be longer or shorter than the appointment slot)
                     'end_time' => $start->copy()->addMinutes($fresh->durationMinutes())->format('H:i:s'),
                     'slot_key' => self::slotKey($doctor->id, $date, $time),
                     'status' => $to, 'confirmed_at' => $to === self::PENDING ? null : $fresh->confirmed_at,
@@ -294,13 +294,13 @@ class Appointment extends Model
         return $this->belongsTo(User::class);
     }
 
-    /** لسه ميعاده ما فاتش؟ */
+    /** Has its time not passed yet? */
     public function isUpcoming(): bool
     {
         return $this->startsAt()->isFuture();
     }
 
-    /** توقيت بداية الميعاد كـ Carbon */
+    /** The appointment start time as a Carbon instance */
     public function startsAt(): Carbon
     {
         return Carbon::parse($this->date->toDateString().' '.$this->start_time);
@@ -329,12 +329,12 @@ class Appointment extends Model
 
     public static function slotKey(int $doctorId, string $date, string $time, ?int $serviceId = null): string
     {
-        // v53: «وحدة العيادة» صف واحد بتتحجز عليه خدمات مختلفة، وكل خدمة ليها طاقتها،
-        // فالخدمة بتدخل في المفتاح عشان خدمتين مختلفتين يقدروا يتحجزوا في نفس الوقت.
+        // v53: the clinic unit is one row that different services are booked against, and each service has its own capacity,
+        // so the service is part of the key and two different services can be booked at the same time.
         return "{$doctorId}|{$date}|".substr($time, 0, 5).($serviceId ? "|s{$serviceId}" : '');
     }
 
-    /** وقت إتمام الكشف فعليًا (لحساب مدة صلاحية إعادة الكشف من تاريخ الإتمام مش الحجز) */
+    /** The time the examination was actually completed (so the re-examination validity is counted from completion, not from the booking) */
     public function completedAt(): ?Carbon
     {
         if ($this->status !== self::COMPLETED) {
@@ -345,25 +345,25 @@ class Appointment extends Model
         return $at ? Carbon::parse($at) : null;
     }
 
-    /** اسم الخدمة وقت الحجز (نسخة محفوظة)، وإلا اسم الخدمة الحالي، وإلا كشف عادي */
+    /** The service name at booking time (a stored copy), otherwise the current service name, otherwise a plain examination */
     public function getServiceLabelAttribute(): string
     {
         return (string) ($this->service_name ?: ($this->service?->name ?: 'كشف عادي'));
     }
 
-    /** اسم مقدم الخدمة وقت الحجز (نسخة محفوظة) */
+    /** The provider name at booking time (a stored copy) */
     public function getProviderLabelAttribute(): string
     {
         return (string) ($this->provider_name ?: ($this->doctor?->name ?: '—'));
     }
 
-    /** التخصص وقت الحجز (نسخة محفوظة) */
+    /** The specialty at booking time (a stored copy) */
     public function getSpecialtyLabelAttribute(): string
     {
         return (string) ($this->specialty_name ?: ($this->doctor?->specialty ?: ''));
     }
 
-    /** مدة الحجز بالدقايق (نسخة محفوظة، وإلا الفرق بين البداية والنهاية) */
+    /** The appointment duration in minutes (the stored copy, otherwise the difference between start and end) */
     public function durationMinutes(): int
     {
         if ($this->duration_minutes) {
@@ -384,10 +384,10 @@ class Appointment extends Model
         return self::STATUS_LABELS[$this->status] ?? $this->status;
     }
 
-    /** @return string وقت بصيغة 12 ساعة بالعربي مثل: 10:30 ص */
+    /** @return string a 12-hour time with the Arabic am/pm marker, such as 10:30 in the morning */
     public static function arTime(string $time): string
     {
-        // الصيغة من إعداد واحد للمالك (12/24 ساعة)
+        // The format comes from a single owner setting (12 or 24 hours)
         return TimeFmt::display($time);
     }
 

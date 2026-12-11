@@ -44,7 +44,7 @@ class SettingsController extends Controller
             'doctors_edit_hours' => 'sometimes|boolean',
             'clinic_share_percent' => 'sometimes|required|integer|min:0|max:100',
             'time_format' => 'sometimes|required|in:12,24',
-            // v53: قواعد إعادة الكشف
+            // v53: re-examination rules
             'reexam_enabled' => 'sometimes|boolean',
             'reexam_validity_days' => 'sometimes|required|integer|min:0|max:365',
             'reexam_link_previous_doctor' => 'sometimes|boolean',
@@ -70,7 +70,7 @@ class SettingsController extends Controller
         $d['closed_weekdays'] = implode(' ', array_map('intval', $d['closed_weekdays'] ?? []));
         $this->saveRetention($request);
 
-        // إعدادات الإجازات للمالك فقط (المدير مايقدرش يعدّلها حتى بطلب مباشر)
+        // Leave settings for the owner only (a manager cannot change them even with a direct request)
         $ownerOnly = ['vacation_max_days', 'vacation_monthly_cap', 'vacation_overlap_scope', 'vacation_self_enabled', 'schedule_lock_all', 'clinic_share_percent', 'doctors_edit_hours', 'vacation_self_enabled', 'time_format', 'receptionist_can_view_prescriptions'];
         if (! $request->user()->isOwner()) {
             $d = array_diff_key($d, array_flip($ownerOnly));
@@ -84,13 +84,13 @@ class SettingsController extends Controller
         foreach ($d as $k => $v) {
             Setting::put($k, $v === null ? null : (string) $v);
         }
-        Setting::put('notify_in_site', '1'); // الإشعار جوا الموقع دايمًا شغال
+        Setting::put('notify_in_site', '1'); // The in-site notification is always on
         Audit::log('settings.updated');
 
         return back()->with('ok', 'تم حفظ الإعدادات');
     }
 
-    /** رفع لوجو العيادة (بيسافر في الموقع واللوحة وتسجيل الدخول والطباعة) */
+    /** Upload the clinic logo (it travels across the site, the panel, sign-in and printing) */
     public function logoUpdate(Request $request)
     {
         $request->validate([
@@ -126,7 +126,7 @@ class SettingsController extends Controller
         return back()->with('ok', 'تم حذف اللوجو');
     }
 
-    /** كارت وحدة الروشتات (المالك بس): الوضع + سبب إجباري. الإيقاف يحتاج كتابة كلمة «إيقاف». */
+    /** The prescription module card (owner only): the mode plus a mandatory reason. Switching it off needs the word off typed in. */
     public function prescriptionsMode(Request $request)
     {
         $d = $request->validate([
@@ -145,7 +145,7 @@ class SettingsController extends Controller
         return back()->with('ok', 'وضع الروشتات بقى: '.Prescriptions::label($d['mode']));
     }
 
-    /** سياسة الاحتفاظ بالبيانات: للمالك فقط، ومقفولة افتراضيًا، وأي تفعيل أو «حذف نهائي» لازم تأكيد مكتوب. */
+    /** Data retention policy: owner only, off by default, and any enabling or permanent deletion needs written confirmation. */
     private function saveRetention(Request $request): void
     {
         if (! $request->user()->isOwner() || ! $request->has('retention_form')) {

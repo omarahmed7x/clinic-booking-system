@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** الروشتات: نسخة لكل تعديل بعد النشر (التاريخ مبيتمسحش). كل النصوص الطبية مشفرة. */
+/** Prescriptions: a new version for every edit after publishing (the history is never erased). Every medical text is encrypted. */
 return new class extends Migration
 {
     public function up(): void

@@ -5,8 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/** v5: المريض يختار طريقة الدفع وقت الحجز ويقدر يسيب رقم مرجع التحويل أو إيصال.
- *  كل خطوة متكررة بأمان: لو الميجريشن وقف في النص، إعادة تشغيله بتكمل من غير أخطاء. */
+/** v5: the patient chooses the payment method at booking and can leave a transfer reference or a receipt.
+ *  Every step is safely repeatable: if the migration stopped halfway, running it again carries on without errors. */
 return new class extends Migration
 {
     private function indexExists(string $table, string $name): bool

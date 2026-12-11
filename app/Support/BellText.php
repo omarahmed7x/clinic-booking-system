@@ -6,8 +6,8 @@ use App\Models\Appointment;
 use App\Models\User;
 
 /**
- * نص الإشعار اللي بيتعرض في الجرس وصفحة الإشعارات.
- * للدكتور: نص آمن دايمًا (من غير اسم مريض ولا كود حجز) حتى لو الإشعار قديم ومخزّن بيانات قديمة.
+ * The notification text shown in the bell and on the notifications page.
+ * For a doctor: always safe text (no patient name and no booking code), even when the notification is old and stored older data.
  */
 class BellText
 {

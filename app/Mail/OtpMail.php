@@ -9,7 +9,7 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-/** كود تأكيد الحجز بالإيميل (لما مفيش مزوّد SMS). الكود بيتبعت مرة واحدة ومبيتخزنش نص صريح. */
+/** The booking confirmation code by email (when there is no SMS provider). The code is sent once and never stored in plain text. */
 class OtpMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;

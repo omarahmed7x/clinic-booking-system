@@ -66,7 +66,7 @@ class DashboardController extends Controller
             'days' => $days,
             'top_doctors' => $user->isDoctor() ? collect() : Doctor::withCount(['appointments as c' => fn ($q) => $q->whereNotIn('status', Appointment::FREES_SLOT)])->orderByDesc('c')->limit(5)->get(['id', 'name', 'color']),
             'doctors_count' => Doctor::where('is_active', true)->count(),
-            // أقرب حجز جاي (لشريط «النهاردة»)
+            // The nearest upcoming appointment (for the today strip)
             'next' => $base()->whereDate('date', '>=', $today->toDateString())
                 ->whereIn('status', [Appointment::PENDING, Appointment::CONFIRMED])
                 ->orderBy('date')->orderBy('start_time')->first(),
@@ -75,7 +75,7 @@ class DashboardController extends Controller
 
     private function filtered(Request $request, bool $all = false)
     {
-        // الدكتور: مفيش بحث ولا فلاتر (اسم/كود/موبايل/دكتور/حالة/تاريخ) نهائيًا، السيرفر بيرفض الباراميترات دي
+        // Doctor: no search and no filters at all (name, code, mobile, doctor, status, date). The server refuses those parameters
         abort_if($request->user()->isDoctor() && $request->hasAny(['q', 'doctor', 'status', 'date']), 403);
         $query = Appointment::visibleTo($request->user())->orderBy('date')->orderBy('start_time');
 
@@ -92,10 +92,10 @@ class DashboardController extends Controller
             $query->whereDate('date', '>=', Carbon::today());
         }
         if ($request->filled('q')) {
-            // الاسم والكود: بحث نصي عادي. الموبايل مشفّر فبنبحث عنه بالرقم الكامل عن طريق البصمة (HMAC).
+            // Name and code: plain text search. The mobile is encrypted, so it is looked up by the full number through its fingerprint (HMAC).
             $q = trim((string) $request->query('q'));
             $like = addcslashes($q, '%_\\');
-            // الدكتور مايقدرش يدوّر برقم المريض نهائيًا (قرار المالك)
+            // A doctor can never search by a patient's number (the owner's decision)
             $phoneHmac = ! $request->user()->isDoctor() && preg_match('/^[0-9+\s-]{7,}$/', $q) ? PhoneHash::hash($q) : null;
             $query->where(function ($w) use ($like, $phoneHmac) {
                 $w->where('patient_name', 'like', "%{$like}%")
@@ -117,12 +117,12 @@ class DashboardController extends Controller
         'no-show' => [Appointment::NO_SHOW, 'تم تسجيل إن المريض ما حضرش'],
     ];
 
-    /** كل تغييرات الحالة بتعدّي من هنا: جدول انتقالات + سجل + إشعار */
-    /** الدكتور يقفل الحالة بعد ما يخلص (لازم تكون روشتة منشورة)، فبتخرج من قائمته هو بس */
+    /** Every status change goes through here: a transition table, an audit log and a notification */
+    /** The doctor closes the case when done (the prescription has to be published), and it leaves their own list only */
     public function closeCase(Request $request, Appointment $appointment)
     {
         $user = $request->user();
-        // الأول: الحجز ظاهر للدور ده؟ (404) — بعدها: مسموح له الإجراء؟ (403)
+        // First: can this role see the appointment? (404). Then: are they allowed to take the action? (403)
         abort_unless(Appointment::visibleTo($user)->whereKey($appointment->id)->exists(), 404);
         abort_unless(Gate::forUser($user)->allows('closeCase', $appointment), 403);
 
@@ -147,10 +147,10 @@ class DashboardController extends Controller
         [$to, $okMessage] = self::ACTIONS[$action];
         $staff = $request->user();
         abort_unless(Appointment::visibleTo($staff)->whereKey($appointment->id)->exists(), 404);
-        // القواعد كلها في AppointmentPolicy (رفض الدكتور، «تم الكشف» للمالك أو صاحب الحالة)
+        // All the rules live in AppointmentPolicy (doctors refused, examination recorded for the owner or the doctor who owns the case)
         abort_unless(Gate::forUser($staff)->allows('transition', [$appointment, $action]), 403);
 
-        // الدكتور مايسجّلش «تم الكشف» قبل ميعاد الكشف بـ 10 دقايق (الموظفين التانيين من غير قيد)
+        // A doctor cannot record an examination more than 10 minutes before the appointment (other staff have no such limit)
         if ($staff->isDoctor() && $action === 'complete' && now()->lt($appointment->completableAt())) {
             $msg = 'مينفعش تسجّل «تم الكشف» دلوقتي. هتقدر بعد الساعة '.$appointment->completableAt()->format('H:i').' (بعد ميعاد الكشف بـ '.Appointment::DOCTOR_COMPLETE_AFTER_MINUTES.' دقايق).';
             if ($request->expectsJson()) {
@@ -170,7 +170,7 @@ class DashboardController extends Controller
         }
         Audit::log('appointment.'.$to, $appointment);
 
-        // حالة جديدة للدكتور: لما الحجز يتأكد (مش على كل حجز، ومش للدكتور اللي أكّد بنفسه)
+        // A new notification for the doctor: when the appointment is confirmed (not on every appointment, and not for the doctor who confirmed it themselves)
         if ($to === Appointment::CONFIRMED) {
             DoctorAlerts::newCase($appointment, $staff->id);
         }
@@ -178,12 +178,12 @@ class DashboardController extends Controller
         $sent = in_array($to, [Appointment::CONFIRMED, Appointment::REJECTED, Appointment::CANCELLED], true)
             ? $this->notifyPatient($appointment, $to) : null;
 
-        // تأكيد الحجز بالإيميل (+ ملف تقويم) للزائر اللي كتب إيميله. المسجّل بيتبلّغ بإشعار الحساب.
+        // Confirmation email (plus a calendar file) to a guest who left an email. A registered patient is told through an account notification.
         if ($to === Appointment::CONFIRMED && filled($appointment->patient_email)) {
             EmailChannel::confirmation($appointment->load('doctor'));
         }
 
-        // تأكيد حجز داخل نافذة التذكير؟ ابعت التذكير فورًا بدل ما يستنى الجدولة
+        // Is the confirmed appointment inside the reminder window? Send the reminder now instead of waiting for the scheduler
         if ($to === Appointment::CONFIRMED) {
             try {
                 $appointment->refresh();
@@ -198,7 +198,7 @@ class DashboardController extends Controller
         $extra = '';
         $extra .= $sent === false && $to === Appointment::CONFIRMED ? ' (حجز زائر بدون حساب، أكّد معاه واتساب.)' : '';
 
-        // طلب Ajax: رجّع الصف الجديد (الحالة + الأزرار) من غير إعادة تحميل الصفحة
+        // An Ajax request: return the new row (status and buttons) without reloading the page
         if ($request->expectsJson()) {
             $a = $appointment->fresh(['doctor', 'service']);
 
@@ -213,7 +213,7 @@ class DashboardController extends Controller
         return back()->with('ok', $okMessage.$extra);
     }
 
-    /** تفاصيل حجز: سجل الحالات + المدفوعات + تغيير الميعاد */
+    /** Appointment details: status history, payments and rescheduling */
     public function staffNotes(Request $request, Appointment $appointment)
     {
         abort_unless(Appointment::visibleTo($request->user())->whereKey($appointment->id)->exists(), 404);
@@ -232,7 +232,7 @@ class DashboardController extends Controller
         return view('admin.slip', ['a' => $appointment, 'clinic' => Setting::get('clinic_name', config('clinic.name'))]);
     }
 
-    /** نافذة التفاصيل / تغيير الميعاد بتتحمّل عند الفتح بس (HTML جزئي) بدل ما تتحط في كل صف. */
+    /** The details and reschedule panel is loaded on open only (partial HTML) instead of being put in every row. */
     public function panel(Request $request, Appointment $appointment, string $panel)
     {
         abort_unless(Appointment::visibleTo($request->user())->whereKey($appointment->id)->exists(), 404);
@@ -255,29 +255,29 @@ class DashboardController extends Controller
         ]);
     }
 
-    /** الحذف النهائي لصاحب العيادة بس (Route محمي بـ owner middleware) */
+    /** Permanent deletion for the clinic owner only (the route is protected by the owner middleware) */
     public function destroy(Appointment $appointment)
     {
         Audit::log('appointment.deleted', $appointment);
-        // v36: حذف ناعم — الميعاد بيتفضّى عشان يتحجز تاني، والسجل يقدر يستعيده
+        // v36: soft delete. The slot is freed so it can be booked again, and the registry can restore it
         $appointment->update(['slot_key' => null]);
         $appointment->delete();
 
         return back()->with('ok', 'تم حذف الحجز — تقدر تستعيده من «السجل»');
     }
 
-    /** تصدير الحجوزات CSV بنفس الفلاتر. بيتسجّل في سجل النشاط. */
+    /** Export the appointments to CSV with the same filters. Written to the activity log. */
     public function export(Request $request)
     {
-        abort_if($request->user()->isDoctor(), 403); // الدكتور ما بيصدّرش بيانات
+        abort_if($request->user()->isDoctor(), 403); // A doctor never exports data
         $query = $this->filtered($request, true)->with(['doctor', 'service']);
         Audit::log('appointments.exported');
-        $safe = fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'".$v : (string) $v; // حماية من CSV formula injection
+        $safe = fn ($v) => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'".$v : (string) $v; // Protection against CSV formula injection
 
-        // التصدير للإدارة بس (الدكتور بيترفض قبل كده)، فالموبايل بيظهر دايمًا هنا
+        // Export is for management only (a doctor is refused earlier), so the mobile always appears here
         return response()->streamDownload(function () use ($query, $safe) {
             $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF"); // عشان Excel يقرا العربي صح
+            fwrite($out, "\xEF\xBB\xBF"); // So Excel reads the Arabic correctly
             fputcsv($out, ['الكود', 'المريض', 'الموبايل', 'الدكتور', 'الخدمة', 'التاريخ', 'الساعة', 'الحالة', 'ملاحظات']);
             foreach ($query->lazyById(200) as $a) {
                 fputcsv($out, [$a->code, $safe($a->patient_name), $safe($a->patient_phone), $a->doctor->name, $a->service->name ?? 'كشف عادي',
@@ -287,7 +287,7 @@ class DashboardController extends Controller
         }, 'bookings-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    /** يبعت إشعار للمريض (جوا الموقع + إيميل). فشل الإيميل ما يوقفش العملية. */
+    /** Sends a notification to the patient (in the site plus an email). A failed email does not stop the operation. */
     private function notifyPatient(Appointment $appointment, string $status): bool
     {
         $patient = $appointment->user;

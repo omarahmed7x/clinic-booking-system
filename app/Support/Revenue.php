@@ -7,8 +7,8 @@ use App\Models\Doctor;
 use App\Models\Setting;
 
 /**
- * نسبة العيادة من قيمة الكشف: افتراضي عام في الإعدادات (30%)، وممكن تتحدد لكل دكتور.
- * القيمة اللي بتتحسب هي سعر الخدمة لو الحجز عليه خدمة، وإلا كشف الدكتور.
+ * The clinic's share of the examination value: a general default in the settings (30%), and it can be set per doctor.
+ * The value counted is the service price when the appointment has a service, otherwise the doctor's examination fee.
  */
 class Revenue
 {
@@ -29,8 +29,8 @@ class Revenue
     }
 
     /**
-     * قيمة الكشف على الحجز = السعر المتفق عليه وقت الحجز نفسه (amount_due).
-     * تغيير سعر الدكتور أو الخدمة بعد كده مينفعش يغيّر تقارير شهور قديمة.
+     * The examination value on an appointment is the price agreed at booking time itself (amount_due).
+     * Changing a doctor's or a service's price afterwards must not change the reports of past months.
      */
     public static function amountOf(Appointment $a): float
     {

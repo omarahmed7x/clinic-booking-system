@@ -6,8 +6,8 @@ use App\Contracts\MessageProvider;
 use Illuminate\Support\Facades\Log;
 
 /**
- * المزوّد الافتراضي: مفيش أي إرسال حقيقي — الرسالة بتتسجّل في ملف اللوج بس.
- * ده للتجربة والتطوير. قبل الاعتماد على OTP أو التذكيرات لازم مزوّد حقيقي.
+ * The default provider: nothing is really sent, the message is only written to the log file.
+ * This is for testing and development. A real provider is needed before relying on OTP or reminders.
  */
 class LogMessageProvider implements MessageProvider
 {

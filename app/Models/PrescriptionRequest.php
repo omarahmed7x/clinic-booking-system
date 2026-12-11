@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** طلب روشتة من الاستقبال للدكتور (بدون أي معلومة طبية). */
+/** A prescription request from reception to the doctor (with no medical information). */
 class PrescriptionRequest extends Model
 {
     public const UPDATED_AT = null;
@@ -34,7 +34,7 @@ class PrescriptionRequest extends Model
 
     protected $casts = ['note' => 'encrypted', 'resolved_at' => 'datetime', 'created_at' => 'datetime'];
 
-    /** @var array<int,int>|null كاش للطلب الواحد (بيمنع استعلام لكل صف في القايمة) */
+    /** @var array<int,int>|null a per-request cache (it avoids one query per row in the list) */
     private static ?array $pendingIds = null;
 
     /** @return array<int,int> */

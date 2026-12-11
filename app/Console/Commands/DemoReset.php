@@ -5,7 +5,7 @@ namespace App\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 
-/** تصفير بيانات العرض التجريبي. بيرفض يشتغل لو DEMO_MODE مش مفعّل (حماية من مسح عيادة حقيقية). */
+/** Resets the demo data. It refuses to run unless DEMO_MODE is on (protection against wiping a real clinic). */
 class DemoReset extends Command
 {
     protected $signature = 'clinic:demo-reset';

@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * ملف مقدم الخدمة: دكتور، أو فني تحاليل/أشعة، أو أخصائي علاج طبيعي، أو وحدة داخل العيادة.
- * كلهم نفس الجدول عشان الجدول والإجازات والاستراحات والحجوزات تشتغل بنفس الكود (v53).
+ * The provider profile: a doctor, a lab or radiology technician, a physiotherapist, or a unit inside the clinic.
+ * They all share one table so the schedule, leave, breaks and appointments work with the same code (v53).
  */
 class Doctor extends Model
 {
@@ -32,7 +32,7 @@ class Doctor extends Model
         self::TYPE_UNIT => 'قسم / وحدة داخل العيادة',
     ];
 
-    /** اسم الدكتور للعرض في الواجهة: «د. الاسم» دائمًا (لمقدمي الخدمة التانيين الاسم زي ما هو) */
+    /** The doctor's display name: always the Arabic doctor prefix followed by the name (other providers keep their name as it is) */
     public function displayName(): string
     {
         $name = trim((string) $this->name);
@@ -43,7 +43,7 @@ class Doctor extends Model
         return str_starts_with($name, 'د.') ? $name : 'د. '.$name;
     }
 
-    /** صف «وحدة العيادة» اللي الخدمات من غير دكتور بتتحجز عليه (مش دكتور ولا ليه حساب) */
+    /** The clinic unit row that services with no doctor are booked against (it is not a doctor and has no account) */
     public function isUnit(): bool
     {
         return $this->provider_type === self::TYPE_UNIT;
@@ -59,13 +59,13 @@ class Doctor extends Model
         return self::TYPES[$this->provider_type ?: self::TYPE_DOCTOR] ?? self::TYPES[self::TYPE_DOCTOR];
     }
 
-    /** دكاترة بس (للموقع العام: الرئيسية، صفحة الدكتور، خريطة الموقع) */
+    /** Doctors only (for the public site: the home page, the doctor page and the sitemap) */
     public function scopeDoctorsOnly(Builder $q): Builder
     {
         return $q->where(fn ($w) => $w->where('provider_type', self::TYPE_DOCTOR)->orWhereNull('provider_type'));
     }
 
-    /** أقصى عدد دكاترة بيظهروا في الصفحة الرئيسية للموقع */
+    /** The maximum number of doctors shown on the public home page */
     public const SITE_LIMIT = 6;
 
     protected $fillable = ['name', 'provider_type', 'specialty', 'bio', 'user_id', 'fee', 'slot_minutes', 'color', 'is_active', 'accepting_bookings', 'specialty_id', 'max_per_day', 'is_featured', 'sort_order', 'can_prescribe', 'schedule_locked', 'clinic_percent'];
@@ -78,19 +78,19 @@ class Doctor extends Model
         return $this->hasMany(WorkingHour::class)->orderBy('weekday');
     }
 
-    /** التخصص الأساسي (بيظهر في الكارت والملف) @return BelongsTo<Specialty, $this> */
+    /** The primary specialty (shown on the card and the profile) @return BelongsTo<Specialty, $this> */
     public function specialtyModel(): BelongsTo
     {
         return $this->belongsTo(Specialty::class, 'specialty_id');
     }
 
-    /** كل تخصصات مقدم الخدمة (v53) @return BelongsToMany<Specialty, $this> */
+    /** Every specialty of the provider (v53) @return BelongsToMany<Specialty, $this> */
     public function specialties(): BelongsToMany
     {
         return $this->belongsToMany(Specialty::class, 'doctor_specialty')->withTimestamps();
     }
 
-    /** الخدمات اللي بيقدّمها وبكام وفي قد إيه (v53) @return BelongsToMany<Service, $this> */
+    /** The services they offer, at what price and for how long (v53) @return BelongsToMany<Service, $this> */
     public function services(): BelongsToMany
     {
         return $this->belongsToMany(Service::class, 'doctor_service')
@@ -98,7 +98,7 @@ class Doctor extends Model
             ->withTimestamps();
     }
 
-    /** الخدمات المفعّلة اللي بيقدّمها فعلاً */
+    /** The active services they actually offer */
     public function activeServiceIds(): array
     {
         if ($this->relationLoaded('services')) {
@@ -108,7 +108,7 @@ class Doctor extends Model
         return $this->services()->wherePivot('is_active', true)->pluck('services.id')->all();
     }
 
-    /** بيعمل التخصص ده؟ (بالربط الجديد، ولو مفيش ربط بنرجع للتخصص الأساسي) */
+    /** Does they work in this specialty? (through the new link, falling back to the primary specialty when there is none) */
     public function hasSpecialty(?int $specialtyId): bool
     {
         if (! $specialtyId) {
@@ -125,7 +125,7 @@ class Doctor extends Model
         return in_array((int) $specialtyId, array_map('intval', $ids), true);
     }
 
-    /** بيقدّم الخدمة دي؟ */
+    /** Do they offer this service? */
     public function offersService(?int $serviceId): bool
     {
         if (! $serviceId) {
@@ -170,19 +170,19 @@ class Doctor extends Model
         return $this->hasMany(Appointment::class);
     }
 
-    /** صورة الدكتور = الصورة الشخصية لحسابه (بيصعدها هو من صفحة حسابه) */
+    /** The doctor's photo is the profile photo of their account (they upload it from their account page) */
     public function getPhotoUrlAttribute(): ?string
     {
         return $this->account?->avatar_url;
     }
 
-    /** ترتيب العرض: sort_order ثم الاسم */
+    /** Display order: sort_order, then the name */
     public function scopeOrdered($q)
     {
         return $q->orderBy('sort_order')->orderBy('name');
     }
 
-    /** أول حرفين للأفاتار (بنتجاهل "د." و "دكتور") */
+    /** The first two letters for the avatar (the Arabic doctor prefixes are ignored) */
     public function getInitialAttribute(): string
     {
         $name = trim(preg_replace('/^(د\.?|دكتور|دكتورة)\s*/u', '', $this->name));

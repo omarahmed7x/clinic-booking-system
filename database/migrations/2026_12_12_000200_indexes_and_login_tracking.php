@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** م2: فهارس للاستعلامات الشائعة + بصمة آخر دخول للموظف (لتنبيه الدخول من شبكة جديدة) */
+/** Module 2: indexes for the common queries, plus a fingerprint of the staff member's last sign-in (to alert on a sign-in from a new network) */
 return new class extends Migration
 {
     public function up(): void

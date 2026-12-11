@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
-/** التحقق بخطوتين (TOTP) لحسابات الموظفين. اختياري لكل حساب، ومُوصى بيه لصاحب العيادة والمدير. */
+/** Two-factor (TOTP) for staff accounts. Optional per account, recommended for the clinic owner and manager. */
 class TwoFactorController extends Controller
 {
     private const SCOPE = 'staff2fa';
@@ -49,7 +49,7 @@ class TwoFactorController extends Controller
             'two_factor_last_step' => Totp::verify($secret, $d['code']),
         ])->save();
         $request->session()->forget('2fa_setup_secret');
-        $request->session()->put('2fa_new_recovery', $codes->all()); // بتظهر مرة واحدة بس
+        $request->session()->put('2fa_new_recovery', $codes->all()); // It is shown once only
         Audit::log('staff.2fa_enabled', $user);
 
         return redirect()->route('admin.2fa');
@@ -83,7 +83,7 @@ class TwoFactorController extends Controller
         return redirect()->route('admin.2fa');
     }
 
-    // ----- خطوة التحقق أثناء الدخول -----
+    // ----- The verification step during sign-in -----
 
     public function challenge(Request $request)
     {
@@ -112,7 +112,7 @@ class TwoFactorController extends Controller
         $ok = false;
         if ($user && $user->is_active && $user->isStaff() && $user->hasTwoFactor()) {
             $step = Totp::verify($user->two_factor_secret, $d['code']);
-            if ($step !== null && $step > (int) $user->two_factor_last_step) { // نفس الكود مينفعش يتستخدم مرتين
+            if ($step !== null && $step > (int) $user->two_factor_last_step) { // The same code cannot be used twice
                 $user->forceFill(['two_factor_last_step' => $step])->save();
                 $ok = true;
             } else {

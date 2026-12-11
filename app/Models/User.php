@@ -13,7 +13,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 
-// مهم: عمود role مش في Fillable عمدًا، عشان محدش يقدر يكبّر صلاحياته من أي فورم.
+// Important: the role column is deliberately not in Fillable, so nobody can raise their own permissions from any form.
 #[Fillable(['name', 'email', 'username', 'password', 'phone', 'avatar_path'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -47,7 +47,7 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'two_factor_secret' => 'encrypted',
             'two_factor_confirmed_at' => 'datetime',
-            // موبايل المستخدم متشفّر في قاعدة البيانات
+            // The user's mobile is encrypted in the database
             'phone' => 'encrypted',
         ];
     }
@@ -58,10 +58,10 @@ class User extends Authenticatable
         return $this->hasMany(Appointment::class);
     }
 
-    /** رابط الصورة الشخصية (أو null لو مفيش) */
+    /** The profile photo link (or null when there is none) */
     public function getAvatarUrlAttribute(): ?string
     {
-        // يتقدم من روت الميديا (من غير symlink) + نسخة بتتغير مع آخر تعديل عشان الكاش
+        // Served by the media route (no symlink) plus a version that changes with the last change for caching
         return ($this->avatar_path && Storage::disk('local')->exists($this->avatar_path))
             ? route('media.avatar', $this).'?v='.optional($this->updated_at)->timestamp.'&w=160'
             : null;
@@ -72,7 +72,7 @@ class User extends Authenticatable
         return $this->role === self::OWNER;
     }
 
-    /** صاحب العيادة أو مدير العيادة */
+    /** The clinic owner or the clinic manager */
     public function isAdminLevel(): bool
     {
         return in_array($this->role, [self::OWNER, self::ADMIN], true);
@@ -83,7 +83,7 @@ class User extends Authenticatable
         return $this->role === self::DOCTOR;
     }
 
-    /** السكرتير/الاستقبال */
+    /** The secretary or reception */
     public function isSecretary(): bool
     {
         return $this->role === self::SECRETARY;
@@ -115,7 +115,7 @@ class User extends Authenticatable
         return self::ROLE_LABELS[$this->role] ?? $this->role;
     }
 
-    /** إنشاء حساب بدور محدد (الدور بيتحط بالكود بس، مش من المستخدم) */
+    /** Creating an account with a given role (the role is set in code only, never by the user) */
     public static function createWithRole(array $attrs, string $role): self
     {
         $user = new self($attrs);

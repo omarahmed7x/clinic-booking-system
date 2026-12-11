@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    // تصريح الدكتور (الطبقة 3): افتراضي true زي الوثيقة، والمالك يسحبه من أي دكتور
+    // The doctor's permission (layer 3): true by default as the document says, and the owner can withdraw it from any doctor
     public function up(): void
     {
         if (! Schema::hasColumn('doctors', 'can_prescribe')) {

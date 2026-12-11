@@ -9,23 +9,23 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * نسخ احتياطي واستعادة لقاعدة البيانات كلها من غير أي برامج خارجية
- * (مش mysqldump ولا sqlite3) عشان يشتغل على ويندوز/Laragon زي ما هو.
+ * Backup and restore of the whole database with no external programs
+ * (not mysqldump and not sqlite3), so it works on Windows/Laragon as it is.
  *
- * الصيغة: ملف JSON مضغوط gz فيه كل الجداول وصفوفها. البيانات المتشفّرة
- * (موبايل المريض مثلًا) بتتخزن كنص مشفّر زي ما هي، فالاستعادة بترجعها سليمة.
+ * The format: a gzipped JSON file holding every table and its rows. Encrypted data
+ * (a patient's mobile, for example) is stored as the encrypted text it is, so a restore brings it back intact.
  *
- * حد معروف ومتعمد: الملفات المرفوعة (الصور الشخصية، اللوجو)
- * مش جزء من قاعدة البيانات، فمش داخلة في النسخة — دي بتتنسخ من فولدر storage/app.
+ * A known and deliberate limit: the uploaded files (profile photos, the logo)
+ * are not part of the database, so they are not in the dump; they are copied from the storage/app folder.
  */
 class DatabaseBackup
 {
     private const DIR = 'backups';
 
-    /** جداول النظام اللي مالهاش لازمة في النسخة */
+    /** System tables that are of no use in a dump */
     private const EXCLUDE = ['sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs'];
 
-    /** المسار الكامل على القرص (فولدر backups جوه قرص local) */
+    /** The full path on disk (the backups folder inside the local disk) */
     public static function path(string $filename = ''): string
     {
         Storage::disk('local')->makeDirectory(self::DIR);
@@ -33,7 +33,7 @@ class DatabaseBackup
         return Storage::disk('local')->path($filename ? self::DIR.'/'.$filename : self::DIR);
     }
 
-    /** أسماء جداول قاعدة البيانات الحالية (أي درايفر) */
+    /** The table names of the current database (any driver) */
     public static function tables(): array
     {
         $driver = DB::getDriverName();
@@ -50,10 +50,10 @@ class DatabaseBackup
     }
 
     /**
-     * إنشاء نسخة جديدة. بيرجع اسم الملف.
-     * القراءة بتتعمل chunk بـ 500 صف وبيتكتب على الملف المضغوط على طول (gzwrite)
-     * عشان الذاكرة متتمليش مهما كبرت القاعدة. لو $withUploads: zip فيه قاعدة البيانات
-     * + الملفات المرفوعة (صور/لوجو) بـ ZipArchive المدمج في PHP — بدون مكتبات خارجية.
+     * Creating a new dump. It returns the file name.
+     * Reading happens in chunks of 500 rows and is written to the gzipped file as it goes (gzwrite)
+     * so memory never fills however large the database grows. With $withUploads: a zip holding the database
+     * plus the uploaded files (photos and logo) using the ZipArchive built into PHP, with no external libraries.
      */
     public static function create(bool $withUploads = false): string
     {
@@ -88,7 +88,7 @@ class DatabaseBackup
         return $withUploads ? self::zipWithUploads($filename) : $filename;
     }
 
-    /** قراءة جدول على دفعات (chunkById لو فيه id، وإلا chunk مرتّب بأول عمود) */
+    /** Reading a table in batches (chunkById when it has an id, otherwise a chunk ordered by the first column) */
     private static function eachRow(string $table, \Closure $cb): void
     {
         $cols = Schema::getColumnListing($table);
@@ -99,7 +99,7 @@ class DatabaseBackup
         }
     }
 
-    /** zip فيه ملف قاعدة البيانات + كل الملفات المرفوعة (ما عدا فولدر النسخ نفسه) */
+    /** A zip holding the database file plus every uploaded file (apart from the backups folder itself) */
     private static function zipWithUploads(string $jsonGz): string
     {
         $zipName = preg_replace('/\.json\.gz$/', '.zip', $jsonGz);
@@ -110,7 +110,7 @@ class DatabaseBackup
         $zip->addFile(self::path($jsonGz), 'database/'.$jsonGz);
         foreach (Storage::disk('local')->allFiles() as $f) {
             if (str_starts_with($f, self::DIR.'/')) {
-                continue; // فولدر النسخ نفسه مستثنى
+                continue; // The backups folder itself is excluded
             }
             $zip->addFile(Storage::disk('local')->path($f), 'uploads/'.$f);
         }
@@ -119,14 +119,14 @@ class DatabaseBackup
         return $zipName;
     }
 
-    /** مسح النسخ الأقدم من N يوم — مع الاحتفاظ بآخر 3 نسخ مهما كان */
+    /** Deleting dumps older than N days, always keeping the last 3 whatever their age */
     public static function prune(int $days): int
     {
         $cutoff = now()->subDays($days);
         $deleted = 0;
         foreach (self::list() as $i => $b) {
             if ($i < 3) {
-                continue; // آخر 3 نسخ ميتمسحوش أبدًا
+                continue; // The last 3 dumps are never deleted
             }
             if ($b['modified']->lt($cutoff) && self::delete($b['name'])) {
                 $deleted++;
@@ -136,7 +136,7 @@ class DatabaseBackup
         return $deleted;
     }
 
-    /** قائمة النسخ الموجودة: [name, size, modified] مرتبة من الأحدث */
+    /** The list of existing dumps: [name, size, modified], newest first */
     public static function list(): array
     {
         return collect(Storage::disk('local')->files(self::DIR))
@@ -150,7 +150,7 @@ class DatabaseBackup
             ->sortByDesc('modified')->values()->all();
     }
 
-    /** قراءة وفحص ملف نسخة (من مسار على السيرفر). بيرمي استثناء لو الملف بايظ. */
+    /** Reading and checking a dump file (from a path on the server). It throws when the file is corrupt. */
     public static function readPayload(string $fullPath): array
     {
         $raw = @file_get_contents($fullPath);
@@ -173,18 +173,18 @@ class DatabaseBackup
     }
 
     /**
-     * استعادة: مسح البيانات الحالية في الجداول المذكورة وإرجاع بيانات النسخة.
-     * بياخد نسخة أمان من الوضع الحالي الأول وبيرجع اسمها.
+     * Restoring: clearing the current data in the listed tables and putting the dump's data back.
+     * It takes a safety dump of the current state first and returns its name.
      */
     public static function restore(string $fullPath): string
     {
         $payload = self::readPayload($fullPath);
         $safety = self::create();
-        // وضع الروشتات الحالي (مفتاح الإيقاف الطارئ) ما بيرجعش لقيمة قديمة بالاستعادة
+        // The current prescription mode (the emergency kill switch) is not rolled back to an old value by a restore
         $keep = Setting::query()->whereIn('key', Prescriptions::PRESERVED_KEYS)->pluck('value', 'key')->all();
 
-        // ترتيب الجداول حسب الاعتمادية: الآباء الأول. المسح بيتعمل بالعكس (الأبناء الأول)
-        // عشان الاستعادة تشتغل حتى لو مفاتيح الـ FK شغالة (وجوّه ترانزاكشن الاختبارات).
+        // Tables are ordered by dependency, parents first. Deletion runs the other way (children first)
+        // so a restore works even with foreign keys enforced (and inside the test transaction).
         $names = array_keys($payload['tables']);
         $ordered = self::topologicalOrder($names);
 
@@ -209,7 +209,7 @@ class DatabaseBackup
                             DB::table($table)->insert($chunk);
                         }
                     }
-                    // sqlite: رجّع عدّاد الـ autoincrement على أكبر id في النسخة
+                    // sqlite: reset the autoincrement counter to the highest id in the dump
                     if ($driver === 'sqlite' && in_array('id', array_keys($rows[0] ?? []), true)) {
                         DB::statement("UPDATE sqlite_sequence SET seq = (SELECT COALESCE(MAX(id), 0) FROM \"{$table}\") WHERE name = ?", [$table]);
                     }
@@ -235,7 +235,7 @@ class DatabaseBackup
         return $safety;
     }
 
-    /** الجداول اللي الجدول ده بيشاور عليها (آباؤه) بمفاتيح أجنبية */
+    /** The tables this table points at (its parents) through foreign keys */
     private static function parentTables(string $table): array
     {
         if (DB::getDriverName() === 'sqlite') {
@@ -253,7 +253,7 @@ class DatabaseBackup
             ->pluck('REFERENCED_TABLE_NAME')->unique()->all();
     }
 
-    /** ترتيب طوبولوجي: الآباء قبل الأبناء. أي جدول مش في القايمة بيتجاهل كاعتمادية. */
+    /** A topological order: parents before children. Any table not in the list is ignored as a dependency. */
     private static function topologicalOrder(array $tables): array
     {
         $set = array_flip($tables);
@@ -264,7 +264,7 @@ class DatabaseBackup
                 return;
             }
             if (($visited[$t] ?? null) === 'visiting') {
-                return; // دورة (نادر) — نكمل والترتيب التقريبي كافي
+                return; // A cycle (rare), so carry on; the approximate order is enough
             }
             $visited[$t] = 'visiting';
             foreach (self::parentTables($t) as $parent) {
@@ -283,8 +283,8 @@ class DatabaseBackup
     }
 
     /**
-     * فحص سلامة نسخة: gz + JSON + عدد الجداول والصفوف. بيرمي استثناء لو بايظة.
-     * لو zip بيفحص ملف القاعدة اللي جواه. بيرجع ['tables'=>..., 'rows'=>...].
+     * Checking the integrity of a dump: gz, JSON, and the table and row counts. It throws when the file is corrupt.
+     * For a zip it checks the database file inside. Returns ['tables'=>..., 'rows'=>...].
      */
     public static function verify(string $filename): array
     {
@@ -330,7 +330,7 @@ class DatabaseBackup
         return ['tables' => count($payload['tables']), 'rows' => $rows];
     }
 
-    /** نسخ الملف لقرص خارجي متوافق مع S3 لو متظبط (BACKUP_REMOTE_DISK). بيرجع اسم القرص أو null. */
+    /** Copying the file to an S3-compatible disk when one is set up (BACKUP_REMOTE_DISK). Returns the disk name or null. */
     public static function copyRemote(string $filename): ?string
     {
         $disk = config('clinic.backup_remote_disk');
@@ -351,7 +351,7 @@ class DatabaseBackup
 
     public static function delete(string $filename): bool
     {
-        // منع أي محاولة خروج من فولدر النسخ
+        // Blocking any attempt to escape the backups folder
         if ($filename !== basename($filename) || (! str_ends_with($filename, '.json.gz') && ! str_ends_with($filename, '.zip'))) {
             return false;
         }

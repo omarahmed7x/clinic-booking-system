@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    // مسار 4: الأرشفة = علامة archived_at بتخفي الصف من القوائم (من غير جدول منفصل)
+    // Path 4: archiving is an archived_at flag that hides the row from the lists (with no separate table)
     private const TABLES = ['appointments', 'prescriptions', 'activity_logs'];
 
     public function up(): void

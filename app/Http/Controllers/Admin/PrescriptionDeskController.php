@@ -15,8 +15,8 @@ use App\Support\WhatsApp;
 use Illuminate\Http\Request;
 
 /**
- * مكتب الروشتات للاستقبال: حالة الروشتة بس (من غير محتوى) + إرسال تعليمات الاستلام + طلب من الدكتور.
- * الاستقبال عمره ما بيشوف محتوى الروشتة (قرار الوثيقة 6.2).
+ * The prescription desk for reception: the prescription status only (no content), sending collection instructions, and requesting one from the doctor.
+ * Reception never sees what is inside a prescription (document decision 6.2).
  */
 class PrescriptionDeskController extends Controller
 {
@@ -28,7 +28,7 @@ class PrescriptionDeskController extends Controller
     {
         $user = $request->user();
         abort_if($user->isDoctor() || ! $user->isStaff(), 403);
-        // v52: مكتب الروشتات اتشال للاستقبال من غير تصريح المحتوى — 403 من السيرفر مش صفحة فاضية
+        // v52: the prescription desk was removed for reception without the content permission. A 403 from the server, not an empty page
         abort_unless(Prescriptions::canSeeContent($user), 403);
         abort_unless(Appointment::visibleTo($user)->whereKey($appointment->id)->exists(), 404);
 
@@ -53,7 +53,7 @@ class PrescriptionDeskController extends Controller
         ]);
     }
 
-    /** إرسال تعليمات الاستلام: تحقق (كود + عنصر تاني) → رابط wa.me على الرقم المسجّل بس. */
+    /** Sending collection instructions: a check (the code plus a second item), then a wa.me link to the recorded number only. */
     public function deliver(Request $request, Appointment $appointment)
     {
         $a = $this->deskAppointment($request, $appointment);
@@ -71,7 +71,7 @@ class PrescriptionDeskController extends Controller
             return back()->withErrors(['deliver' => 'مفيش روشتة منشورة للحجز ده.']);
         }
 
-        // الحدود: 3 للحجز كل 24 ساعة، و30 لكل موظف كل ساعة (التجاوز بيتسجل ويحتاج المدير)
+        // The limits: 3 per appointment every 24 hours, and 30 per staff member every hour (an overrun is logged and needs the manager)
         $perBooking = PrescriptionDelivery::where('appointment_id', $a->id)->where('created_at', '>=', now()->subDay())->count();
         $perStaff = PrescriptionDelivery::where('sent_by', $user->id)->where('created_at', '>=', now()->subHour())->count();
         if ($perBooking >= self::PER_BOOKING_24H || $perStaff >= self::PER_STAFF_HOUR) {
@@ -80,7 +80,7 @@ class PrescriptionDeskController extends Controller
             return back()->withErrors(['deliver' => 'وصلت للحد الأقصى للإرسال. كلّم المدير.']);
         }
 
-        // الموظف بيقر إنه تحقق؛ والنظام بيقارن اللي اتكتب بالمسجّل ويسجّل صح/غلط بس
+        // The staff member records that they checked; the system compares what was typed with what is on file and logs right or wrong only
         $verified = [
             'code' => strtoupper(trim($data['code'])) === $a->code,
             'name' => filled($data['name'] ?? null) && $this->same($data['name'], $a->patient_name),
@@ -101,7 +101,7 @@ class PrescriptionDeskController extends Controller
         ]);
         Audit::log('prescription.delivery_sent', $a, $user, $a->code);
 
-        // الرابط على الرقم المسجّل في الحجز مش أي رقم يتكتب. الرسالة من غير أي معلومة طبية ومن غير رابط صورة.
+        // The link goes to the number recorded on the appointment, never a number typed in. The message carries no medical information and no image link.
         $clinic = Setting::get('clinic_name', config('clinic.name'));
         $link = route('booking.track.meds', ['code' => $a->code]);
         $msg = "أهلًا {$a->patient_name}، دي تعليمات استلام الروشتة الخاصة بحجزك رقم {$a->code} في {$clinic}. افتح الرابط واكتب رقم موبايلك المسجل عندنا لعرضها: {$link}. ماتشاركش الرابط مع حد.";
@@ -136,7 +136,7 @@ class PrescriptionDeskController extends Controller
         ]);
         Audit::log('prescription.requested', $a, $user, $a->code);
 
-        // مفيش صندوق للدكتور: الطلب بيوصله إشعار في الجرس وبيعمل الروشتة من صفحة الحجز
+        // No inbox for the doctor: the request reaches them as a bell notification and they write the prescription from the appointment page
         if ($doctorUser = $a->doctor?->account) {
             try {
                 $doctorUser->notify(new PrescriptionRequestedForDoctor($a, PrescriptionRequest::REASONS[$data['reason_code']] ?? ''));

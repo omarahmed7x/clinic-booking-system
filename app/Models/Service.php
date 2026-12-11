@@ -9,10 +9,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * الخدمة = الإجراء أو نوع الحجز اللي العميل بيطلبه (كشف جديد، تحاليل، تطعيمات...).
- * الخدمة مستقلة عن التخصص، لكن ممكن تتخصص لواحد أو أكتر، وممكن تتقدّم من دكتور أو أكتر.
+ * A service is the procedure or the kind of booking the patient asks for (new examination, lab tests, vaccinations...).
+ * A service is independent of the specialty, but it can be tied to one or more specialties, and offered by one or more doctors.
  *
- * v53: وضع الحجز (تخصص/دكتور) بقى على الخدمة نفسها، والسعر والمدة ممكن يختلفوا من مقدم خدمة للتاني.
+ * v53: the booking mode (specialty and doctor) now lives on the service itself, and the price and duration can differ per provider.
  */
 class Service extends Model
 {
@@ -32,13 +32,13 @@ class Service extends Model
         'parent_id' => 'integer',
     ];
 
-    /** «كشف جديد»: سعره لكل دكتور من سعر كشفه، مش سعر واحد للخدمة */
+    /** A new examination: its price comes from each doctor's own examination fee, not one price for the service */
     public function isCheckup(): bool
     {
         return (bool) $this->is_checkup;
     }
 
-    /** «إعادة كشف»: ليها قواعد (حجز سابق + مدة صلاحية + الدكتور السابق) */
+    /** A re-examination: it has rules (an earlier booking, a validity period and the previous doctor) */
     public function isReexam(): bool
     {
         return (bool) $this->is_reexam;
@@ -56,13 +56,13 @@ class Service extends Model
         return $this->hasMany(self::class, 'parent_id')->orderBy('name');
     }
 
-    /** التخصصات المرتبطة بالخدمة (فاضية = مفتوحة لكل التخصصات) @return BelongsToMany<Specialty, $this> */
+    /** The specialties linked to the service (empty means open to every specialty) @return BelongsToMany<Specialty, $this> */
     public function specialties(): BelongsToMany
     {
         return $this->belongsToMany(Specialty::class, 'service_specialty')->withTimestamps();
     }
 
-    /** مين بيقدّم الخدمة دي وبكام وفي قد إيه @return BelongsToMany<Doctor, $this> */
+    /** Who offers this service, at what price and for how long @return BelongsToMany<Doctor, $this> */
     public function providers(): BelongsToMany
     {
         return $this->belongsToMany(Doctor::class, 'doctor_service')
@@ -76,13 +76,13 @@ class Service extends Model
         return $this->hasMany(Appointment::class);
     }
 
-    /** خدمة أب لخدمات فرعية مفعّلة؟ (ساعتها هي نفسها مش بتحجز، بتحجز أبناؤها) */
+    /** A parent service with active sub-services? (then it is not booked itself, its children are) */
     public function isGroup(): bool
     {
         return $this->children()->where('is_active', true)->exists();
     }
 
-    /** الخدمات اللي تظهر فعلاً في الحجز: مفعّلة، ومش أب لخدمات فرعية مفعّلة */
+    /** The services that actually appear in booking: active, and not a parent with active sub-services */
     public function scopeBookable(Builder $q): Builder
     {
         return $q->where('is_active', true)
@@ -93,13 +93,13 @@ class Service extends Model
             });
     }
 
-    /** التصنيف اللي بتظهر تحته الخدمة في القوايم */
+    /** The category the service appears under in lists */
     public function categoryLabel(): string
     {
         return (string) ($this->category ?: ($this->parent?->name ?: 'خدمات العيادة'));
     }
 
-    /** صف الربط بين الخدمة ومقدم الخدمة (سعر/مدة/تفعيل) من غير استعلام زيادة لو محمّل */
+    /** The link row between the service and the provider (price, duration, active) with no extra query when it is loaded */
     public function pivotFor(?Doctor $doctor): ?object
     {
         if (! $doctor) {
@@ -114,14 +114,14 @@ class Service extends Model
         return $this->providers()->whereKey($doctor->id)->first()?->pivot;
     }
 
-    /** سعر الخدمة لمقدم خدمة معيّن. بيرجّع ['amount' => int|null, 'state' => unset|free|paid] */
+    /** The service price at a given provider. Returns ['amount' => int|null, 'state' => unset|free|paid] */
     public function priceForProvider(?Doctor $doctor): array
     {
-        // سعر مخصوص للدكتور على الخدمة دي
+        // A specific price for this doctor on this service
         $own = $this->pivotFor($doctor)?->price;
 
         if ($this->isCheckup()) {
-            // «كشف جديد»: سعر الكشف بتاع الدكتور نفسه
+            // A new examination: the price of the doctor's own examination fee
             $amount = $own !== null ? (int) $own : (int) ($doctor?->fee ?? 0);
 
             return ['amount' => $amount, 'state' => $amount > 0 ? 'paid' : 'free'];
@@ -137,7 +137,7 @@ class Service extends Model
         return ['amount' => (int) $this->price, 'state' => ((int) $this->price) > 0 ? 'paid' : 'free'];
     }
 
-    /** مدة الخدمة عند مقدم خدمة معيّن: مدة الربط، وإلا مدة الخدمة، وإلا مدة الموعد عند الدكتور */
+    /** The service duration at a given provider: the link duration, otherwise the service duration, otherwise the doctor's appointment length */
     public function durationForProvider(?Doctor $doctor): int
     {
         $own = $this->pivotFor($doctor)?->duration_minutes;
@@ -152,8 +152,8 @@ class Service extends Model
     }
 
     /**
-     * السعر المستحق لأي حجز (المستخدم في كل مكان من قبل v53): «كشف جديد» (أو بدون خدمة) = سعر كشف الدكتور،
-     * وأي خدمة تانية = سعرها، وإلا سعر الدكتور على الخدمة.
+     * The amount due for any appointment (used everywhere since before v53): a new examination (or no service) is the doctor's examination fee,
+     * and any other service is its price, otherwise the doctor's price on that service.
      */
     public static function priceFor(?self $service, Doctor $doctor): int
     {
@@ -165,8 +165,8 @@ class Service extends Model
     }
 
     /**
-     * أيقونات الخدمات (SVG حقيقية من components/icon.blade.php).
-     * المفتاح اللي بيتخزن في قاعدة البيانات => اسم وصفي.
+     * Service icons (real SVG from components/icon.blade.php).
+     * The key stored in the database maps to a descriptive name.
      */
     public const ICONS = [
         'stethoscope' => 'سماعة طبيب',

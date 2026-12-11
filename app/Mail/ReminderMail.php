@@ -10,7 +10,7 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-/** تذكير بالميعاد (إيميل). */
+/** An appointment reminder by email. */
 class ReminderMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;

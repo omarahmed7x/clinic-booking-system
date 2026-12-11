@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** م1: إيميل اختياري للمريض (متشفّر) لتأكيد الحجز والتذكير و OTP بدل SMS */
+/** Module 1: an optional (encrypted) email for the patient, for the booking confirmation, reminders and OTP instead of SMS */
 return new class extends Migration
 {
     public function up(): void

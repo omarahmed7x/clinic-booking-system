@@ -16,8 +16,8 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * جدول الدكتور الإضافي: استراحات، إجازات، أيام استثنائية.
- * صاحب العيادة/المدير لأي دكتور، والدكتور لجدوله هو بس.
+ * The doctor's extra schedule: breaks, leave and exceptional days.
+ * The clinic owner or manager for any doctor, and a doctor for their own schedule only.
  */
 class ScheduleController extends Controller
 {
@@ -27,8 +27,8 @@ class ScheduleController extends Controller
         abort_unless($u->isAdminLevel() || ($u->isDoctor() && $doctor->user_id === $u->id), 403);
     }
 
-    /** القفل بيمنع الدكتور من الكتابة في جدوله (الإدارة دايمًا مسموح لها) */
-    /** $section: hours | vacations — كل قسم ليه مفتاحه في الإعدادات */
+    /** The lock stops the doctor writing in their own schedule (management is always allowed) */
+    /** $section: hours | vacations. Each section has its own key in the settings */
     private function authorizeWrite(Request $request, Doctor $doctor, string $section = 'hours'): void
     {
         $this->authorizeDoctor($request, $doctor);
@@ -62,7 +62,7 @@ class ScheduleController extends Controller
         ]);
     }
 
-    /** تعديل ساعات الأسبوع من نفس الصفحة (الدكتور لجدوله، والإدارة لأي دكتور) */
+    /** Editing the week's hours from the same page (a doctor for their own schedule, management for any doctor) */
     public function updateHours(Request $request, Doctor $doctor)
     {
         $this->authorizeWrite($request, $doctor);
@@ -71,7 +71,7 @@ class ScheduleController extends Controller
             'hours.*.start_time' => 'nullable|date_format:H:i',
             'hours.*.end_time' => 'nullable|date_format:H:i',
         ]);
-        $clinicOff = Setting::closedWeekdays(); // أيام العيادة المقفولة: مش أيام شغل أصلًا
+        $clinicOff = Setting::closedWeekdays(); // Days the clinic is closed are not working days at all
         $workingAfter = 0;
         $plan = [];
         foreach (array_keys(WorkingHour::DAYS) as $day) {
@@ -81,7 +81,7 @@ class ScheduleController extends Controller
             $to = $row['end_time'] ?? null;
             if (! $off) {
                 $workingAfter++;
-                // يوم شغال لازم وقت بداية ونهاية، والنهاية بعد البداية
+                // A working day needs a start and an end time, and the end has to be after the start
                 if (! $from || ! $to) {
                     throw ValidationException::withMessages(['hours' => 'حدّد وقت البداية والنهاية لكل يوم شغال — أو اقفل اليوم.']);
                 }
@@ -91,7 +91,7 @@ class ScheduleController extends Controller
             }
             $plan[$day] = ['start_time' => $off ? null : $from, 'end_time' => $off ? null : $to, 'is_off' => $off];
         }
-        // التحقق قبل أي كتابة: لازم يفضل يوم شغل واحد على الأقل
+        // Checked before any write: at least one working day has to remain
         if ($workingAfter === 0) {
             throw ValidationException::withMessages(['hours' => 'لازم يفضل يوم شغل واحد على الأقل — مش ممكن تقفل الأسبوع كله.']);
         }
@@ -103,7 +103,7 @@ class ScheduleController extends Controller
         return back()->with('ok', 'تم حفظ ساعات العمل');
     }
 
-    /** قفل/فتح جدول الدكتور، المالك والمدير بس */
+    /** Locking or unlocking a doctor's schedule, owner and manager only */
     public function toggleLock(Request $request, Doctor $doctor)
     {
         abort_unless($request->user()->isAdminLevel(), 403);
@@ -126,7 +126,7 @@ class ScheduleController extends Controller
             'end_time.after' => 'نهاية الاستراحة لازم تكون بعد بدايتها',
         ]);
         foreach (array_unique($d['weekdays']) as $wd) {
-            // نفس الاستراحة لنفس اليوم متتكررش
+            // The same break on the same day cannot be repeated
             $doctor->breaks()->firstOrCreate(
                 ['weekday' => $wd, 'start_time' => $d['start_time'], 'end_time' => $d['end_time']],
             );
@@ -165,7 +165,7 @@ class ScheduleController extends Controller
             $dates[] = $c->toDateString();
         }
 
-        // أيام مش شغل أصلًا (إجازة أسبوعية أو العيادة مقفولة): بنتخطاها ونقول للدكتور
+        // Days that are not working days at all (weekly day off or the clinic is closed) are skipped and the doctor is told
         $notWorkDays = array_unique(array_merge(
             WorkingHour::where('doctor_id', $doctor->id)->where('is_off', true)->pluck('weekday')->map(fn ($w) => (int) $w)->all(),
             Setting::closedWeekdays(),
@@ -178,7 +178,7 @@ class ScheduleController extends Controller
             }
         }
 
-        // قواعد الإجازات (الدكتور بيتقيّد، المالك والمدير لا)
+        // Leave rules (a doctor is restricted, the owner and manager are not)
         if ($msg = Vacations::violation($doctor, $dates, $request->user())) {
             throw ValidationException::withMessages(['date' => $msg]);
         }
@@ -187,7 +187,7 @@ class ScheduleController extends Controller
         }
         Audit::log('schedule.changed', $doctor);
 
-        // لو فيه حجوزات موجودة في أيام الإجازة نحذّر الموظف، مش بنلغيها تلقائيًا
+        // If appointments already exist on the leave days the staff member is warned; they are not cancelled automatically
         $n = $doctor->appointments()->where(function ($w) use ($dates) {
             foreach ($dates as $day) {
                 $w->orWhereDate('date', $day);
@@ -202,7 +202,7 @@ class ScheduleController extends Controller
         return back()->with('ok', "تمت إضافة الإجازة{$note}");
     }
 
-    /** تعديل إجازة مؤقتة (تاريخ/سبب) */
+    /** Editing a temporary leave (date or reason) */
     public function updateLeave(Request $request, Doctor $doctor, DoctorLeave $leave)
     {
         $this->authorizeWrite($request, $doctor, 'vacations');
@@ -211,7 +211,7 @@ class ScheduleController extends Controller
             'date' => 'required|date_format:Y-m-d|after_or_equal:today',
             'reason' => 'nullable|string|max:120',
         ]);
-        // مفيش إجازتين على نفس اليوم لنفس الدكتور
+        // No two leaves on the same day for the same doctor
         $dup = DoctorLeave::where('doctor_id', $doctor->id)->whereDate('date', $d['date'])->whereKeyNot($leave->id)->exists();
         if ($dup) {
             throw ValidationException::withMessages(['date' => 'اليوم ده متسجل إجازة بالفعل.']);

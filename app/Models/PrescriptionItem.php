@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** دواء واحد في الروشتة. كل الحقول النصية مشفرة. */
+/** One medicine in a prescription. Every text field is encrypted. */
 class PrescriptionItem extends Model
 {
     protected $fillable = ['prescription_id', 'drug_name', 'dose', 'frequency', 'duration', 'instructions', 'sort_order'];

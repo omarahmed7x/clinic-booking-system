@@ -5,7 +5,7 @@ namespace App\Support;
 use App\Models\Appointment;
 use App\Models\Setting;
 
-/** ملف تقويم (.ics) للميعاد. من غير أي بيانات شخصية للمريض: اسم العيادة والدكتور والكود بس. */
+/** A calendar file (.ics) for the appointment, with no personal patient data: only the clinic name, the doctor and the code. */
 class Ics
 {
     public static function forAppointment(Appointment $a): string

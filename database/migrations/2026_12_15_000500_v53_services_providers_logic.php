@@ -6,20 +6,20 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * v53: فصل الخدمات عن التخصصات عن مقدمي الخدمة.
+ * v53: separating services, specialties and providers.
  *
- * - دكتور بأكتر من تخصص (doctor_specialty) مع الحفاظ على doctors.specialty_id كتخصص أساسي.
- * - خدمة بتتخصص لواحد أو أكتر (service_specialty) وبتبقى ليها وضع حجز (requires_specialty/requires_doctor).
- * - مين بيقدّم إيه وبكام وفي قد إيه (doctor_service).
- * - snapshot في الحجز: اسم الخدمة والسعر والمدة ومقدم الخدمة والتخصص وقت الإنشاء.
+ * - A doctor with more than one specialty (doctor_specialty), keeping doctors.specialty_id as the primary specialty.
+ * - A service tied to one or more specialties (service_specialty) with its own booking mode (requires_specialty / requires_doctor).
+ * - Who offers what, at what price and for how long (doctor_service).
+ * - A snapshot on the appointment: service name, price, duration, provider and specialty at creation time.
  *
- * كل خطوة آمنة للتكرار (MySQL DDL مش معاملاتي)، والـ down بيرجّع الأعمدة بس من غير ما يمسح بيانات.
+ * Every step is safe to repeat (MySQL DDL is not transactional), and down only restores the columns without deleting data.
  */
 return new class extends Migration
 {
     public function up(): void
     {
-        // ---------- 1) الخدمات: تصنيف + خدمة فرعية + وضع الحجز + المدة ----------
+        // ---------- 1) Services: category, sub-service, booking mode and duration ----------
         if (! Schema::hasColumn('services', 'category')) {
             Schema::table('services', fn (Blueprint $t) => $t->string('category', 60)->nullable()->after('description'));
         }
@@ -38,18 +38,18 @@ return new class extends Migration
         if (! Schema::hasColumn('services', 'is_reexam')) {
             Schema::table('services', fn (Blueprint $t) => $t->boolean('is_reexam')->default(false)->after('duration_minutes'));
         }
-        // السعر: NULL في قاعدة البيانات مش مسموح (عمود قديم NOT NULL)، فبنفرّق بحقل state:
-        // price_set = 0 → السعر غير محدد، price_set = 1 و price = 0 → مجاني، price_set = 1 و price > 0 → مدفوع.
+        // Price: NULL is not allowed in the database (the old column is NOT NULL), so the difference is carried by a state field:
+        // price_set = 0 means no price set, price_set = 1 with price = 0 means free, and price_set = 1 with price > 0 means paid.
         if (! Schema::hasColumn('services', 'price_set')) {
             Schema::table('services', fn (Blueprint $t) => $t->boolean('price_set')->default(true)->after('price'));
         }
 
-        // ---------- 2) مقدمي الخدمة: نوع الملف ----------
+        // ---------- 2) Providers: the profile type ----------
         if (! Schema::hasColumn('doctors', 'provider_type')) {
             Schema::table('doctors', fn (Blueprint $t) => $t->string('provider_type', 20)->default('doctor')->after('name')->index());
         }
 
-        // ---------- 3) جداول الربط ----------
+        // ---------- 3) The link tables ----------
         if (! Schema::hasTable('doctor_specialty')) {
             Schema::create('doctor_specialty', function (Blueprint $t) {
                 $t->id();
@@ -66,12 +66,12 @@ return new class extends Migration
                 $t->id();
                 $t->foreignId('doctor_id')->constrained()->cascadeOnDelete();
                 $t->foreignId('service_id')->constrained()->cascadeOnDelete();
-                // سعر ومدة لكل دكتور لكل خدمة (فاضيين = خد الافتراضي من الخدمة/الدكتور)
+                // A price and duration per doctor per service (both empty means take the default from the service or the doctor)
                 $t->unsignedInteger('price')->nullable();
                 $t->unsignedSmallInteger('duration_minutes')->nullable();
                 $t->boolean('is_active')->default(true);
-                // v53: الربط ده جاي منين؟ migration = اتعمل تلقائيًا وقت الترقية (جسر توافق)،
-                // manual = صاحب العيادة ضبطه بنفسه. صاحب العيادة لازم يشوف الفرق.
+                // v53: where did this link come from? migration means it was created automatically during the upgrade (a compatibility bridge),
+                // and manual means the clinic owner set it themselves. The owner has to see the difference.
                 $t->string('source', 20)->default('manual');
                 $t->timestamps();
                 $t->unique(['doctor_id', 'service_id']);
@@ -90,7 +90,7 @@ return new class extends Migration
             });
         }
 
-        // ---------- 4) snapshot الحجز ----------
+        // ---------- 4) The appointment snapshot ----------
         if (! Schema::hasColumn('appointments', 'service_name')) {
             Schema::table('appointments', function (Blueprint $t) {
                 $t->string('service_name', 100)->nullable()->after('service_id');
@@ -109,13 +109,13 @@ return new class extends Migration
             Schema::table('appointments', fn (Blueprint $t) => $t->foreign('reexam_of_id')->references('id')->on('appointments')->nullOnDelete());
         }
 
-        // ---------- 5) ترحيل البيانات القديمة من غير فقدان ----------
+        // ---------- 5) Moving the old data across with no loss ----------
         $this->backfill();
     }
 
     private function backfill(): void
     {
-        // كل تخصص موجود عند الدكتور بيتحوّل لصف في جدول الربط (الدكتور ممكن يبقى له أكتر من تخصص بعد كده)
+        // Every specialty a doctor has becomes a row in the link table (a doctor can have more than one specialty from then on)
         if (Schema::hasTable('doctor_specialty') && Schema::hasColumn('doctors', 'specialty_id')) {
             $rows = DB::table('doctors')->whereNotNull('specialty_id')->select('id', 'specialty_id')->get();
             foreach ($rows as $r) {
@@ -126,8 +126,8 @@ return new class extends Migration
             }
         }
 
-        // سلوك اليوم: كل دكتور بيقدّم كل الخدمات. بنحافظ عليه بالظبط عشان مفيش حجز يتقفل بعد الترقية،
-        // وصاحب العيادة يقدر يشيل أي ربط من صفحة الدكتور.
+        // Today's behaviour: every doctor offers every service. It is kept exactly so no booking breaks after the upgrade,
+        // and the clinic owner can remove any link from the doctor page.
         if (Schema::hasTable('doctor_service') && Schema::hasTable('services') && Schema::hasTable('doctors')) {
             if (DB::table('doctor_service')->count() === 0) {
                 foreach (DB::table('doctors')->select('id')->get() as $d) {
@@ -141,8 +141,8 @@ return new class extends Migration
             }
         }
 
-        // وضع الحجز: «كشف جديد» بيطلب تخصص ودكتور زي اليوم، وأي خدمة تانية بتطلب دكتور بس
-        // (التخصص عندها اختياري في الشاشة الحالية) — ده اللي بيحصل فعليًا قبل الترقية.
+        // The booking mode: new examination requires a specialty and a doctor as it does today, and any other service requires a doctor only
+        // (its specialty is optional on the current screen), which is what actually happens before the upgrade.
         if (Schema::hasColumn('services', 'requires_specialty')) {
             DB::table('services')->where('is_checkup', true)->update(['requires_specialty' => true, 'requires_doctor' => true]);
             DB::table('services')->where('is_checkup', false)->update(['requires_specialty' => false, 'requires_doctor' => true]);
@@ -151,7 +151,7 @@ return new class extends Migration
             DB::table('services')->where('name', 'إعادة كشف')->update(['is_reexam' => true]);
         }
 
-        // snapshot للحجوزات القديمة: الاسم والسعر والتخصص والمدة وقت ما اتعملت
+        // A snapshot for the old appointments: the name, price, specialty and duration at the time they were made
         if (Schema::hasColumn('appointments', 'service_name')) {
             $services = DB::table('services')->get(['id', 'name'])->keyBy('id');
             $doctors = DB::table('doctors')->get(['id', 'name', 'specialty', 'specialty_id'])->keyBy('id');
@@ -170,7 +170,7 @@ return new class extends Migration
                         if ($svc) {
                             $update['service_name'] = $svc->name;
                         }
-                        // المدة الفعلية من وقت البداية والنهاية (بتتجاهل أي حجز قديم مكسور)
+                        // The actual duration from the start and end times (any broken old appointment is ignored)
                         $start = $a->start_time ? substr((string) $a->start_time, 0, 8) : null;
                         $end = $a->end_time ? substr((string) $a->end_time, 0, 8) : null;
                         if ($start && $end) {
@@ -179,7 +179,7 @@ return new class extends Migration
                                 $update['duration_minutes'] = $mins;
                             }
                         }
-                        // حالة السعر القديمة: أي مبلغ أكبر من صفر = مدفوع، والصفر = غير محدد
+                        // The old price state: any amount above zero means paid, and zero means no price set
                         $update['price_state'] = ((int) $a->amount_due) > 0 ? 'paid' : 'unset';
 
                         DB::table('appointments')->where('id', $a->id)->update($update);
@@ -188,7 +188,7 @@ return new class extends Migration
         }
     }
 
-    /** هل فيه foreign key على العمود ده بالفعل؟ (مهم عشان الـ migration تتنفذ تاني بأمان) */
+    /** Is there already a foreign key on this column? (important so the migration can run again safely) */
     private function hasForeignKey(string $table, string $column): bool
     {
         try {
@@ -212,13 +212,13 @@ return new class extends Migration
 
             return count($rows) > 0;
         } catch (Throwable) {
-            return true; // مش قادرين نتأكد؟ منضيفش تاني أحسن ما الـ migration يفشل
+            return true; // Not able to confirm? Better to add nothing than to have the migration fail
         }
     }
 
     public function down(): void
     {
-        // الرجوع بيمسح الأعمدة والجداول الجديدة بس. الحجوزات والبيانات الأصلية زي ما هي.
+        // The rollback deletes only the new columns and tables. The appointments and the original data stay as they are.
         if (Schema::hasColumn('appointments', 'service_name')) {
             Schema::table('appointments', function (Blueprint $t) {
                 if (Schema::hasColumn('appointments', 'specialty_id')) {
@@ -236,10 +236,10 @@ return new class extends Migration
                 $t->dropColumn(['service_name', 'provider_name', 'specialty_name', 'specialty_id', 'duration_minutes', 'price_state', 'reexam_of_id']);
             });
         }
-        // الجداول التلاتة (service_specialty / doctor_service / doctor_specialty) **مش بتتمسح** في الرجوع:
-        // فيها بيانات المالك (مين بيقدّم إيه وبكام، والتخصصات المرتبطة بكل خدمة). الرجوع بيرجّع أعمدة
-        // الجداول القديمة بس، فمفيش أي فقدان بيانات، والكود القديم مش بيقرا الجداول دي فمش بيتأثر.
-        // إعادة الترقية بعد كده بتلاقي الجداول موجودة وبتكمل من غير ما تكرر أي ربط.
+        // The three tables (service_specialty, doctor_service, doctor_specialty) are not deleted on rollback:
+        // they hold the owner's data (who offers what and at what price, and the specialties tied to each service). The rollback restores
+        // the old columns only, so no data is lost, and the old code never reads these tables so it is unaffected.
+        // Running the upgrade again afterwards finds the tables in place and carries on without repeating any link.
         if (Schema::hasColumn('doctors', 'provider_type')) {
             Schema::table('doctors', function (Blueprint $t) {
                 try {

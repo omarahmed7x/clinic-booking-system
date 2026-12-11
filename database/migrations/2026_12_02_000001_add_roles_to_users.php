@@ -6,8 +6,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * النسخة 2: بدل is_admin بنستخدم عمود role (patient / secretary / owner).
- * اللي كان is_admin عندك بيتحول تلقائيًا لـ owner (صاحب العيادة).
+ * Version 2: instead of is_admin, a role column is used (patient / secretary / owner).
+ * Whatever was is_admin in your database is converted automatically to owner (the clinic owner).
  */
 return new class extends Migration
 {

@@ -10,9 +10,9 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * قناة الإيميل (SMTP عبر إعدادات MAIL_* في .env). متاحة بس لو الـ mailer حقيقي،
- * يعني مش log ولا array. أي مزوّد SMTP مجاني بيشتغل (Gmail App Password، Brevo، Mailtrap للتجربة...).
- * الإرسال بيتحط في الـ queue عشان طلب الحجز ما يستناش السيرفر.
+ * The email channel (SMTP through the MAIL_* settings in .env). Available only when the mailer is real,
+ * meaning not log and not array. Any free SMTP provider works (a Gmail app password, Brevo, Mailtrap for testing...).
+ * Sending is put on the queue so the booking request does not wait on the mail server.
  */
 class EmailChannel
 {
@@ -46,7 +46,7 @@ class EmailChannel
 
             return true;
         } catch (\Throwable $e) {
-            // من غير عنوان الإيميل في اللوج (خصوصية)
+            // Without the email address in the log (privacy)
             Log::warning('email send failed: '.class_basename($e));
 
             return false;

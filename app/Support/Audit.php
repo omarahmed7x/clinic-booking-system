@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * سجل نشاط الإدارة. بيسجّل "مين عمل إيه" بس، من غير أي بيانات حساسة
- * (لا كلمات سر، لا موبايلات، لا ملاحظات طبية). فشل التسجيل ما يوقفش العملية.
+ * The admin activity log. It records who did what only, with no sensitive data
+ * (no passwords, no mobiles, no medical notes). A failed write does not stop the operation.
  */
 class Audit
 {
@@ -30,7 +30,7 @@ class Audit
         }
     }
 
-    /** التسمية العربية لأي إجراء — مفيش مفتاح بنقط بيتعرض للمستخدم */
+    /** The Arabic label for any action: no dotted key is ever shown to the user */
     public static function label(string $action): string
     {
         return static::labels()[$action] ?? 'حدث إداري';

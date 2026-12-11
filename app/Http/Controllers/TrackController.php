@@ -14,10 +14,10 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 
 /**
- * تتبع الحجز للزائر: بكود الحجز بس.
- * قرار صاحب العيادة: ممنوع البحث برقم الموبايل عشان محدش يكتب رقم حد تاني.
- * بيعرض أقل بيانات ممكنة: الحالة + الدكتور + الموعد + الكود. من غير أسماء ولا ملاحظات ولا فلوس.
- * محدود المحاولات ضد التخمين (throttle) ورسالة "مفيش حجز" عامة.
+ * Guest appointment tracking: by booking code only.
+ * The owner's decision: searching by mobile number is not allowed, so nobody can type in someone else's number.
+ * It shows as little data as possible: status, doctor, appointment and code. No names, notes or money.
+ * Rate limited against guessing (throttle), and a generic no-such-booking message.
  */
 class TrackController extends Controller
 {
@@ -38,7 +38,7 @@ class TrackController extends Controller
             ->where('code', strtoupper(trim($data['code'])))->first();
 
         if (! $appointment) {
-            // رسالة عامة واحدة سواء الكود غلط أو مش موجود
+            // One generic message whether the code is wrong or does not exist
             return back()->withInput()->withErrors(['track' => 'مفيش حجز مطابق للكود ده. اتأكد منه وحاول تاني.']);
         }
 
@@ -47,15 +47,15 @@ class TrackController extends Controller
 
     public function medicationsForm(Request $request)
     {
-        // الرابط بيعبّي الكود بس (من غير أي بيانات طبية)
+        // The link fills in the code only (with no medical data)
         $code = preg_replace('/[^A-Za-z0-9]/', '', (string) $request->query('code', ''));
 
         return view('track-medications', ['prefillCode' => strtoupper(substr($code, 0, 20))]);
     }
 
     /**
-     * روشتة المريض: كود الحجز + رقم الموبايل (الاتنين مع بعض — الكود لوحده مش كفاية لبيانات طبية).
-     * رسالة خطأ واحدة موحدة، no-store، وكل عرض بيتسجل في سجل النشاط.
+     * The patient's prescription: the booking code plus the mobile number (both together; the code alone is not enough for medical data).
+     * One unified error message, no-store, and every view is written to the activity log.
      */
     public function medicationsLookup(Request $request)
     {
@@ -68,7 +68,7 @@ class TrackController extends Controller
             'phone.regex' => 'اكتب رقم موبايل مصري صحيح (مثال: 01012345678)',
         ]);
 
-        // قفل مستقل لكل كود حجز: 10 محاولات فاشلة في الساعة (الوثيقة 9.3)
+        // A separate lock per booking code: 10 failed attempts an hour (document 9.3)
         $lockKey = 'meds-fail:'.sha1(strtoupper(trim($data['code'])));
         if (RateLimiter::tooManyAttempts($lockKey, 10)) {
             return back()->withInput()->withErrors(['track' => 'محاولات كتير. جرّب بعد شوية أو كلّم العيادة.']);
@@ -82,16 +82,16 @@ class TrackController extends Controller
         if (! $appointment) {
             RateLimiter::hit($lockKey, 3600);
 
-            // رسالة واحدة عامة: مايكشفش الكود صح والموبايل غلط ولا العكس
+            // One generic message: it never reveals whether the code is right and the mobile wrong, or the other way round
             return back()->withInput()->withErrors(['track' => 'مفيش حجز مطابق للبيانات دي. اتأكد من الكود والرقم وحاول تاني.']);
         }
 
         $prescription = Prescription::publishedFor($appointment->id)?->load('items');
-        if ($prescription) { // بنسجل العرض بس لما روشتة اتعرضت فعلًا
+        if ($prescription) { // The view is logged only when a prescription was actually shown
             Audit::log('prescription.viewed', $appointment, null, $appointment->code.' (guest track)');
         }
 
-        // صورة الروشتة المرفوعة بتتاح للضيف برابط موقّع مؤقت (10 دقايق) — الكود + الموبايل هم اللي وصلوه هنا
+        // The uploaded prescription image is made available to the guest through a temporary signed link (10 minutes); the code and the mobile are what got them here
         $attachmentUrl = $prescription?->hasAttachment()
             ? URL::temporarySignedRoute('booking.track.meds.attachment', now()->addMinutes(10), ['appointment' => $appointment->id])
             : null;
@@ -101,7 +101,7 @@ class TrackController extends Controller
             ->header('Cache-Control', 'no-store');
     }
 
-    /** صورة الروشتة المنشورة للضيف — رابط موقّع بس (بيتولد بعد تحقق الكود + الموبايل) */
+    /** The published prescription image for a guest: a signed link only (generated after the code and mobile check) */
     public function medicationAttachment(Appointment $appointment)
     {
         $p = Prescription::publishedFor($appointment->id);

@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 class CalendarController extends Controller
 {
-    /** تقويم الحجوزات: عرض يوم / أسبوع / شهر. الأسبوع يبدأ يوم السبت. */
+    /** The appointments calendar: day / week / month views. The week starts on Saturday. */
     public function index(Request $request)
     {
         $view = in_array($request->query('view'), ['day', 'week', 'month'], true) ? $request->query('view') : 'week';

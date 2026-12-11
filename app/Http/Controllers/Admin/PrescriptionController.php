@@ -17,23 +17,23 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * الروشتة: الدكتور بس اللي يكتب ويعدّل وينشر، وعلى حجوزاته هو بس.
- * المالك يشوف (عرض بس) لو الإعداد owner_can_view_prescriptions متفعل — الافتراضي مقفول.
+ * Prescriptions: only the doctor writes, edits and publishes, and only on their own appointments.
+ * The owner can view (read only) when the owner_can_view_prescriptions setting is on. Off by default.
  */
 class PrescriptionController extends Controller
 {
-    /** فحص مشترك: يرجع [الحجز, مسموح-كتابة؟] أو يرمي 403/404 */
+    /** Shared check: returns [appointment, may-write?] or throws 403/404 */
     private function resolve(Request $request, int $appointmentId): array
     {
         $user = $request->user();
         $appointment = Appointment::with(['doctor', 'service'])->findOrFail($appointmentId);
 
         if ($user->isDoctor()) {
-            // دكتور الحجز نفسه بس — حجز دكتور تاني 404
+            // The appointment's own doctor only. Another doctor's appointment is a 404
             abort_unless($appointment->doctor->user_id === $user->id, 404);
         }
 
-        // القواعد في PrescriptionPolicy: الدكتور بعد «تم الكشف» بس، والمالك عرض بإعداد متفعل
+        // The rules are in PrescriptionPolicy: the doctor only after an examination is recorded, and the owner read-only with the setting on
         abort_unless(Gate::forUser($user)->allows('prescription.view', $appointment), 403);
 
         return [$appointment, Gate::forUser($user)->allows('prescription.write', $appointment)];
@@ -80,13 +80,13 @@ class PrescriptionController extends Controller
             'items.*.drug_name.required_with' => 'اسم الدواء مطلوب في كل سطر.',
         ]);
 
-        // النشر محتاج محتوى: دواء واحد على الأقل أو صورة روشتة مرفوعة (الفحص قبل إنشاء مسودة جديدة)
+        // Publishing needs content: at least one medicine or an uploaded prescription image (checked before a new draft is created)
         $current = Prescription::latestFor($appointment->id);
         $hasItems = collect($data['items'] ?? [])->contains(fn ($i) => filled($i['drug_name'] ?? null));
         if ($data['action'] === 'publish' && ! $hasItems && ! ($current?->hasAttachment() ?? false)) {
             return back()->withInput()->withErrors(['items' => 'ضيف دواء واحد على الأقل أو ارفع صورة الروشتة قبل النشر.']);
         }
-        $wasPublished = $current?->isPublished() ?? false; // تعديل روشتة منشورة؟
+        $wasPublished = $current?->isPublished() ?? false; // Editing a published prescription?
         $p = $current ? $current->editableDraft() : new Prescription(['version' => 1]);
         $p->fill([
             'appointment_id' => $appointment->id,
@@ -101,7 +101,7 @@ class PrescriptionController extends Controller
         }
         $p->save();
 
-        // إعادة بناء الأدوية (المسودة بس اللي بتتعدل، والمنشور بيتنسخ كنسخة جديدة فوق)
+        // Rebuild the medicines (only a draft is edited; a published one is copied into a new version on top)
         $p->items()->delete();
         foreach (($data['items'] ?? []) as $i => $item) {
             if (! filled($item['drug_name'] ?? null)) {
@@ -115,7 +115,7 @@ class PrescriptionController extends Controller
                 ->update(['status' => 'fulfilled', 'resolved_by' => $request->user()->id, 'resolved_at' => now()]);
         }
 
-        // الدكتور عدّل روشتة منشورة: إشعار للاستقبال (من غير محتوى طبي) عشان يبلّغ المريض
+        // The doctor edited a published prescription: notify reception (with no medical content) so they can tell the patient
         if ($data['action'] === 'publish' && $wasPublished) {
             try {
                 Notification::send(User::where('role', User::SECRETARY)->where('is_active', true)->get(), new PrescriptionUpdatedForReception($appointment));
@@ -132,7 +132,7 @@ class PrescriptionController extends Controller
             ->with('rx_published', $data['action'] === 'publish');
     }
 
-    /** نسخة الروشتة اللي هيتعلّق عليها المرفق: آخر مسودة أو نسخة جديدة فوق المنشور */
+    /** The prescription version the attachment will be attached to: the latest draft, or a new version on top of the published one */
     private function attachableDraft(Appointment $appointment): Prescription
     {
         $current = Prescription::latestFor($appointment->id);
@@ -145,7 +145,7 @@ class PrescriptionController extends Controller
         return $p;
     }
 
-    /** رفع/استبدال صورة روشتة مكتوبة بخط اليد — دكتور الحجز بس */
+    /** Upload or replace a handwritten prescription image. The appointment's own doctor only */
     public function uploadAttachment(Request $request, Appointment $appointment)
     {
         [, $canWrite] = $this->resolve($request, $appointment->id);
@@ -174,7 +174,7 @@ class PrescriptionController extends Controller
             ->with('ok', 'اترفعت صورة الروشتة. متنساش تنشرها للمريض لو عايزه يشوفها.');
     }
 
-    /** مسح صورة الروشتة */
+    /** Delete the prescription image */
     public function deleteAttachment(Request $request, Appointment $appointment)
     {
         [, $canWrite] = $this->resolve($request, $appointment->id);
@@ -182,7 +182,7 @@ class PrescriptionController extends Controller
 
         $p = Prescription::latestFor($appointment->id);
         abort_unless($p?->hasAttachment(), 404);
-        $draft = $p->editableDraft(); // لو منشورة: المسح بيحصل على نسخة جديدة والمنشورة بتحتفظ بصورتها
+        $draft = $p->editableDraft(); // If it is published: the deletion happens on a new version, and the published one keeps its image
         PrescriptionAttachment::clear($draft);
 
         Audit::log('prescription.attachment_deleted', $appointment, null, $appointment->code.' v'.$draft->version);
@@ -190,7 +190,7 @@ class PrescriptionController extends Controller
         return redirect()->route('admin.appointments.prescription', $appointment)->with('ok', 'اتمسحت صورة الروشتة.');
     }
 
-    /** عرض/تحميل الصورة للموظفين المسموح لهم (نفس فحص resolve) */
+    /** View or download the image for staff who are allowed (the same resolve check) */
     public function attachment(Request $request, Appointment $appointment)
     {
         $this->resolve($request, $appointment->id);

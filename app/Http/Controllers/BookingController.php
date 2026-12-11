@@ -34,10 +34,10 @@ class BookingController extends Controller
 {
     private const MAX_PENDING = 3;
 
-    /** صفحة الحجز: متاحة للكل (زائر أو مريض مسجّل) */
+    /** The booking page: open to everyone (a guest or a registered patient) */
     public function create(Request $request)
     {
-        // دكتور مش متاح للحجز (موقوف مؤقتًا أو مش نشط): مفيش صفحة حجز ليه خالص
+        // A doctor who is not available for booking (paused temporarily or not active) has no booking page at all
         if ($request->filled('doctor') && ! Doctor::where('is_active', true)->where('accepting_bookings', true)->whereKey($request->integer('doctor'))->exists()) {
             return redirect()->route('booking.create')->with('info', 'الحجز مع الدكتور ده متوقف مؤقتًا. اختار دكتور تاني أو كلّم العيادة.');
         }
@@ -48,7 +48,7 @@ class BookingController extends Controller
             ->where('provider_type', '<>', Doctor::TYPE_UNIT)
             ->ordered()->get();
 
-        // إعدادات كل خدمة للواجهة: التخصص/الدكتور مطلوبين؟ السعر والمدة والتخصصات ومقدمي الخدمة
+        // Each service's settings for the interface: are the specialty and the doctor required? Price, duration, specialties and providers
         $serviceConfig = [];
         foreach ($services as $s) {
             $serviceConfig[$s->id] = [
@@ -71,7 +71,7 @@ class BookingController extends Controller
             'serviceConfig' => $serviceConfig,
             'selectedDoctor' => $request->integer('doctor'),
             'selectedService' => $request->integer('service'),
-            // من كارت «أقرب ميعاد»: يوم وساعة جاهزين (بنتحقق من الصيغة بس، والتوافر بيتأكد وقت الحجز)
+            // From the nearest appointment card: the day and the hour come pre-filled (only the format is checked; availability is confirmed at booking)
             'presetDate' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('date')) ? (string) $request->query('date') : null,
             'presetTime' => preg_match('/^\d{2}:\d{2}$/', (string) $request->query('time')) ? (string) $request->query('time') : null,
             'maxDate' => Carbon::today()->addDays(SlotService::MAX_DAYS_AHEAD)->toDateString(),
@@ -81,8 +81,8 @@ class BookingController extends Controller
         ]);
     }
 
-    /** JSON: المواعيد المتاحة لمقدم الخدمة في يوم معين (بيستدعيها الجافاسكريبت) */
-    /** حالات الأيام الـ 14 الجاية (بتتغير حسب الدكتور المختار) — item */
+    /** JSON: the available slots for a provider on a given day (called by the JavaScript) */
+    /** The state of the next 14 days (it changes with the selected doctor), item */
     public function days(Request $request, SlotService $slots)
     {
         $doctor = null;
@@ -90,7 +90,7 @@ class BookingController extends Controller
             $doctor = Doctor::where('is_active', true)->where('accepting_bookings', true)->find($request->integer('doctor_id'));
         }
 
-        // مدة الخدمة بتأثر على المواعيد المتاحة (v53)
+        // The service duration affects the available slots (v53)
         $duration = null;
         $serviceId = null;
         if ($doctor && $request->filled('service_id')) {
@@ -129,12 +129,12 @@ class BookingController extends Controller
 
         if (filled($data['doctor_id'] ?? null)) {
             $doctor = Doctor::where('is_active', true)->where('accepting_bookings', true)->find($data['doctor_id']);
-            // الدكتور لازم يقدّم الخدمة المختارة، وإلا مفيش مواعيد (مش بنعرض خيارات غلط)
+            // The doctor has to offer the chosen service, otherwise there are no slots (no wrong options are shown)
             if (! $doctor || ($service && ! $doctor->offersService($service->id))) {
                 return response()->json(['slots' => []]);
             }
         } elseif ($service && ! $service->requires_doctor) {
-            // خدمة من غير دكتور: المواعيد بتتحسب على وحدة العيادة
+            // A service with no doctor: the slots are calculated on the clinic unit
             $doctor = BookingRules::unitProvider();
         } else {
             return response()->json(['slots' => []]);
@@ -150,8 +150,8 @@ class BookingController extends Controller
     }
 
     /**
-     * JSON: التحقق من كود الكشف السابق لإعادة الكشف (من غير أي بيانات تواصل في الرد).
-     * بيرجّع الدكتور الأصلي عشان نوجّه المريض ليه بدل ما نعرض كل الدكاترة.
+     * JSON: checking the previous examination code for a re-examination (with no contact details in the reply).
+     * It returns the original doctor so the patient is pointed to them instead of every doctor being shown.
      */
     public function reexamCheck(Request $request)
     {
@@ -181,19 +181,19 @@ class BookingController extends Controller
     {
         $data = $request->validated();
 
-        // حماية من الحجوزات الوهمية للزوار (شغالة حتى لو الـ OTP مقفول)
+        // Protection against fake guest bookings (it works even when OTP is off)
         $this->guardGuestBookings($request);
 
         $user = Auth::guard('web')->user();
         $phone = RegisterController::normalizePhone($data['patient_phone']);
 
-        // كل قواعد الخدمة/التخصص/الدكتور/إعادة الكشف بتتحقق هنا على السيرفر
+        // Every rule for the service, specialty, doctor and re-examination is checked here on the server
         $ctx = BookingRules::prepare($data, $user);
         $doctor = $ctx['doctor'];
 
-        // OTP للزائر لما الميزة متفعّلة: الحجز بيتعمل بعد ما الموبايل يتأكد بكود
+        // OTP for a guest when the feature is on: the booking is created after the mobile is confirmed with a code
         if (! $user && Otp::enabled()) {
-            // الكود بيوصل بالإيميل لو مفيش مزوّد SMS حقيقي: الإيميل وقتها إجباري
+            // The code goes by email when there is no real SMS provider, and the email is mandatory then
             if (Otp::channel() === 'email' && blank($data['patient_email'] ?? null)) {
                 throw ValidationException::withMessages([
                     'patient_email' => 'اكتب إيميلك عشان الكود يوصلك عليه.',
@@ -227,7 +227,7 @@ class BookingController extends Controller
     }
 
     /**
-     * إنشاء الحجز نفسه (من الفورم مباشرة أو بعد نجاح الـ OTP): فحص السعة + المكان + الإشعارات.
+     * Creating the appointment itself (from the form directly or after a successful OTP): capacity check, slot and notifications.
      *
      * @param  array{service:?Service, doctor:Doctor, specialty_id:?int, amount:?int, price_state:string, duration:int, previous:?Appointment}  $ctx
      */
@@ -237,8 +237,8 @@ class BookingController extends Controller
         $service = $ctx['service'];
         $duration = max(5, (int) $ctx['duration']);
 
-        // حماية من الحجز الوهمي: حد أقصى 3 حجوزات قيد الانتظار
-        // (للمريض بحسابه، وللزائر برقم موبايله)
+        // Protection against fake bookings: a maximum of 3 pending appointments
+        // (for a registered patient by account, and for a guest by mobile number)
         $pendingQuery = Appointment::where('status', Appointment::PENDING)->whereDate('date', '>=', Carbon::today());
         $user
             ? $pendingQuery->where('user_id', $user->id)
@@ -259,14 +259,14 @@ class BookingController extends Controller
             $start = Carbon::createFromFormat('H:i', $data['time']);
             $end = $start->copy()->addMinutes($duration);
 
-            // v53: منع التداخل بالنطاق الزمني (مدة الخدمة ممكن تختلف من حجز لحجز)
+            // v53: overlap is prevented by the time range (the service duration can differ from one appointment to another)
             $overlapQuery = Appointment::where('doctor_id', $doctor->id)
                 ->whereDate('date', $data['date'])
                 ->whereNotIn('status', Appointment::FREES_SLOT)
                 ->where('start_time', '<', $end->format('H:i:s'))
                 ->where('end_time', '>', $start->format('H:i:s'));
             if ($doctor->isUnit()) {
-                // الوحدة: التعارض جوه نفس الخدمة بس، والخدمات التانية بتشتغل بالتوازي
+                // The unit: a clash only within the same service, and other services run in parallel
                 $overlapQuery->where('service_id', $service?->id);
             }
             $overlap = $overlapQuery->lockForUpdate()->exists();
@@ -279,15 +279,15 @@ class BookingController extends Controller
             try {
                 return Appointment::create([
                     'code' => Appointment::makeCode(),
-                    'user_id' => $user?->id, // زائر = بدون حساب
+                    'user_id' => $user?->id, // A guest means no account
                     'doctor_id' => $doctor->id,
                     'service_id' => $service?->id,
                     'patient_name' => $data['patient_name'],
                     'patient_phone' => $phone,
-                    'patient_email' => $user ? null : ($data['patient_email'] ?? null), // المسجّل بيتبلّغ على إيميل حسابه
+                    'patient_email' => $user ? null : ($data['patient_email'] ?? null), // A registered patient is told on their account email
                     'notes' => $data['notes'] ?? null,
                     'amount_due' => (int) ($ctx['amount'] ?? 0),
-                    // نسخة تاريخية وقت الحجز: تعديل الخدمة أو الدكتور بعد كده مايغيّرش الحجز القديم
+                    // A historical copy taken at booking time: changing the service or the doctor later does not alter the old appointment
                     'service_name' => $service?->name,
                     'provider_name' => $doctor->name,
                     'specialty_name' => BookingRules::specialtyName($ctx['specialty_id'], $doctor),
@@ -301,9 +301,9 @@ class BookingController extends Controller
                     'end_time' => $end->format('H:i:s'),
                     'status' => Appointment::PENDING,
                     'privacy_consented_at' => now(),
-                    // الزائر اللي عدّى الـ OTP موبايله متأكد؛ المسجّل متأكد بحسابه
+                    // A guest who passed the OTP has a confirmed mobile; a registered patient is confirmed by their account
                     'otp_verified_at' => ($skipOtp || ! Otp::enabled()) ? null : now(),
-                    // الـ unique index هنا هو خط الدفاع الأخير ضد الحجز المزدوج
+                    // The unique index here is the last line of defence against a double booking
                     'slot_key' => Appointment::slotKey($doctor->id, $data['date'], $data['time'], $doctor->isUnit() ? $service?->id : null),
                 ]);
             } catch (QueryException $e) {
@@ -321,10 +321,10 @@ class BookingController extends Controller
         return $appointment;
     }
 
-    /** ما بعد إنشاء الحجز: إشعار الموظفين + التحويل لصفحة التأكيد */
+    /** After the appointment is created: notify the staff and redirect to the confirmation page */
     private function afterBookingCreated(Appointment $appointment, ?User $user)
     {
-        // إشعار داخلي للموظفين بالحجز الجديد (قاعدة بيانات بس). فشله ما يوقفش الحجز.
+        // An internal notification to staff about the new appointment (database only). A failure does not stop the booking.
         try {
             $recipients = User::whereIn('role', [User::OWNER, User::ADMIN, User::SECRETARY])->get();
             Notification::send($recipients->filter()->unique('id'), new NewAppointmentForStaff($appointment->load('doctor')));
@@ -332,10 +332,10 @@ class BookingController extends Controller
             Log::warning('Staff new-appointment notification failed: '.$e->getMessage());
         }
 
-        // تنبيه Telegram للموظفين (اختياري): من غير اسم المريض أو موبايله
+        // A Telegram alert for staff (optional), without the patient's name or mobile
         StaffAlerts::newBooking($appointment);
 
-        // مريض مسجّل يشوف حجزه من حسابه، والزائر ياخد صفحة تأكيد برابط موقّع (صلاحيته 48 ساعة)
+        // A registered patient sees the appointment from their account, and a guest gets a confirmation page through a signed link (valid for 48 hours)
         if ($user) {
             return redirect()->route('booking.show', $appointment->code);
         }
@@ -343,7 +343,7 @@ class BookingController extends Controller
         return redirect()->to(URL::temporarySignedRoute('booking.thanks', now()->addHours(48), ['code' => $appointment->code]));
     }
 
-    /** صفحة إدخال كود الـ OTP (الزائر بس ولما الميزة شغالة) */
+    /** The OTP entry page (guests only, and only while the feature is on) */
     public function otpForm(Request $request)
     {
         abort_unless(Otp::enabled() && $request->session()->has('booking_otp_token'), 404);
@@ -351,7 +351,7 @@ class BookingController extends Controller
         return view('booking-otp');
     }
 
-    /** التحقق من الكود وإتمام الحجز */
+    /** Checking the code and completing the booking */
     public function otpVerify(Request $request, SlotService $slots)
     {
         abort_unless(Otp::enabled(), 404);
@@ -367,14 +367,14 @@ class BookingController extends Controller
         $request->session()->forget('booking_otp_token');
         Audit::log('otp.verified', null, null, '***'.substr((string) ($payload['patient_phone'] ?? ''), -4));
 
-        // نفس قواعد الحجز بتتطبق تاني وقت الإتمام (مفيش ثقة في أي بيانات محفوظة من غير تحقق)
+        // The same booking rules apply again when completing (nothing held from the earlier step is trusted without a check)
         $ctx = BookingRules::prepare($payload, null);
         $appointment = $this->createAppointment($payload, $ctx, $slots, null, $payload['patient_phone'], false);
 
         return $this->afterBookingCreated($appointment, null);
     }
 
-    /** إعادة إرسال كود جديد (بنفس حدود الإرسال) */
+    /** Resending a new code (with the same sending limits) */
     public function otpResend(Request $request)
     {
         abort_unless(Otp::enabled(), 404);
@@ -391,7 +391,7 @@ class BookingController extends Controller
         return back()->with('ok', 'اتبعت كود جديد.');
     }
 
-    /** صفحة حجز المريض المسجّل: يشوف حجوزاته هو بس */
+    /** The registered patient's appointment page: they see their own appointments only */
     public function show(Request $request, string $code)
     {
         $appointment = Appointment::with(['doctor', 'service'])
@@ -405,7 +405,7 @@ class BookingController extends Controller
         ]);
     }
 
-    /** صفحة تأكيد الزائر: برابط موقّع (middleware signed) عشان محدش يخمّن أكواد الحجوزات */
+    /** The guest confirmation page: through a signed link (signed middleware) so nobody can guess booking codes */
     public function thanks(string $code)
     {
         $appointment = Appointment::with(['doctor', 'service'])
@@ -428,8 +428,8 @@ class BookingController extends Controller
     }
 
     /**
-     * سقف يومي لكل IP للزوار: بيمنع حد يعمل حجوزات وهمية بأرقام موبايل مختلفة
-     * ويقفل مواعيد الدكتور. الافتراضي 6 حجوزات في اليوم لكل IP (قابل للتغيير من الإعدادات).
+     * A daily cap per IP for guests: it stops someone making fake bookings with different mobile numbers
+     * and filling the doctor's slots. The default is 6 bookings a day per IP (changeable in the settings).
      */
     private function guardGuestBookings(Request $request): void
     {

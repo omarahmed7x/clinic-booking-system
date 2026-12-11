@@ -3,8 +3,8 @@
 namespace App\Support;
 
 /**
- * صيغ العدد بالعربي — عشان العدادات تتقرا صح:
- * ١ = «حجز واحد»، ٢ = «حجزان»، ٣-١٠ = «حجوزات»، ١١-٩٩ = «حجزًا»، ١٠٠+ = «حجز».
+ * Arabic number forms, so the counters read correctly:
+ * 1 takes the singular form, 2 the dual, 3 to 10 the plural, 11 to 99 the accusative singular, and 100 and above the singular.
  */
 final class ArabicPlural
 {

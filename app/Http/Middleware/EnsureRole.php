@@ -6,7 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-/** role:owner,admin = الأدوار المسموحة على حارس staff. غير كده 403. */
+/** role:owner,admin means the roles allowed on the staff guard. Anything else is a 403. */
 class EnsureRole
 {
     public function handle(Request $request, Closure $next, string ...$roles)

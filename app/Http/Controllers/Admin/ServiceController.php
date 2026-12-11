@@ -74,7 +74,7 @@ class ServiceController extends Controller
 
     public function destroy(Service $service)
     {
-        // ممنوع نحذف خدمة عليها حجوزات (تاريخ المرضى) أو خدمات فرعية — التعطيل بدلها
+        // A service with appointments (patient history) or with sub-services cannot be deleted; disabling it is the alternative
         if ($service->appointments()->exists()) {
             return back()->with('info', 'الخدمة دي عليها حجوزات قديمة، مينفعش تتحذف. اقفل «ظاهرة في الموقع» بدل الحذف عشان تاريخ الحجوزات يفضل زي ما هو.');
         }
@@ -87,7 +87,7 @@ class ServiceController extends Controller
         return back()->with('ok', 'تم حذف الخدمة');
     }
 
-    /** الخدمة دي «كشف جديد»؟ (سعرها لكل دكتور) */
+    /** Is this service a new examination? (its price is per doctor) */
     private function isCheckupRequest(Request $request, ?Service $current = null): bool
     {
         $service = $current ?? $request->route('service');
@@ -97,7 +97,7 @@ class ServiceController extends Controller
 
     private function validated(Request $request, ?Service $current = null): array
     {
-        // v37: في التعديل بنطلب بس اللي الفورم بيعرضه. أي حقل مش موجود في الطلب بيفضل زي ما هو
+        // v37: on edit only the fields the form shows are required. Any field missing from the request keeps its value
         $editing = $current !== null;
         $data = $request->validate([
             'name' => [$editing ? 'nullable' : 'required', 'string', 'max:100'],
@@ -135,7 +135,7 @@ class ServiceController extends Controller
             $data['is_reexam'] = $request->boolean('is_reexam');
         }
 
-        // «كشف جديد» سعره لكل دكتور (مفيش سعر ثابت)، وأي خدمة تانية ممكن سعرها يبقى غير محدد أو مجاني
+        // A new examination is priced per doctor (there is no fixed price), and any other service can have no price or be free
         if ($isCheckup) {
             $data['price'] = 0;
             $data['price_set'] = false;
@@ -145,7 +145,7 @@ class ServiceController extends Controller
             $data['price'] = $set ? (int) ($data['price'] ?? 0) : 0;
         }
 
-        // ربط مقدم خدمة غير مؤهل بتخصصات الخدمة ممنوع
+        // Linking a provider who is not qualified for the service's specialties is not allowed
         $specialtyIds = array_map('intval', (array) ($data['specialty_ids'] ?? ($editing ? $current->specialties()->pluck('specialties.id')->all() : [])));
         if ($specialtyIds) {
             foreach (array_map('intval', (array) ($data['provider_ids'] ?? [])) as $pid) {
@@ -161,7 +161,7 @@ class ServiceController extends Controller
         return $data;
     }
 
-    /** الأعمدة اللي بتتخزن على الخدمة نفسها */
+    /** The columns stored on the service itself */
     private function only(array $data, ?Service $current = null): array
     {
         $keys = ['name', 'description', 'category', 'parent_id', 'price', 'price_set', 'icon', 'is_active',
@@ -174,7 +174,7 @@ class ServiceController extends Controller
         return $out;
     }
 
-    /** تحديث التخصصات ومقدمي الخدمة (سعر/مدة كل واحد فيهم) */
+    /** Update the specialties and the providers (price and duration for each of them) */
     private function syncLinks(Service $service, array $data): void
     {
         if (array_key_exists('specialty_ids', $data)) {

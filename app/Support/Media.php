@@ -5,12 +5,12 @@ namespace App\Support;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * مساعدات الصور المرفوعة: أبعاد الصورة (لعرض width/height ومنع القفزة في التصميم)
- * وتوليد نسخة مصغّرة محفوظة في الكاش.
+ * Helpers for uploaded images: the image dimensions (for width/height, so the layout does not jump)
+ * and generating a thumbnail kept in the cache.
  */
 class Media
 {
-    /** أبعاد الصورة من القرص الخاص: [العرض, الطول] أو null لو الملف مش صورة معروفة */
+    /** The image dimensions from the private disk: [width, height], or null when the file is not a known image type */
     public static function dims(?string $path): ?array
     {
         static $cache = [];

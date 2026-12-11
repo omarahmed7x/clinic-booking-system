@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Notifications\NewCaseForDoctor;
 use Illuminate\Support\Facades\Log;
 
-/** تنبيه الدكتور بحالة جديدة اتسجلت له شخصيًا — من غير أي بيانات مريض. */
+/** Alerting the doctor to a new case recorded for them personally, with no patient data. */
 class DoctorAlerts
 {
     public static function newCase(Appointment $appointment, ?int $skipUserId = null): void

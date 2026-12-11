@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
-/** إعدادات العيادة (key/value). بتتقري مرة واحدة في الطلب. */
+/** The clinic settings (key/value). Read once per request. */
 class Setting extends Model
 {
     public $incrementing = false;
@@ -49,22 +49,22 @@ class Setting extends Model
         self::$cache = null;
     }
 
-    /** رابط لوجو العيادة (أو null لو مفيش لوجو مرفوع) */
+    /** The clinic logo link (or null when no logo has been uploaded) */
     public static function logoUrl(): ?string
     {
         $path = self::get('clinic_logo');
 
-        // يتقدم من روت الميديا (من غير symlink) + نسخة بتتغير مع كل رفع عشان الكاش
+        // Served by the media route (no symlink) plus a version that changes with every upload for caching
         return ($path && Storage::disk('local')->exists($path)) ? route('media.logo').'?v='.(int) self::get('clinic_logo_v', '0') : null;
     }
 
-    /** @return string[] تواريخ الإجازات الرسمية YYYY-MM-DD */
+    /** @return string[] the official holiday dates, YYYY-MM-DD */
     public static function holidays(): array
     {
         return array_values(array_filter(array_map('trim', preg_split('/[\s,]+/', (string) self::get('holidays', '')))));
     }
 
-    /** @return int[] أيام الأسبوع المغلقة فيها العيادة كلها (0=الأحد .. 6=السبت) */
+    /** @return int[] the weekdays the whole clinic is closed (0=Sunday .. 6=Saturday) */
     public static function closedWeekdays(): array
     {
         return array_values(array_unique(array_filter(

@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 
-/** إشعارات الموظف الداخلية (جرس الإشعارات). */
+/** The staff member's in-app notifications (the notification bell). */
 class NotificationController extends Controller
 {
     public function index(Request $request)
@@ -15,7 +15,7 @@ class NotificationController extends Controller
         ]);
     }
 
-    /** فتح إشعار: يتعلّم كمقروء ويودّي على الحجز لو مرتبط بحجز */
+    /** Opening a notification marks it read and goes to the appointment when it is linked to one */
     public function open(Request $request, string $id)
     {
         $notification = $request->user()->notifications()->where('id', $id)->firstOrFail();

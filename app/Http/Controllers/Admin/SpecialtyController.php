@@ -39,7 +39,7 @@ class SpecialtyController extends Controller
     public function update(Request $request, Specialty $specialty)
     {
         $specialty->update($this->validated($request, $specialty));
-        // اسم التخصص النصي المنسوخ عند الدكاترة يتحدّث
+        // The text specialty name copied onto doctors is updated
         $specialty->doctors()->update(['specialty' => $specialty->name]);
         Audit::log('specialty.updated', $specialty);
 
@@ -48,8 +48,8 @@ class SpecialtyController extends Controller
 
     public function destroy(Specialty $specialty)
     {
-        // v53: مينفعش نحذف تخصص عليه دكاترة، أو مرتبط بخدمات، أو عليه حجوزات قديمة.
-        // التعطيل هو البديل الآمن (بيختفي من الحجز وتاريخ الحجوزات بيفضل زي ما هو).
+        // v53: a specialty that has doctors, is linked to services or has old appointments cannot be deleted.
+        // Disabling is the safe alternative (it disappears from booking and the appointment history stays as it is).
         if ($specialty->allDoctors()->exists()) {
             return back()->with('info', 'مينفعش تحذف تخصص فيه دكاترة. اقفل التخصص بدل الحذف أو انقل الدكاترة لتخصص تاني الأول.');
         }
@@ -67,7 +67,7 @@ class SpecialtyController extends Controller
 
     private function validated(Request $request, ?Specialty $current = null): array
     {
-        // v37: التعديل بيطلب بس الحقول اللي في الفورم، والباقي بيفضل زي ما هو
+        // v37: the edit requires only the fields in the form, and the rest keep their value
         $editing = $current !== null;
         $data = $request->validate([
             'name' => [$editing ? 'nullable' : 'required', 'string', 'max:80', Rule::unique('specialties', 'name')->ignore($current?->id)],

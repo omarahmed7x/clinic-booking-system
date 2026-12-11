@@ -7,9 +7,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * بيسمح لموظفي العيادة بس (سكرتير / صاحب عيادة) على حارس staff المستقل.
- * مريض مسجّل دخوله في الموقع أو زائر بيشوف صفحة دخول الموظفين،
- * ومفيش أي طريقة يوصل بيها للوحة.
+ * It allows clinic staff only (secretary / clinic owner) on the separate staff guard.
+ * A patient signed in to the site, or a guest, sees the staff sign-in page,
+ * and there is no way through to the panel.
  */
 class EnsureStaff
 {
@@ -25,7 +25,7 @@ class EnsureStaff
             return redirect()->route('admin.login');
         }
 
-        // جوا الإدارة، auth()->user() يقصد موظف العيادة
+        // Inside the staff area, auth()->user() means the clinic staff member
         Auth::shouldUse('staff');
 
         return $next($request);

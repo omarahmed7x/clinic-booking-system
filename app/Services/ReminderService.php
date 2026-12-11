@@ -12,26 +12,26 @@ use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * تذكير المواعيد المؤكدة قبل الميعاد بعدد ساعات من الإعدادات (افتراضي 24).
- * الإرسال بمزوّد الرسائل الحالي (الافتراضي log — تسجيل بس، مش إرسال حقيقي)،
- * وبنفس قالب التذكير اللي في الإعدادات. كل حجز بيتفكّر مرة واحدة بس (reminder_sent_at).
+ * Reminding of confirmed appointments a number of hours before the appointment, from the settings (24 by default).
+ * Sending goes through the current message provider (log by default, which records only and does not really send),
+ * with the reminder template from the settings. Every appointment is reminded once only (reminder_sent_at).
  */
 class ReminderService
 {
-    /** ابعت تذكير لحجز مؤكد لو ماتبعتلهوش قبل كده. بيرجع true لو اتبعت فعلًا دلوقتي. */
+    /** Send a reminder for a confirmed appointment when none was sent before. Returns true when it was really sent now. */
     public static function send(Appointment $a): bool
     {
         if ($a->reminder_sent_at || $a->status !== Appointment::CONFIRMED) {
             return false;
         }
-        // القنوات الحقيقية بس: إيميل المريض (SMTP) و/أو مزوّد رسائل غير log
+        // Real channels only: the patient's email (SMTP) and/or a message provider other than log
         $viaEmail = EmailChannel::available() && filled($a->patient_email) && EmailChannel::reminder($a);
         $provider = app(MessageProvider::class);
         $viaProvider = $provider->driver() !== 'log' && $provider->send($a->patient_phone, WhatsApp::reminderMessage($a));
         $sent = $viaEmail || $viaProvider;
 
-        // مفيش قناة حقيقية = منعلّمش الحجز كمُرسَل عشان ميضيعش تذكيره لما تتظبط قناة.
-        // بنسجّل التخطي مرة واحدة في اليوم لكل حجز (من غير ما نملّي سجل النشاط).
+        // No real channel means the appointment is not marked as sent, so its reminder is not lost once a channel is set up.
+        // The skip is logged once a day per appointment (without filling the activity log).
         if (! $sent) {
             $flag = 'reminder-skip-'.$a->id.'-'.now()->toDateString();
             if (! cache()->has($flag)) {
@@ -48,7 +48,7 @@ class ReminderService
         return $sent;
     }
 
-    /** هل الحجز داخل نافذة التذكير دلوقتي؟ (بين دلوقتي ودلوقتي + عدد الساعات) */
+    /** Is the appointment inside the reminder window now? (between now and now plus the number of hours) */
     public static function inWindow(Appointment $a): bool
     {
         $hours = max(1, (int) Setting::get('reminder_hours_before', '24'));
@@ -57,7 +57,7 @@ class ReminderService
         return $startsAt->isFuture() && $startsAt->lte(now()->addHours($hours));
     }
 
-    /** الحجوزات المؤكدة المستحقة للتذكير (داخل النافذة ولسه ماتبعتلهاش) */
+    /** The confirmed appointments due for a reminder (inside the window and not sent yet) */
     public static function due(): Collection
     {
         $limit = now()->addHours(max(1, (int) Setting::get('reminder_hours_before', '24')));

@@ -5,8 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * (مرحلة 1 من الـ Master Prompt): ملاحظات داخلية للحجز، إيقاف حجوزات دكتور مؤقتًا، قائمة انتظار.
- * كل خطوة آمنة للتكرار (MySQL DDL مش معاملاتي).
+ * (phase 1 of the master prompt): internal notes on an appointment, temporarily stopping a doctor's bookings, and a waitlist.
+ * Every step is safe to repeat (MySQL DDL is not transactional).
  */
 return new class extends Migration
 {
@@ -27,8 +27,8 @@ return new class extends Migration
                 $t->id();
                 $t->foreignId('doctor_id')->constrained()->cascadeOnDelete();
                 $t->string('patient_name', 120);
-                $t->text('patient_phone');              // مشفّر (encrypted cast)
-                $t->string('patient_phone_hmac', 64);   // للبحث من غير فك التشفير
+                $t->text('patient_phone');              // encrypted (encrypted cast)
+                $t->string('patient_phone_hmac', 64);   // for searching without decrypting
                 $t->date('preferred_date')->nullable();
                 $t->text('note')->nullable();
                 $t->string('status', 20)->default('waiting'); // waiting | booked | cancelled

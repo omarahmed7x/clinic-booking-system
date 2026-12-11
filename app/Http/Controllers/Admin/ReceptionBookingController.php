@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/** حجز من الاستقبال: الموظف بيحجز للمريض، الحجز بيتأكد على طول */
+/** Booking from reception: a staff member books for the patient, and the appointment is confirmed immediately */
 class ReceptionBookingController extends Controller
 {
     public function create(Request $request)
@@ -28,7 +28,7 @@ class ReceptionBookingController extends Controller
         $doctors = Doctor::with(['specialties:id,name', 'services' => fn ($w) => $w->wherePivot('is_active', true)])
             ->where('is_active', true)->where('accepting_bookings', true)
             ->where('provider_type', '<>', Doctor::TYPE_UNIT)
-            // الدكتور بيحجز لنفسه بس — الاستقبال والإدارة لأي دكتور
+            // A doctor books for themselves only. Reception and management can book for any doctor
             ->when($user->isDoctor(), fn ($q) => $q->where('user_id', $user->id))
             ->ordered()->get();
 
@@ -74,10 +74,10 @@ class ReceptionBookingController extends Controller
         $phone = RegisterController::normalizePhone($data['patient_phone']);
         $staff = $request->user();
 
-        // نفس قواعد الحجز بتاعة الموقع بالظبط (خدمة/تخصص/دكتور/إعادة كشف) — مفيش منطق مكرر
+        // Exactly the same booking rules as the site (service, specialty, doctor, re-examination), with no duplicated logic
         $ctx = BookingRules::prepare($data + ['patient_phone' => $phone], null);
         $doctor = $ctx['doctor'];
-        // الدكتور ميحجزش لغيره — أي doctor_id تاني بيترفض
+        // A doctor cannot book for anyone else: any other doctor_id is refused
         abort_if($staff->isDoctor() && $doctor->user_id !== $staff->id, 403);
 
         $service = $ctx['service'];
@@ -90,7 +90,7 @@ class ReceptionBookingController extends Controller
             $start = Carbon::createFromFormat('H:i', $data['time']);
             $end = $start->copy()->addMinutes($duration);
 
-            // v53: منع التداخل بالنطاق الزمني مش بتطابق وقت البداية
+            // v53: overlap is prevented by the time range, not by matching the start time
             $overlapQuery = Appointment::where('doctor_id', $doctor->id)
                 ->whereDate('date', $data['date'])
                 ->whereNotIn('status', Appointment::FREES_SLOT)
@@ -140,7 +140,7 @@ class ReceptionBookingController extends Controller
         ]);
         Audit::log('booking.reception_create', $appointment, null, 'code '.$appointment->code);
 
-        // تنبيه الدكتور بحالة جديدة اتسجلت له (لو الدكتور هو اللي سجّلها مش هيتبعت له)
+        // Notify the doctor of a new appointment recorded for them (not sent when the doctor recorded it themselves)
         DoctorAlerts::newCase($appointment, $staff->id);
 
         return redirect()->route('admin.dashboard', ['date' => $data['date']])

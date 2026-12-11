@@ -9,9 +9,9 @@ use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * تشخيص البطء (طلب عمر 3:46 م: «حجز جديد» بيفضل يحمّل).
- * أي طلب بياخد أكتر من الحد بيتسجل في اللوج بعدد الاستعلامات وإجمالي وقتها،
- * عشان نعرف على جهازه (MySQL/ويندوز) مين اللي بيعلّق الصفحة.
+ * Slow-request diagnostics (Omar's request at 3:46 pm: the new booking form keeps loading).
+ * Any request taking longer than the threshold is logged with its query count and their total time,
+ * so we can tell what is holding the page up on his machine (MySQL/Windows).
  */
 class LogSlowRequests
 {
@@ -19,12 +19,12 @@ class LogSlowRequests
 
     public function handle(Request $request, Closure $next): Response
     {
-        // على MySQL: أي استعلام يعلّق أكتر من 5 ثواني يتقطع بخطأ واضح بدل ما الصفحة تفضل تحمّل
+        // On MySQL: any query that hangs for more than 5 seconds is cut off with a clear error instead of the page loading forever
         if (DB::connection()->getDriverName() === 'mysql') {
             try {
                 DB::statement('SET SESSION max_execution_time = 5000');
             } catch (\Throwable $e) {
-                // نسخة MySQL قديمة أو صلاحية مرفوضة: نكمل عادي، التسجيل بس هو اللي بيفضل
+                // An old MySQL version or a refused permission: carry on normally, and only the logging stays
             }
         }
 

@@ -10,7 +10,7 @@ class SecurityHeaders
 {
     public function handle(Request $request, Closure $next)
     {
-        // nonce لكل طلب: السكريبتات المضمّنة بس اللي عليها الـ nonce بتشتغل
+        // A nonce per request: only inline scripts carrying the nonce run
         $nonce = base64_encode(random_bytes(16));
         $request->attributes->set('csp_nonce', $nonce);
 
@@ -24,10 +24,10 @@ class SecurityHeaders
         $response->headers->set('X-Permitted-Cross-Domain-Policies', 'none');
 
         $scriptSrc = "'self' 'nonce-{$nonce}'";
-        // v27: مفيش أي style مضمّن في القوالب — ألوان الأطباء بقت classes في <style nonce>
+        // v27: there is no inline style in the templates; doctor colours became classes inside a <style nonce>
         $styleSrc = "'self' 'nonce-{$nonce}'";
         $connect = "'self'";
-        // وضع التطوير (vite dev server) بس
+        // Development mode (the vite dev server) only
         if (app()->environment('local') && file_exists(public_path('hot'))) {
             $hot = rtrim(trim(file_get_contents(public_path('hot'))), '/');
             $scriptSrc .= " {$hot}";
@@ -50,7 +50,7 @@ class SecurityHeaders
         if ($request->isSecure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }
-        // صفحات الحسابات والإدارة والحجز ما تتخزنش في الكاش
+        // Account, admin and booking pages are never cached
         if (! $request->is('media/*') && (Auth::guard('web')->check() || Auth::guard('staff')->check() || $request->is('admin*', 'account*', 'login', 'register', 'booking/*', 'book*'))) {
             $response->headers->set('Cache-Control', 'no-store, private');
         }

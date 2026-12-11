@@ -12,7 +12,7 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-/** تأكيد الحجز للمريض (إيميل) + ملف تقويم. من غير اسم المريض أو موبايله. */
+/** The booking confirmation to the patient by email plus a calendar file, without the patient's name or mobile. */
 class BookingConfirmationMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;

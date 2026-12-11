@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    // مسار 4: نسبة العيادة من الكشف لكل دكتور (اختياري، والافتراضي من الإعدادات)
+    // Path 4: the clinic's share of the examination fee per doctor (optional; the default comes from the settings)
     public function up(): void
     {
         if (Schema::hasTable('doctors') && ! Schema::hasColumn('doctors', 'clinic_percent')) {

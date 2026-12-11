@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // سجل تغيّر حالة كل حجز (مين غيّر، من إيه لإيه، إمتى)
+        // A log of every appointment's status changes (who changed it, from what to what, and when)
         Schema::create('appointment_status_logs', function (Blueprint $table) {
             $table->id();
             $table->foreignId('appointment_id')->constrained()->cascadeOnDelete();
@@ -20,11 +20,11 @@ return new class extends Migration
             $table->index(['appointment_id', 'created_at']);
         });
 
-        // سجل نشاط الإدارة. بدون كلمات سر ولا أرقام موبايل ولا ملاحظات.
+        // The admin activity log, with no passwords, mobile numbers or notes.
         Schema::create('activity_logs', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('actor_id')->nullable();
-            $table->string('actor_label', 60)->nullable(); // اسم المستخدم وقت الحدث
+            $table->string('actor_label', 60)->nullable(); // The username at the time of the event
             $table->string('action', 60);
             $table->string('subject_type', 40)->nullable();
             $table->unsignedBigInteger('subject_id')->nullable();

@@ -7,7 +7,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Support\Prescriptions;
 
-/** الروشتة: قراءة وكتابة — في مكان واحد بدل شروط متفرقة. */
+/** Prescriptions: read and write, in one place instead of scattered conditions. */
 class PrescriptionPolicy
 {
     public function view(User $user, Appointment $appointment): bool
@@ -21,7 +21,7 @@ class PrescriptionPolicy
                 && $appointment->status === Appointment::COMPLETED;
         }
 
-        // المالك عرض فقط وبإعداد متفعل — السكرتير والمدير ممنوعين نهائيًا
+        // The owner read-only and only with the setting on. A secretary and a manager are always refused
         return $user->isOwner() && Setting::get('owner_can_view_prescriptions', '0') === '1';
     }
 

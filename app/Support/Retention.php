@@ -9,15 +9,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * سياسة الاحتفاظ بالبيانات (مسار 4). مقفولة افتراضيًا: مفيش أي حذف أو أرشفة قبل ما المالك يفعّلها صراحة.
- * أمان: حد أقصى 500 صف لكل نوع في الدورة، الحجوزات الحالية/المستقبلية ما بتتلمسش،
- * والروشتات ما بتتلمسش لو وحدة الروشتات مش في وضع «on» (مفتاح الإيقاف الطارئ بيسود).
+ * Data retention policy (path 4). Off by default: nothing is deleted or archived before the owner explicitly turns it on.
+ * Safety: a maximum of 500 rows per type per run, current and future appointments are never touched,
+ * and prescriptions are never touched while the prescriptions module is not in the on mode (the kill switch wins).
  */
 class Retention
 {
     public const CAP = 500;
 
-    /** نوع => [الأيام الافتراضية، الوضع الافتراضي، هل الأرشفة مدعومة، الاسم] */
+    /** type => [default days, default mode, is archiving supported, name] */
     public const TYPES = [
         'appointments' => [730, 'archive', true, 'سجلات الحجوزات القديمة (المنتهية فقط)'],
         'prescriptions' => [1825, 'archive', true, 'الروشتات'],
@@ -46,7 +46,7 @@ class Retention
         return in_array($m, ['archive', 'delete'], true) ? $m : 'archive';
     }
 
-    /** @return array<string,int> عدد الصفوف لكل نوع (في وضع التجربة بيتعدّ بس من غير تنفيذ) */
+    /** @return array<string,int> the number of rows per type (in dry-run mode it only counts, with no changes) */
     public static function run(bool $dryRun = false): array
     {
         $out = [];
@@ -73,7 +73,7 @@ class Retention
         return $out;
     }
 
-    /** نسخة احتياطية قبل أي حذف نهائي فعلي (مرة في اليوم كحد أقصى) */
+    /** A backup before any real permanent deletion (once a day at most) */
     private static function backupBeforeDelete(): void
     {
         $today = 'retention_backup_'.now()->toDateString();
@@ -93,7 +93,7 @@ class Retention
         }
         if ($mode === 'delete') {
             self::backupBeforeDelete();
-            // v36: الحجز بقى SoftDeletes، وسياسة الاحتفاظ لازم تمسح فعلاً — فالـforceDelete هنا مقصود
+            // v36: appointments now use SoftDeletes, and the retention policy has to delete for real, so forceDelete here is deliberate
             Appointment::withTrashed()->whereIn('id', $ids)->each(fn (Appointment $a) => $a->forceDelete());
         } else {
             Appointment::whereIn('id', $ids)->update(['archived_at' => now()]);
@@ -124,7 +124,7 @@ class Retention
 
     private static function notes($cut, array $final, bool $dry): int
     {
-        // الملاحظات مشفّرة، فبنعدّ/نمسح بالـ id مش بشرط على النص
+        // The notes are encrypted, so the count and the delete work by id rather than by a condition on the text
         $ids = DB::table('appointments')->whereIn('status', $final)->whereDate('date', '<', $cut->toDateString())
             ->where(fn ($w) => $w->whereNotNull('notes')->orWhereNotNull('staff_notes'))->orderBy('id')->limit(self::CAP)->pluck('id');
         if (! $dry && $ids->isNotEmpty()) {

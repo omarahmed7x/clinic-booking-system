@@ -5,10 +5,10 @@ namespace App\Support;
 use App\Http\Controllers\Auth\RegisterController;
 
 /**
- * بصمة بحث للموبايل: الموبايل نفسه متشفّر في قاعدة البيانات،
- * فمينفعش نعمل عليه LIKE. بنخزّن HMAC من الرقم (بعد توحيد صيغته)
- * عشان نقدر نبحث بالرقم الكامل بدون ما نفك التشفير.
- * مبني على APP_KEY: لو المفتاح اتغيّر لازم تتعاد كتابة البصمات.
+ * A search fingerprint for the mobile: the mobile itself is encrypted in the database,
+ * so it cannot be matched with LIKE. An HMAC of the number is stored (after normalising its form)
+ * so a full number can be searched without decrypting anything.
+ * It is derived from APP_KEY: if the key changes, the fingerprints have to be rewritten.
  */
 class PhoneHash
 {

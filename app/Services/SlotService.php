@@ -12,15 +12,15 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * المواعيد المتاحة لدكتور في يوم. بتراعي: ساعات العمل الأسبوعية، اليوم الاستثنائي،
- * الإجازات (الدكتور + إجازات العيادة)، الاستراحات، أقصى عدد حجوزات في اليوم، والحجوزات الموجودة.
+ * The slots available for a doctor on a day. It takes into account the weekly hours, an exceptional day,
+ * leave (the doctor's and the clinic's), breaks, the maximum bookings per day, and the existing appointments.
  */
 class SlotService
 {
     public const MAX_DAYS_AHEAD = 30;
 
     /**
-     * بيانات الدكتور لفترة كاملة في 5 استعلامات بس (بدل استعلامات لكل يوم).
+     * A doctor's data for a whole period in 5 queries only (instead of queries per day).
      *
      * @return array{leaves: array<string,bool>, exceptions: array<string,DoctorException>, hours: array<int,mixed>, breaks: array<int,mixed>, booked: array<string,array<int,array{0:string,1:string}>>}
      */
@@ -29,14 +29,14 @@ class SlotService
         $query = Appointment::where('doctor_id', $doctor->id)->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)
             ->whereNotIn('status', Appointment::FREES_SLOT);
         if ($doctor->isUnit()) {
-            // وحدة العيادة: التعارض بيتحسب جوه نفس الخدمة بس (خدمتين مختلفتين بيشتغلوا بالتوازي)
+            // The clinic unit: a clash is counted within the same service only (two different services run in parallel)
             $query->where('service_id', $serviceId ?: 0);
         }
         $active = $query->get(['date', 'start_time', 'end_time']);
         $booked = [];
         foreach ($active as $a) {
             $start = substr((string) $a->start_time, 0, 5);
-            // v53: الحجز بقى له مدة مختلفة حسب الخدمة، فالتعارض بيتحسب بالنطاق (بداية/نهاية) مش بتطابق البداية
+            // v53: an appointment now has a different duration depending on the service, so a clash is counted by range (start and end), not by matching the start
             $end = substr((string) $a->end_time, 0, 5);
             if ($end === '' || $end <= $start) {
                 $end = Carbon::createFromFormat('H:i', $start)->addMinutes(max(5, (int) $doctor->slot_minutes))->format('H:i');
@@ -56,8 +56,8 @@ class SlotService
     }
 
     /**
-     * @param  int|null  $duration  مدة الخدمة بالدقايق (null = مدة الموعد الافتراضية عند الدكتور)
-     * @return string[] مواعيد بصيغة HH:MM
+     * @param  int|null  $duration  the service duration in minutes (null = the doctor's default appointment length)
+     * @return string[] times in HH:MM form
      */
     public function available(Doctor $doctor, string $date, ?array $ctx = null, ?int $duration = null, ?int $serviceId = null): array
     {
@@ -81,19 +81,19 @@ class SlotService
             return [];
         }
         $exception = $ctx['exceptions'][$ymd] ?? null;
-        // يوم إغلاق أسبوعي للعيادة كلها (مثلاً الجمعة) - اليوم الاستثنائي للدكتور بيغلّبه
+        // A weekly closing day for the whole clinic (Friday, for example). A doctor's exceptional day overrides it
         if (in_array($day->dayOfWeek, Setting::closedWeekdays(), true) && ! $exception) {
             return [];
         }
 
-        // يوم استثنائي بيغلب الجدول الأسبوعي
+        // An exceptional day overrides the weekly schedule
         if ($exception) {
             [$from, $to] = [$exception->start_time, $exception->end_time];
         } else {
             $hours = $ctx['hours'][$day->dayOfWeek] ?? null;
             if (! $hours) {
-                // الدكتور لسه مضفش ساعات: بنستخدم نفس الافتراضي اللي بيظهرله في صفحة جدوله
-                // (10 ص - 6 م، والجمعة والسبت إجازة) بدل ما الحجز يبقى فاضي من غير سبب واضح
+                // The doctor has not added hours yet, so the same default shown on their schedule page is used
+                // (10 am to 6 pm, with Friday and Saturday off) instead of the booking page coming up empty for no clear reason
                 if (in_array((int) $day->dayOfWeek, WorkingHour::DEFAULT_OFF, true)) {
                     return [];
                 }
@@ -106,11 +106,11 @@ class SlotService
         }
 
         $booked = $ctx['booked'][$ymd] ?? [];
-        // سقف اليوم مش بيتطبق على وحدة العيادة: كل خدمة ليها طاقتها المستقلة
+        // The daily cap does not apply to the clinic unit: every service has its own capacity
         if (! $doctor->isUnit() && $doctor->max_per_day && count($booked) >= $doctor->max_per_day) {
             return [];
         }
-        // مدة الخدمة بتحكم شبكة المواعيد (خطوة كل ميعاد)
+        // The service duration drives the slot grid (the step between appointments)
         $step = max(5, $duration ?: (int) $doctor->slot_minutes);
 
         $breaks = $exception ? [] : ($ctx['breaks'][$day->dayOfWeek] ?? []);
@@ -142,9 +142,9 @@ class SlotService
     }
 
     /**
-     * حالة كل يوم في الأيام الجاية لدكتور معيّن (أو للعيادة عمومًا لو $doctor=null):
-     * open متاح / off إجازة الدكتور / closed العيادة مغلقة (عطلة أو يوم إغلاق أسبوعي) / full اليوم مكتمل.
-     * بيستخدم نفس قواعد available() بالظبط: الجدول الأسبوعي + الإجازات + الأيام الاستثنائية + العطلات.
+     * The state of each of the coming days for a given doctor (or for the clinic in general when $doctor is null):
+     * open is available / off is the doctor's leave / closed is the clinic shut (a holiday or a weekly closing day) / full is a fully booked day.
+     * It uses exactly the same rules as available(): the weekly schedule, leave, exceptional days and holidays.
      *
      * @return array<int, array{date:string, day:int, state:string, label:string}>
      */
@@ -165,7 +165,7 @@ class SlotService
             if (in_array($ymd, $holidays, true)) {
                 [$state, $label] = ['closed', 'عطلة رسمية'];
             } elseif (in_array($day->dayOfWeek, $closedWeekdays, true)) {
-                // يوم استثنائي للدكتور بيفتح يوم الإغلاق
+                // A doctor's exceptional day can open a closing day
                 $hasException = $doctor && isset($ctx['exceptions'][$ymd]);
                 if (! $hasException) {
                     [$state, $label] = ['closed', 'العيادة مغلقة'];
@@ -194,8 +194,8 @@ class SlotService
     }
 
     /**
-     * أقرب ميعاد متاح لدكتور (لكارت «أقرب ميعاد»). بيدور لحد MAX_DAYS_AHEAD يوم بسياق واحد.
-     * بيتخزّن دقيقة واحدة بس، والحجز نفسه بيتأكد من التوافر تاني.
+     * The nearest available slot for a doctor (for the nearest appointment card). It searches up to MAX_DAYS_AHEAD days in one pass.
+     * It is cached for one minute only, and the booking itself checks availability again.
      *
      * @return array{date:string, time:string, label:string}|null
      */
@@ -228,7 +228,7 @@ class SlotService
         });
     }
 
-    /** ليه الكارت بيقول «مفيش مواعيد»؟ (للعرض في الصفحات العامة) */
+    /** Why does the card say there are no appointments? (for display on the public pages) */
     public function unavailableReason(Doctor $doctor): ?string
     {
         if (! $doctor->is_active) {
@@ -247,7 +247,7 @@ class SlotService
     }
 
     /**
-     * الميعاد ده بيتقاطع مع حجز موجود؟ (بنقارن النطاق الزمني، مش وقت البداية بس)
+     * Does this slot clash with an existing appointment? (the time ranges are compared, not just the start time)
      *
      * @param  array<int,array{0:string,1:string}>  $booked
      */

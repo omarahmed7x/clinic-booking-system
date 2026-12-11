@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** صورة روشتة مكتوبة بخط اليد بيرفعها الدكتور — محتواها متخزن مشفر على الديسك (مش عام). */
+/** A handwritten prescription image uploaded by the doctor; its content is stored encrypted on disk (never public). */
 return new class extends Migration
 {
     public function up(): void

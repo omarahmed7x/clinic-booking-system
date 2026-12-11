@@ -9,18 +9,18 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * تقديم الصور المرفوعة (أفاتار الموظفين ولوجو العيادة) من قرص خاص عبر روت —
- * من غير أي اعتماد على symlink بتاع storage:link، فبيشتغل على ويندوز/Laragon
- * وعلى php artisan serve وعلى أي استضافة.
+ * Serving uploaded images (staff avatars and the clinic logo) from a private disk through a route,
+ * with no reliance on the storage:link symlink, so it works on Windows/Laragon
+ * and on php artisan serve and on any hosting.
  */
 class MediaController extends Controller
 {
     private const MIME = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'];
 
-    /** مقاسات المصغّرات المسموحة — أي رقم تاني بيتجاهل (مفيش توليد عشوائي) */
+    /** The allowed thumbnail sizes. Any other number is ignored (no arbitrary generation) */
     private const THUMB_WIDTHS = [48, 64, 96, 160];
 
-    /** صورة موظف/دكتور — عامة (بتظهر في كروت الأطباء على الموقع) */
+    /** A staff member's or doctor's photo. Public (it appears on the doctor cards on the site) */
     public function avatar(Request $request, User $user): Response
     {
         abort_unless($user->avatar_path && str_starts_with($user->avatar_path, 'avatars/'), 404);
@@ -32,7 +32,7 @@ class MediaController extends Controller
             : $this->stream($request, $user->avatar_path);
     }
 
-    /** لوجو العيادة — عام */
+    /** The clinic logo. Public */
     public function logo(Request $request): Response
     {
         $path = (string) Setting::get('clinic_logo', '');
@@ -41,7 +41,7 @@ class MediaController extends Controller
         return $this->stream($request, $path);
     }
 
-    /** بصمة الملف (المسار + الحجم + وقت التعديل) — بتتغيّر مع أي صورة جديدة */
+    /** The file fingerprint (path, size and modification time): it changes with every new image */
     private function etag(string $path, string $salt = ''): string
     {
         $disk = Storage::disk('local');
@@ -49,7 +49,7 @@ class MediaController extends Controller
         return '"'.sha1($path.'|'.$disk->size($path).'|'.$disk->lastModified($path).'|'.$salt).'"';
     }
 
-    /** الملف الأصلي: بيدعم ETag/304 و If-Modified-Since فالصورة مش بتتنزّل تاني من غير داعي */
+    /** The original file: it supports ETag/304 and If-Modified-Since, so the image is not downloaded again needlessly */
     private function stream(Request $request, string $path): Response
     {
         $disk = Storage::disk('local');
@@ -77,7 +77,7 @@ class MediaController extends Controller
             [
                 'Content-Type' => self::MIME[$ext],
                 'Content-Length' => (string) $disk->size($path),
-                // كاش يوم — والرابط فيه ?v= وقت التعديل فأي صورة جديدة بتتجلب فورًا
+                // A one-day cache, and the link carries ?v= from the modification time, so a new image is fetched immediately
                 'Cache-Control' => 'public, max-age=86400',
                 'ETag' => $etag,
                 'Last-Modified' => gmdate('D, d M Y H:i:s', $modified).' GMT',
@@ -87,7 +87,7 @@ class MediaController extends Controller
         );
     }
 
-    /** نسخة مصغّرة (GD) بتتحفظ في storage/app/thumbs — أول طلب بيولّدها والباقي بيقراها */
+    /** A thumbnail (GD) saved in storage/app/thumbs: the first request generates it and the rest read it */
     private function thumbnail(Request $request, string $path, int $width): Response
     {
         $disk = Storage::disk('local');
@@ -118,7 +118,7 @@ class MediaController extends Controller
         ]);
     }
 
-    /** توليد المصغّر: تصغير بالنسبة والطول، مع الحفاظ على الشفافية لو المصدر PNG/WebP */
+    /** Generating the thumbnail: scaled by ratio and length, keeping transparency when the source is PNG/WebP */
     private function makeThumb(string $path, string $target, int $width): bool
     {
         $disk = Storage::disk('local');
@@ -147,7 +147,7 @@ class MediaController extends Controller
         return (bool) $ok;
     }
 
-    /** الطلب بيطابق النسخة اللي عنده؟ (ETag أو Last-Modified) */
+    /** Does the request match the version the client holds? (ETag or Last-Modified) */
     private function fresh(Request $request, string $etag, int $modified): bool
     {
         if (trim((string) $request->header('If-None-Match')) === $etag) {

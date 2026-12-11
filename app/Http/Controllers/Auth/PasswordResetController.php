@@ -24,11 +24,11 @@ class PasswordResetController extends Controller
         try {
             Password::sendResetLink($request->only('email'));
         } catch (\Throwable $e) {
-            // لو إعدادات الإيميل غلط منكشفش ده للزائر، بنسجّله في storage/logs
+            // A wrong mail configuration is not revealed to the visitor; it is written to storage/logs
             Log::error('Password reset mail failed: '.$e->getMessage());
         }
 
-        // نفس الرد دايمًا، عشان محدش يعرف مين مسجّل ومين لأ
+        // Always the same reply, so nobody learns who is registered and who is not
         return back()->with('ok', 'لو الإيميل ده مسجّل عندنا، هتوصلك رسالة فيها رابط تغيير كلمة السر خلال دقايق.');
     }
 

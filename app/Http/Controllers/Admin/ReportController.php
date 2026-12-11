@@ -13,13 +13,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 /**
- * التقارير: عدد الكشوفات المكتملة («تم الكشف») لكل دكتور في فترة، وإيراد كل دكتور
- * ونصيب العيادة منه. المبالغ لصاحب العيادة بس — المدير والاستقبال بيشوفوا أعداد بس.
- * كل المبالغ بتتحسب لحظة فتح التقرير من نسبة العيادة الحالية (مفيش أرقام محفوظة).
+ * Reports: the number of completed examinations (examination recorded) per doctor in a period, each doctor's revenue
+ * and the clinic's share of it. Amounts are for the clinic owner only; a manager and reception see counts only.
+ * Every amount is computed when the report is opened, from the current clinic percentage (no stored figures).
  */
 class ReportController extends Controller
 {
-    /** الفترة المطلوبة: شهر واحد (month=Y-m) أو مدى (from/to). الافتراضي الشهر الحالي. */
+    /** The requested period: one month (month=Y-m) or a range (from/to). Defaults to the current month. */
     private function period(Request $request): array
     {
         $r = $request->validate([
@@ -45,7 +45,7 @@ class ReportController extends Controller
     }
 
     /**
-     * صفوف التقرير: عدد الكشوفات وقيمة الكشوفات ونصيب العيادة والدكتور (لصاحب العيادة بس).
+     * Report rows: the number of examinations, their value, and the clinic's and the doctor's share (clinic owner only).
      *
      * @return Collection<int, \stdClass>
      */
@@ -114,7 +114,7 @@ class ReportController extends Controller
         ]);
     }
 
-    /** CSV بترميز UTF-8 مع BOM: بيتفتح في Excel مباشرة. */
+    /** CSV in UTF-8 with a BOM: it opens directly in Excel. */
     public function export(Request $request)
     {
         [$from, $to, $doctorId, $specialtyId] = $this->period($request);

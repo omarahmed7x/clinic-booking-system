@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// المرحلة 3: OTP للحجز، تذكيرات مجدولة، وموافقة الخصوصية — كلها أعمدة nullable آمنة على بيانات موجودة
+// Phase 3: OTP for booking, scheduled reminders and privacy consent, all nullable columns that are safe on existing data
 return new class extends Migration
 {
     public function up(): void

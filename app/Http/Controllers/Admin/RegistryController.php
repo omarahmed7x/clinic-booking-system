@@ -12,9 +12,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * السجل — لصاحب العيادة بس (v36).
- * تلات أبواب: حجوزات اتلغت/اترفضت/ما حضرتش · حجوزات محذوفة · سجل النشاط (مين عمل إيه).
- * ومعاها استعادة الحجز لميعاده لو الميعاد لسه فاضي وجاي.
+ * The registry: for the clinic owner only (v36).
+ * Three tabs: cancelled, rejected and no-show appointments, deleted appointments, and the activity log (who did what).
+ * Plus restoring an appointment to its slot when that slot is still free and in the future.
  */
 class RegistryController extends Controller
 {
@@ -75,7 +75,7 @@ class RegistryController extends Controller
         ]);
     }
 
-    /** استعادة حجز ملغي/مرفوض/ما حضرش أو حجز محذوف — بشرط إن الميعاد لسه جاي وفاضي. */
+    /** Restore a cancelled, rejected or no-show appointment, or a deleted one, provided the slot is still in the future and free. */
     public function restore(Request $request, Appointment $appointment)
     {
         $trashed = $appointment->trashed();

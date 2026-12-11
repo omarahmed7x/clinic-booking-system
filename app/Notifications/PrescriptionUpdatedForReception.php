@@ -6,8 +6,8 @@ use App\Models\Appointment;
 use Illuminate\Notifications\Notification;
 
 /**
- * إشعار داخلي للاستقبال لما الدكتور يعدّل روشتة منشورة، عشان تبلّغ المريض.
- * من غير أي محتوى طبي ومن غير رقم المريض: الاسم + كود الحجز + إن الروشتة اتحدّثت + الوقت.
+ * An internal notification for reception when the doctor edits a published prescription, so they can tell the patient.
+ * With no medical content and no patient number: the name, the booking code, that the prescription was updated, and the time.
  */
 class PrescriptionUpdatedForReception extends Notification
 {

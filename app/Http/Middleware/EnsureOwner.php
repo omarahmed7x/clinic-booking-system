@@ -6,7 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-/** صفحات صاحب العيادة بس (الموظفين، الأطباء، الخدمات). السكرتير بياخد 403. */
+/** Clinic owner pages only (staff, doctors, services). A secretary gets a 403. */
 class EnsureOwner
 {
     public function handle(Request $request, Closure $next)

@@ -7,9 +7,9 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * تنبيهات للموظفين على Telegram (Bot API مجاني). $to = chat id بتاع الشات/الجروب.
- * مهم: ده للموظفين بس، ومبنبعتش بيانات مريض (اسم أو موبايل) هنا، بس دكتور/ميعاد/كود.
- * الإعداد في .env: TELEGRAM_BOT_TOKEN و TELEGRAM_CHAT_ID (راجع README).
+ * Staff alerts on Telegram (free Bot API). $to = the chat id of the chat or group.
+ * Important: this is for staff only, and no patient data (name or mobile) is sent here, only the doctor, time and code.
+ * Setup in .env: TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (see README).
  */
 class TelegramMessageProvider implements MessageProvider
 {
@@ -35,7 +35,7 @@ class TelegramMessageProvider implements MessageProvider
 
             return $res->successful();
         } catch (\Throwable $e) {
-            // من غير التوكن أو الرابط في اللوج
+            // Without the token or the link in the log
             Log::warning('telegram send failed: '.class_basename($e));
 
             return false;

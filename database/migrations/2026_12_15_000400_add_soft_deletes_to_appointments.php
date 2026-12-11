@@ -5,8 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * v36: حذف الحجز بقى «حذف ناعم» (deleted_at) عشان السجل يقدر يستعيده.
- * الميعاد بيتفضّى وقت الحذف (slot_key = null) فالـunique index مش بيمنع حجز جديد في نفس الميعاد.
+ * v36: deleting an appointment became a soft delete (deleted_at) so the registry can restore it.
+ * The slot is freed on delete (slot_key = null), so the unique index does not block a new booking in the same slot.
  */
 return new class extends Migration
 {
